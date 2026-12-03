@@ -1,0 +1,38 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class EnergyOrbPickup : MonoBehaviour
+{
+    [Header("Bonus EcoCoin Eksplorasi")]
+    public int coinValue = 25;
+    public float spinSpeed = 90f;
+    public float bobAmplitude = 0.2f;
+    public float bobFrequency = 2f;
+    public AudioClip pickupClip;
+
+    private Vector3 startPos;
+
+    void Start()
+    {
+        startPos = transform.position;
+    }
+
+    void Update()
+    {
+        transform.Rotate(Vector3.up, spinSpeed * Time.deltaTime, Space.World);
+        float offsetY = Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
+        transform.position = startPos + new Vector3(0f, offsetY, 0f);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        if (TycoonManager.Instance != null)
+        {
+            TycoonManager.Instance.AddCoins(coinValue);
+            TycoonManager.Instance.PlaySfx(pickupClip);
+        }
+        Destroy(gameObject);
+    }
+}
