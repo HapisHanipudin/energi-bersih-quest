@@ -1,0 +1,261 @@
+using System.IO;
+using TMPro;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Rebuilds HUD_Canvas with the Energi Bersih Quest visual style and rewires HUDManager.
+// Safe to re-run: it replaces the canvas children, keeps the HUDManager component.
+public static class HudStyler
+{
+    const string UiFolder = "Assets/Art/UI";
+    const string FontDir = "Assets/Art/Fonts/";
+
+    static readonly Color Panel = new Color(0.06f, 0.11f, 0.14f, 0.80f);
+    static readonly Color PanelSolid = new Color(0.06f, 0.11f, 0.14f, 0.96f);
+    static readonly Color Text = new Color(0.96f, 0.97f, 0.96f);
+    static readonly Color Muted = new Color(0.66f, 0.74f, 0.77f);
+    static readonly Color Green = new Color(0.24f, 0.86f, 0.52f);
+    static readonly Color Gold = new Color(1f, 0.79f, 0.24f);
+    static readonly Color Track = new Color(1f, 1f, 1f, 0.12f);
+
+    static Sprite rounded, circle;
+    static TMP_FontAsset font, fontBold;
+
+    [MenuItem("Tools/Energi Bersih Quest/Restyle HUD")]
+    public static void Restyle()
+    {
+        var canvasGo = GameObject.Find("HUD_Canvas");
+        if (canvasGo == null) { Debug.LogError("HUD_Canvas not found."); return; }
+        var hud = canvasGo.GetComponent<HUDManager>();
+
+        rounded = MakeSprite("UI_Rounded", 64, 18f, 24);
+        circle = MakeSprite("UI_Circle", 64, 32f, 0);
+        font = LoadFont("PlusJakartaSans-Medium");
+        fontBold = LoadFont("PlusJakartaSans-ExtraBold");
+        // <b> in rich text switches to the real ExtraBold face instead of faux bold.
+        if (font != null && fontBold != null && font != fontBold)
+        {
+            font.fontWeightTable[7].regularTypeface = fontBold;
+            EditorUtility.SetDirty(font);
+        }
+
+        for (int i = canvasGo.transform.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(canvasGo.transform.GetChild(i).gameObject);
+        var root = canvasGo.transform;
+
+        // --- Top left: EcoCoin card ---
+        var coinCard = Box("CoinCard", root, new Vector2(0, 1), new Vector2(28, -28), new Vector2(330, 128), Panel);
+        var coin = Img("CoinIcon", coinCard, circle, Gold, new Vector2(0, 1), new Vector2(24, -24), new Vector2(64, 64));
+        Label("CoinGlyph", coin.transform, "E", 34, FontStyles.Bold, new Color(0.45f, 0.30f, 0.02f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
+        Label("CoinKicker", coinCard, "ECOCOIN", 15, FontStyles.Bold, Muted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(104, -22), new Vector2(210, 22)).characterSpacing = 8;
+        hud.coinsText = Label("CoinsText", coinCard, "100", 44, FontStyles.Bold, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(104, -40), new Vector2(210, 52));
+        hud.coinsText.rectTransform.pivot = new Vector2(0f, 0.5f);
+        hud.coinsText.rectTransform.anchoredPosition = new Vector2(104, -66);
+        hud.incomeText = Label("IncomeText", coinCard, "", 17, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -96), new Vector2(290, 24));
+
+        // --- Top center: clean energy progress + mission ---
+        var prog = Box("ProgressCard", root, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(620, 100), Panel);
+        Label("ProgressKicker", prog, "ENERGI BERSIH DESA", 15, FontStyles.Bold, Muted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -20), new Vector2(300, 22)).characterSpacing = 8;
+        hud.energyPercentText = Label("EnergyPercentText", prog, "0%", 32, FontStyles.Bold, Text, TextAlignmentOptions.TopRight, new Vector2(1, 1), new Vector2(-24, -10), new Vector2(320, 44));
+        hud.energySlider = Bar(prog, new Vector2(24, -64), new Vector2(572, 16));
+
+        var mission = Box("MissionPill", root, new Vector2(0.5f, 1), new Vector2(0, -140), new Vector2(760, 64), Panel);
+        var tag = Box("MissionTag", mission, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(86, 34), Green);
+        tag.pivot = new Vector2(0, 0.5f);
+        Label("MissionTagText", tag, "MISI", 15, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86, 34)).characterSpacing = 6;
+        hud.objectiveText = Label("ObjectiveText", mission, "", 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 0.5f), new Vector2(114, 0), new Vector2(628, 56));
+        hud.objectiveText.rectTransform.pivot = new Vector2(0, 0.5f);
+        hud.objectiveText.enableAutoSizing = true;
+        hud.objectiveText.fontSizeMin = 14; hud.objectiveText.fontSizeMax = 19;
+
+        // --- Top right: live weather ---
+        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(440, 112), Panel);
+        hud.weatherText = Label("WeatherText", weather, "Memuat cuaca Depok...", 19, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(400, 84));
+        hud.weatherText.lineSpacing = 12;
+
+        // --- Crosshair & controls ---
+        Img("Crosshair", root, circle, new Color(1, 1, 1, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
+        var hint = Box("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(470, 40), new Color(0.06f, 0.11f, 0.14f, 0.6f));
+        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>Esc</b> kursor", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450, 34));
+
+        // --- Toast: energy fact ---
+        var toast = Box("ToastPanel", root, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(860, 118), PanelSolid);
+        toast.gameObject.AddComponent<CanvasGroup>();
+        var accent = Box("ToastAccent", toast, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(8, 118), Green);
+        accent.pivot = new Vector2(0, 0.5f); accent.anchorMin = new Vector2(0, 0); accent.anchorMax = new Vector2(0, 1); accent.sizeDelta = new Vector2(8, 0);
+        Label("ToastKicker", toast, "FAKTA ENERGI  ·  SDG 7", 14, FontStyles.Bold, Green, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(32, -18), new Vector2(790, 20)).characterSpacing = 6;
+        hud.toastText = Label("ToastText", toast, "", 20, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(32, -44), new Vector2(800, 64));
+        hud.toastText.enableAutoSizing = true; hud.toastText.fontSizeMin = 15; hud.toastText.fontSizeMax = 20;
+        hud.toastPanel = toast.gameObject;
+        toast.gameObject.SetActive(false);
+
+        // --- Victory overlay ---
+        var overlay = Box("VictoryPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.6f), useSprite: false);
+        overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
+        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 480), PanelSolid);
+        Img("VictoryBadge", card, circle, Green, new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(84, 84)).rectTransform.pivot = new Vector2(0.5f, 1);
+        Label("VictoryBadgeText", card.Find("VictoryBadge"), "7", 44, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
+        Label("VictoryKicker", card, "MISI SDG 7 SELESAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(600, 22)).characterSpacing = 8;
+        Label("VictoryTitle", card, "Desa 100% Energi Bersih", 40, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(660, 54));
+        hud.victorySummaryText = Label("VictorySummaryText", card, "", 21, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(560, 150));
+        var btn = Box("RestartButton", card, new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(300, 60), Green);
+        var button = btn.gameObject.AddComponent<Button>();
+        button.targetGraphic = btn.GetComponent<Image>();
+        button.targetGraphic.raycastTarget = true; // Box() disables raycasts by default
+        var colors = button.colors; colors.highlightedColor = new Color(0.85f, 1f, 0.9f); colors.pressedColor = new Color(0.7f, 0.85f, 0.75f); button.colors = colors;
+        UnityEventTools.AddPersistentListener(button.onClick, hud.RestartGame);
+        Label("Label", btn, "Main Lagi", 22, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 60));
+        hud.victoryPanel = overlay.gameObject;
+        overlay.gameObject.SetActive(false);
+
+        StyleWorldLabels();
+        EditorUtility.SetDirty(hud);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
+        Debug.Log("[Energi Bersih Quest] HUD restyled.");
+    }
+
+    // Floating pad labels: collector label sits low, buy-pad labels high, so they never
+    // stack when the player looks down the north path from spawn.
+    static void StyleWorldLabels()
+    {
+        Material outlined = null;
+        if (fontBold != null)
+        {
+            const string matPath = FontDir + "PlusJakartaSans-ExtraBold WorldLabel.mat";
+            outlined = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (outlined == null)
+            {
+                outlined = new Material(fontBold.material);
+                AssetDatabase.CreateAsset(outlined, matPath);
+            }
+            outlined.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.22f);
+            outlined.SetColor(ShaderUtilities.ID_OutlineColor, new Color32(10, 20, 26, 230));
+            outlined.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            EditorUtility.SetDirty(outlined);
+        }
+        foreach (var t in Object.FindObjectsOfType<TMP_Text>(true))
+        {
+            if (t is TextMeshProUGUI) continue;
+            bool collector = t.name == "CollectorLabel";
+            if (!collector && t.name != "PadLabel") continue;
+            if (fontBold != null) { t.font = fontBold; t.fontSharedMaterial = outlined; }
+            t.fontSize = collector ? 3.2f : 3.6f;
+            var p = t.transform.localPosition;
+            t.transform.localPosition = new Vector3(p.x, collector ? 1.5f : 3.6f, p.z);
+            EditorUtility.SetDirty(t);
+        }
+    }
+
+    static Slider Bar(RectTransform parent, Vector2 pos, Vector2 size)
+    {
+        var bg = Box("EnergySlider", parent, new Vector2(0, 1), pos, size, Track);
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform)).GetComponent<RectTransform>();
+        fillArea.SetParent(bg, false);
+        fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one; fillArea.sizeDelta = Vector2.zero;
+        var fill = Box("Fill", fillArea, new Vector2(0, 0), Vector2.zero, Vector2.zero, Green);
+        fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0, 1); fill.sizeDelta = Vector2.zero; fill.pivot = new Vector2(0, 0.5f);
+        // Stage dividers: 5 builds = 5 segments.
+        for (int i = 1; i < 5; i++)
+        {
+            var tick = Box("Tick_" + i, bg, new Vector2(i / 5f, 0.5f), Vector2.zero, new Vector2(3, size.y), new Color(0.06f, 0.11f, 0.14f, 1f), useSprite: false);
+            tick.anchorMin = new Vector2(i / 5f, 0); tick.anchorMax = new Vector2(i / 5f, 1); tick.sizeDelta = new Vector2(3, 0);
+        }
+        var slider = bg.gameObject.AddComponent<Slider>();
+        slider.fillRect = fill; slider.interactable = false; slider.transition = Selectable.Transition.None;
+        slider.minValue = 0; slider.maxValue = 1; slider.value = 0;
+        var nav = slider.navigation; nav.mode = Navigation.Mode.None; slider.navigation = nav;
+        return slider;
+    }
+
+    static RectTransform Box(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color, bool useSprite = true)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        var rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos; rt.sizeDelta = size;
+        var img = go.GetComponent<Image>();
+        img.color = color;
+        if (useSprite) { img.sprite = rounded; img.type = Image.Type.Sliced; }
+        img.raycastTarget = false;
+        return rt;
+    }
+
+    static Image Img(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        var rt = Box(name, parent, anchor, pos, size, color, useSprite: false);
+        var img = rt.GetComponent<Image>();
+        img.sprite = sprite; img.type = Image.Type.Simple; img.preserveAspect = true;
+        return img;
+    }
+
+    static TextMeshProUGUI Label(string name, Transform parent, string text, float sizePx, FontStyles style, Color color,
+        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        var rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos; rt.sizeDelta = size;
+        var t = go.GetComponent<TextMeshProUGUI>();
+        bool bold = (style & FontStyles.Bold) != 0 && fontBold != null;
+        if (font != null) t.font = bold ? fontBold : font;
+        t.text = text; t.fontSize = sizePx; t.fontStyle = bold ? style & ~FontStyles.Bold : style; t.color = color; t.alignment = align;
+        t.enableWordWrapping = true; t.raycastTarget = false; t.richText = true;
+        return t;
+    }
+
+    public static TMP_FontAsset LoadFont(string face)
+    {
+        string assetPath = FontDir + face + " SDF.asset";
+        var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+        if (existing != null) return existing;
+        var ttf = AssetDatabase.LoadAssetAtPath<Font>(FontDir + face + ".ttf");
+        if (ttf == null) { Debug.LogWarning(face + " not found, using TMP default font."); return TMP_Settings.defaultFontAsset; }
+        var fa = TMP_FontAsset.CreateFontAsset(ttf, 72, 7, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+        fa.name = face + " SDF";
+        AssetDatabase.CreateAsset(fa, assetPath);
+        fa.material.name = fa.name + " Material";
+        AssetDatabase.AddObjectToAsset(fa.material, fa);
+        foreach (var tex in fa.atlasTextures) { tex.name = fa.name + " Atlas"; AssetDatabase.AddObjectToAsset(tex, fa); }
+        if (TMP_Settings.defaultFontAsset != null)
+            fa.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
+        EditorUtility.SetDirty(fa);
+        AssetDatabase.SaveAssets();
+        return fa;
+    }
+
+    // White anti-aliased rounded rect (or circle when radius = size/2), imported as a 9-sliced sprite.
+    static Sprite MakeSprite(string name, int size, float radius, int border)
+    {
+        if (!AssetDatabase.IsValidFolder(UiFolder)) { Directory.CreateDirectory(UiFolder); AssetDatabase.Refresh(); }
+        string path = $"{UiFolder}/{name}.png";
+        if (!File.Exists(path))
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float half = size / 2f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float qx = Mathf.Abs(x + 0.5f - half) - (half - radius);
+                float qy = Mathf.Abs(y + 0.5f - half) - (half - radius);
+                float d = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - radius;
+                tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(0.5f - d)));
+            }
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+        }
+        var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (imp.textureType != TextureImporterType.Sprite || imp.spriteBorder != new Vector4(border, border, border, border))
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteBorder = new Vector4(border, border, border, border);
+            imp.alphaIsTransparency = true; imp.mipmapEnabled = false;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+}
