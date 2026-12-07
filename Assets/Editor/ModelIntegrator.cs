@@ -286,5 +286,59 @@ public static class ModelIntegrator
             used.Add(go.transform.position);
             placed++;
         }
+
+        // Bushes: small sunk Tree_A canopies that fill bare lawns around houses and plaza edges.
+        int bushes = 0; tries = 0;
+        while (bushes < 32 && tries++ < 3000)
+        {
+            float x = (float)(rng.NextDouble() * 70 - 35), z = (float)(rng.NextDouble() * 70 - 35);
+            var pos = new Vector3(x, 0, z);
+            float y = terrain.SampleHeight(pos) + terrain.transform.position.y;
+            if (y < -0.2f || Mathf.Abs(x + 16f) < 4f || new Vector2(x, z).magnitude < 10f) continue;
+            if (Mathf.Abs(x) < 3f && z > -2 && z < 16) continue;
+            if (Mathf.Abs(z - 4.5f) < 2.5f && x > -17 && x < 18) continue;
+            if (Mathf.Abs(x + 6f) < 2.5f && z < -1 && z > -16) continue;
+            bool blocked = false;
+            foreach (var b in blockers) if (new Vector2(b.x - x, b.z - z).magnitude < b.w * 0.6f) { blocked = true; break; }
+            foreach (var u in used) if (new Vector2(u.x - x, u.z - z).magnitude < 2.5f) { blocked = true; break; }
+            if (blocked) continue;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(tA, root);
+            go.name = "Bush";
+            float s = 0.45f + (float)rng.NextDouble() * 0.2f;
+            go.transform.position = new Vector3(x, y - 1.4f * s, z);
+            go.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+            go.transform.localScale = new Vector3(s * 1.2f, s, s * 1.2f);
+            go.isStatic = true;
+            used.Add(go.transform.position);
+            bushes++;
+        }
+
+        // Rock clusters along both river banks.
+        for (int i = 0; i < 6; i++)
+        {
+            float side = i % 2 == 0 ? -1f : 1f;
+            float z = -26f + i * 9f + (float)rng.NextDouble() * 3f;
+            if (z > 4f && z < 14f) continue; // keep the micro hydro clear
+            for (int k = 0; k < 2 + rng.Next(2); k++)
+            {
+                float x = -16f + side * (3.6f + (float)rng.NextDouble() * 1.2f);
+                var pos = new Vector3(x, 0, z + k * 1.3f);
+                float y = terrain.SampleHeight(pos) + terrain.transform.position.y;
+                if (y < -0.6f) continue;
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(rock, root);
+                go.transform.position = new Vector3(pos.x, y - 0.1f, pos.z);
+                go.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                float s = 0.5f + (float)rng.NextDouble() * 0.5f;
+                go.transform.localScale = new Vector3(s, s * 0.65f, s);
+                go.isStatic = true;
+            }
+        }
+    }
+
+    [MenuItem("Tools/Energi Bersih Quest/Re-scatter Nature")]
+    public static void ScatterOnly()
+    {
+        Decorate();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
     }
 }

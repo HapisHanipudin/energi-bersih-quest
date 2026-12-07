@@ -18,6 +18,8 @@ public static class IslandTerrainBuilder
     const float HillHeight = 2.5f, HillFalloff = 4f;
     const float RiverX = -16f, RiverHalfWidth = 2.75f, RiverBank = 1.0f, RiverDepth = 0.6f;
     const float LandRadius = 38f, BeachWidth = 8f;
+    // Coal plant slab footprint (x, z) with the plant centred on it.
+    static readonly Rect PltuPad = Rect.MinMaxRect(-41.5f, -29.5f, -19.75f, -12.5f);
 
     [MenuItem("Tools/Energi Bersih Quest/Build Island Terrain")]
     public static void Build()
@@ -66,10 +68,12 @@ public static class IslandTerrainBuilder
         }
         // Coal plant sat on top of the river channel; move it onto the west bank.
         var pltu = GameObject.Find("PLTU_Fosil_Custom");
-        if (pltu != null && pltu.transform.position.x > -26f)
-            pltu.transform.position = new Vector3(-27f, pltu.transform.position.y, pltu.transform.position.z);
+        if (pltu != null) pltu.transform.position = new Vector3(PltuPad.center.x, pltu.transform.position.y, PltuPad.center.y);
+        // River surface spans exactly the carved channel and sits just above the sea, so the mouths blend.
         var river = GameObject.Find("River_Water");
-        if (river != null) river.transform.position = new Vector3(river.transform.position.x, -0.25f, river.transform.position.z);
+        if (river != null) { river.transform.position = new Vector3(RiverX, -0.45f, -0.75f); river.transform.localScale = new Vector3(RiverHalfWidth * 2f, 0.1f, 80.5f); }
+        var ocean = GameObject.Find("Ocean_Water");
+        if (ocean != null) ocean.transform.position = new Vector3(0f, -0.85f, 0f);
 
         SnapToGround(terrain);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(go.scene);
@@ -93,14 +97,23 @@ public static class IslandTerrainBuilder
     {
         // Rounded-square island: superellipse distance (p=4).
         float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 4f) + Mathf.Pow(Mathf.Abs(z), 4f), 0.25f);
-        float shore = Mathf.InverseLerp(LandRadius, LandRadius + BeachWidth, r);
+        // Low-frequency wobble so the coast reads as natural, not a rounded square (+-3.5 m keeps all gameplay on land).
+        float land = LandEdge(x, z);
+        float shore = Mathf.InverseLerp(land, land + BeachWidth, r);
         float y = Mathf.Lerp(0f, -4.5f, Smooth(shore));
-        if (r > LandRadius + BeachWidth) y = Mathf.Lerp(-4.5f, BaseY + 0.5f, Mathf.Clamp01((r - LandRadius - BeachWidth) / 8f));
+        if (r > land + BeachWidth) y = Mathf.Lerp(-4.5f, BaseY + 0.5f, Mathf.Clamp01((r - land - BeachWidth) / 8f));
 
         // Wind hill plateau.
         float dx = Mathf.Max(HillTop.xMin - x, 0f, x - HillTop.xMax);
         float dz = Mathf.Max(HillTop.yMin - z, 0f, z - HillTop.yMax);
         float hill = HillHeight * (1f - Smooth(Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / HillFalloff)));
+
+        // Flat land under the coal plant's wide slab (it overhangs the coast otherwise).
+        float pdx = Mathf.Max(PltuPad.xMin - x, 0f, x - PltuPad.xMax);
+        float pdz = Mathf.Max(PltuPad.yMin - z, 0f, z - PltuPad.yMax);
+        float padK = 1f - Smooth(Mathf.Clamp01(Mathf.Sqrt(pdx * pdx + pdz * pdz) / 4f));
+        y = Mathf.Lerp(y, 0f, padK);
+        shore *= 1f - padK;
 
         // Background hills where no gameplay happens.
         hill = Mathf.Max(hill, Bump(x, z, -30f, 30f, 9f, 4.5f));
@@ -115,6 +128,12 @@ public static class IslandTerrainBuilder
             y = Mathf.Min(y, Mathf.Lerp(y, -RiverDepth, t));
         }
         return y;
+    }
+
+    static float LandEdge(float x, float z)
+    {
+        float ang = Mathf.Atan2(z, x);
+        return LandRadius + Mathf.Sin(ang * 5f + 0.6f) * 2f + Mathf.Cos(ang * 3f) * 1.5f;
     }
 
     static float Bump(float x, float z, float cx, float cz, float radius, float height)
@@ -137,7 +156,7 @@ public static class IslandTerrainBuilder
             float y = WorldHeight(x, z);
             float steep = data.GetSteepness(u, v);
             float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 4f) + Mathf.Pow(Mathf.Abs(z), 4f), 0.25f);
-            float sand = Mathf.Clamp01((r - (LandRadius - 3f)) / 1.5f);
+            float sand = Mathf.Clamp01((r - (LandEdge(x, z) - 3f)) / 1.5f);
             float bed = Mathf.Abs(x - RiverX) < RiverHalfWidth + 0.6f ? 1f : 0f;
             float rock = Mathf.Clamp01((steep - 40f) / 10f);
             float grass = Mathf.Clamp01(1f - sand - rock - bed);
