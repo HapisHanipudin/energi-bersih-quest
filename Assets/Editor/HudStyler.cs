@@ -71,14 +71,14 @@ public static class HudStyler
         hud.objectiveText.fontSizeMin = 14; hud.objectiveText.fontSizeMax = 19;
 
         // --- Top right: live weather ---
-        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(440, 112), Panel);
-        hud.weatherText = Label("WeatherText", weather, "Memuat cuaca Depok...", 19, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(400, 84));
+        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(500, 112), Panel);
+        hud.weatherText = Label("WeatherText", weather, "Memuat cuaca Depok...", 19, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(460, 84));
         hud.weatherText.lineSpacing = 12;
 
         // --- Crosshair & controls ---
         Img("Crosshair", root, circle, new Color(1, 1, 1, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
         var hint = Box("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(470, 40), new Color(0.06f, 0.11f, 0.14f, 0.6f));
-        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>Esc</b> kursor", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450, 34));
+        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>Esc</b> menu", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450, 34));
 
         // --- Toast: energy fact ---
         var toast = Box("ToastPanel", root, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(860, 118), PanelSolid);
@@ -100,20 +100,137 @@ public static class HudStyler
         Label("VictoryKicker", card, "MISI SDG 7 SELESAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(600, 22)).characterSpacing = 8;
         Label("VictoryTitle", card, "Desa 100% Energi Bersih", 40, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(660, 54));
         hud.victorySummaryText = Label("VictorySummaryText", card, "", 21, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(560, 150));
-        var btn = Box("RestartButton", card, new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(300, 60), Green);
-        var button = btn.gameObject.AddComponent<Button>();
-        button.targetGraphic = btn.GetComponent<Image>();
-        button.targetGraphic.raycastTarget = true; // Box() disables raycasts by default
-        var colors = button.colors; colors.highlightedColor = new Color(0.85f, 1f, 0.9f); colors.pressedColor = new Color(0.7f, 0.85f, 0.75f); button.colors = colors;
-        UnityEventTools.AddPersistentListener(button.onClick, hud.RestartGame);
-        Label("Label", btn, "Main Lagi", 22, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 60));
+        Btn("ExploreButton", card, "Jelajahi Desa", new Vector2(0.5f, 0), new Vector2(-160, 36), new Vector2(290, 60), false, hud.ContinueExploring);
+        Btn("RestartButton", card, "Main Lagi", new Vector2(0.5f, 0), new Vector2(160, 36), new Vector2(290, 60), true, hud.RestartGame);
         hud.victoryPanel = overlay.gameObject;
         overlay.gameObject.SetActive(false);
+
+        // Chip shown after "Jelajahi Desa".
+        var badge = Box("CompletedBadge", root, new Vector2(0.5f, 1), new Vector2(0, -212), new Vector2(300, 40), Green);
+        Label("CompletedBadgeText", badge, "SDG 7 tercapai · Esc untuk menu", 16, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 40));
+        hud.completedBadge = badge.gameObject;
+        badge.gameObject.SetActive(false);
+
+        BuildPauseAndSettings(canvasGo, root);
 
         StyleWorldLabels();
         EditorUtility.SetDirty(hud);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
         Debug.Log("[Energi Bersih Quest] HUD restyled.");
+    }
+
+    static Button Btn(string name, Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, bool primary, UnityEngine.Events.UnityAction onClick)
+    {
+        var rt = Box(name, parent, anchor, pos, size, primary ? Green : new Color(1f, 1f, 1f, 0.10f));
+        var b = rt.gameObject.AddComponent<Button>();
+        b.targetGraphic = rt.GetComponent<Image>();
+        b.targetGraphic.raycastTarget = true; // Box() disables raycasts by default
+        var c = b.colors; c.highlightedColor = new Color(0.85f, 1f, 0.9f); c.pressedColor = new Color(0.7f, 0.85f, 0.75f); c.selectedColor = Color.white; b.colors = c;
+        var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
+        UnityEventTools.AddPersistentListener(b.onClick, onClick);
+        Label("Label", rt, text, 21, FontStyles.Bold, primary ? new Color(0.03f, 0.18f, 0.10f) : Text, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
+        return b;
+    }
+
+    static void BuildPauseAndSettings(GameObject canvasGo, Transform root)
+    {
+        var pm = canvasGo.GetComponent<PauseMenu>();
+        if (pm == null) pm = canvasGo.AddComponent<PauseMenu>();
+        pm.clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ui_click.wav");
+
+        // Pause
+        var pause = Overlay("PausePanel", root);
+        var pc = Box("PauseCard", pause, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420, 430), PanelSolid);
+        Label("PauseKicker", pc, "ENERGI BERSIH QUEST", 14, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(380, 20)).characterSpacing = 8;
+        Label("PauseTitle", pc, "Permainan Dijeda", 32, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(380, 44));
+        string[] labels = { "Lanjutkan", "Pengaturan", "Main Ulang", "Keluar" };
+        UnityEngine.Events.UnityAction[] actions = { pm.Resume, pm.OpenSettings, pm.RestartFromPause, pm.Quit };
+        for (int i = 0; i < 4; i++)
+            Btn("Btn_" + labels[i].Replace(" ", ""), pc, labels[i], new Vector2(0.5f, 1), new Vector2(0, -130 - i * 70), new Vector2(320, 56), i == 0, actions[i]);
+        pm.pausePanel = pause.gameObject;
+
+        // Settings
+        var settings = Overlay("SettingsPanel", root);
+        var sc = Box("SettingsCard", settings, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 720), PanelSolid);
+        Label("SettingsTitle", sc, "Pengaturan", 32, FontStyles.Bold, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(40, -32), new Vector2(560, 44));
+        float y = -100;
+        Section(sc, "AUDIO", ref y);
+        pm.masterSlider = SliderRow(sc, "Volume utama", 0, 1, false, ref y, out _);
+        pm.musicSlider = SliderRow(sc, "Musik", 0, 1, false, ref y, out _);
+        pm.ambientSlider = SliderRow(sc, "Suasana alam", 0, 1, false, ref y, out _);
+        pm.sfxSlider = SliderRow(sc, "Efek suara", 0, 1, false, ref y, out _);
+        Section(sc, "KONTROL & TAMPILAN", ref y);
+        pm.sensitivitySlider = SliderRow(sc, "Sensitivitas mouse", 0.5f, 5f, false, ref y, out pm.sensitivityValue);
+        pm.fovSlider = SliderRow(sc, "Bidang pandang (FOV)", 60, 100, true, ref y, out pm.fovValue);
+        pm.invertToggle = ToggleRow(sc, "Balik sumbu Y", ref y);
+        pm.fullscreenToggle = ToggleRow(sc, "Layar penuh", ref y);
+        // Quality stepper
+        Label("QualityName", sc, "Kualitas grafis", 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(280, 40)).rectTransform.pivot = new Vector2(0, 0.5f);
+        Btn("QualityPrev", sc, "<", new Vector2(0, 1), new Vector2(380, y + 20), new Vector2(44, 40), false, pm.QualityPrev);
+        pm.qualityLabel = Label("QualityValue", sc, "Tinggi", 19, FontStyles.Bold, Text, TextAlignmentOptions.Center, new Vector2(0, 1), new Vector2(430, y), new Vector2(120, 40));
+        pm.qualityLabel.rectTransform.pivot = new Vector2(0, 0.5f);
+        Btn("QualityNext", sc, ">", new Vector2(0, 1), new Vector2(556, y + 20), new Vector2(44, 40), false, pm.QualityNext);
+        Btn("BackButton", sc, "Kembali", new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(300, 56), true, pm.CloseSettings);
+        pm.settingsPanel = settings.gameObject;
+
+        pause.gameObject.SetActive(false);
+        settings.gameObject.SetActive(false);
+        EditorUtility.SetDirty(pm);
+    }
+
+    static RectTransform Overlay(string name, Transform root)
+    {
+        var o = Box(name, root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.62f), useSprite: false);
+        o.anchorMin = Vector2.zero; o.anchorMax = Vector2.one;
+        o.GetComponent<Image>().raycastTarget = true; // blocks clicks to the world behind
+        return o;
+    }
+
+    static void Section(Transform card, string title, ref float y)
+    {
+        var l = Label("Section_" + title, card, title, 14, FontStyles.Bold, Green, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(560, 24));
+        l.characterSpacing = 8; l.rectTransform.pivot = new Vector2(0, 0.5f);
+        y -= 38;
+    }
+
+    static Slider SliderRow(Transform card, string label, float min, float max, bool whole, ref float y, out TMP_Text valueText)
+    {
+        var l = Label("Label_" + label, card, label, 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(240, 36));
+        l.rectTransform.pivot = new Vector2(0, 0.5f);
+        var track = Box("Slider_" + label, card, new Vector2(0, 1), new Vector2(290, y), new Vector2(250, 10), Track);
+        track.pivot = new Vector2(0, 0.5f); track.anchoredPosition = new Vector2(290, y);
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform)).GetComponent<RectTransform>();
+        fillArea.SetParent(track, false); fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one; fillArea.sizeDelta = Vector2.zero;
+        var fill = Box("Fill", fillArea, Vector2.zero, Vector2.zero, Vector2.zero, Green);
+        fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0, 1); fill.sizeDelta = Vector2.zero;
+        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform)).GetComponent<RectTransform>();
+        handleArea.SetParent(track, false); handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one; handleArea.sizeDelta = new Vector2(-24, 0);
+        var handle = Img("Handle", handleArea, circle, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
+        handle.raycastTarget = true;
+        var s = track.gameObject.AddComponent<Slider>();
+        s.fillRect = fill; s.handleRect = handle.rectTransform; s.targetGraphic = handle;
+        s.minValue = min; s.maxValue = max; s.wholeNumbers = whole;
+        var nav = s.navigation; nav.mode = Navigation.Mode.None; s.navigation = nav;
+        track.GetComponent<Image>().raycastTarget = true;
+        valueText = Label("Value_" + label, card, "", 17, FontStyles.Bold, Muted, TextAlignmentOptions.MidlineRight, new Vector2(0, 1), new Vector2(600, y), new Vector2(50, 36));
+        valueText.rectTransform.pivot = new Vector2(1, 0.5f);
+        y -= 50;
+        return s;
+    }
+
+    static Toggle ToggleRow(Transform card, string label, ref float y)
+    {
+        var l = Label("Label_" + label, card, label, 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(400, 36));
+        l.rectTransform.pivot = new Vector2(0, 0.5f);
+        var box = Box("Toggle_" + label, card, new Vector2(0, 1), new Vector2(572, y), new Vector2(32, 32), Track);
+        box.pivot = new Vector2(0, 0.5f); box.anchoredPosition = new Vector2(568, y);
+        box.GetComponent<Image>().raycastTarget = true;
+        var check = Box("Checkmark", box, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20, 20), Green);
+        var t = box.gameObject.AddComponent<Toggle>();
+        t.targetGraphic = box.GetComponent<Image>(); t.graphic = check.GetComponent<Image>();
+        var nav = t.navigation; nav.mode = Navigation.Mode.None; t.navigation = nav;
+        y -= 50;
+        return t;
     }
 
     // Floating pad labels: collector label sits low, buy-pad labels high, so they never

@@ -32,6 +32,7 @@ public class HUDManager : MonoBehaviour
     {
         if (toastPanel != null) toastPanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
+        if (completedBadge != null) completedBadge.SetActive(false);
     }
 
     private int lastCoins = int.MinValue;
@@ -148,9 +149,22 @@ public class HUDManager : MonoBehaviour
         rt.anchoredPosition = home;
     }
 
+    [Header("Victory")]
+    public float victoryDelay = 3f;          // let the player watch the smoke stop first
+    public GameObject completedBadge;        // small "SDG 7 tercapai" chip shown while exploring
+
     public void ShowVictoryPanel(int finalCoins, int finalIncome, float elapsedSeconds = 0f)
     {
         if (victoryPanel == null) return;
+        StartCoroutine(ShowVictoryAfterDelay(finalCoins, finalIncome, elapsedSeconds));
+    }
+
+    IEnumerator ShowVictoryAfterDelay(int finalCoins, int finalIncome, float elapsedSeconds)
+    {
+        yield return new WaitForSecondsRealtime(victoryDelay);
+        while (PauseMenu.IsPaused) yield return null;
+        var player = FindObjectOfType<PlayerController>();
+        if (player != null) player.SetInputEnabled(false);
         victoryPanel.SetActive(true);
 
         if (victorySummaryText != null)
@@ -165,6 +179,15 @@ public class HUDManager : MonoBehaviour
                 $"<color=#A9BCC4>Sisa saldo</color><pos=55%><b>{finalCoins}</b> EcoCoin\n\n" +
                 "<size=85%>PLTU batu bara sudah padam. Listrik desa kini dari surya, angin, dan mikrohidro.</size>";
         }
+    }
+
+    // "Jelajahi Desa": close the summary and keep walking around the clean village.
+    public void ContinueExploring()
+    {
+        if (victoryPanel != null) victoryPanel.SetActive(false);
+        if (completedBadge != null) completedBadge.SetActive(true);
+        var player = FindObjectOfType<PlayerController>();
+        if (player != null) player.SetInputEnabled(true);
     }
 
     public void RestartGame()

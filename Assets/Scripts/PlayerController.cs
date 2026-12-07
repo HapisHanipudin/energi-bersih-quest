@@ -16,6 +16,10 @@ public class PlayerController : MonoBehaviour
     public float mouseSensitivity = 2f;
     public Transform cameraTransform; // Drag Main Camera ke sini di Inspector
 
+    [Header("Suara Langkah")]
+    public AudioClip[] footstepClips;
+    private float stepTimer;
+
     [Header("Pengaman Jatuh")]
     public float fallRespawnY = -10f;
 
@@ -53,13 +57,9 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (!inputEnabled) return;
+        if (!inputEnabled || PauseMenu.IsPaused) return;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            SetCursorLocked(false);
-        }
-        else if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
         {
             bool clickingUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             if (!clickingUI)
@@ -82,8 +82,9 @@ public class PlayerController : MonoBehaviour
 
     void LookAroundWithMouse()
     {
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        float sens = GameSettings.MouseSensitivity;
+        float mouseX = Input.GetAxis("Mouse X") * sens;
+        float mouseY = Input.GetAxis("Mouse Y") * sens * (GameSettings.InvertY ? -1f : 1f);
 
         transform.Rotate(Vector3.up * mouseX);
 
@@ -120,6 +121,17 @@ public class PlayerController : MonoBehaviour
         move.y = verticalVelocity;
 
         controller.Move(move * Time.deltaTime);
+        Footsteps(grounded, new Vector2(moveX, moveZ).sqrMagnitude > 0.01f, currentSpeed);
+    }
+
+    void Footsteps(bool grounded, bool moving, float speed)
+    {
+        if (!grounded || !moving || footstepClips == null || footstepClips.Length == 0) { stepTimer = 0f; return; }
+        stepTimer -= Time.deltaTime;
+        if (stepTimer > 0f) return;
+        stepTimer = 2.6f / speed; // ~0.43 s walking, ~0.27 s sprinting
+        if (TycoonManager.Instance != null)
+            TycoonManager.Instance.PlaySfx(footstepClips[Random.Range(0, footstepClips.Length)], 0.35f);
     }
 
     public void RespawnAtStart()
