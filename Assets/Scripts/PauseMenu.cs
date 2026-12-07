@@ -62,13 +62,21 @@ public class PauseMenu : MonoBehaviour
         if (qualityLabel != null) qualityLabel.text = QualityName(GameSettings.Quality);
     }
 
-    static string QualityName(int level)
+    // Three named presets mapped onto the project's quality levels, so every step changes something.
+    static readonly string[] PresetNames = { "Rendah", "Sedang", "Tinggi" };
+    static int PresetLevel(int preset)
     {
-        int n = QualitySettings.names.Length;
-        if (n <= 1) return "Standar";
-        float t = level / (float)(n - 1);
-        return t < 0.34f ? "Rendah" : t < 0.67f ? "Sedang" : "Tinggi";
+        int last = QualitySettings.names.Length - 1;
+        return preset == 0 ? Mathf.Min(1, last) : preset == 1 ? (last + 1) / 2 : last; // 6 levels: 1, 3, 5
     }
+    static int CurrentPreset()
+    {
+        int level = GameSettings.Quality, best = 0;
+        for (int i = 1; i < PresetNames.Length; i++)
+            if (Mathf.Abs(PresetLevel(i) - level) < Mathf.Abs(PresetLevel(best) - level)) best = i;
+        return best;
+    }
+    static string QualityName(int level) => PresetNames[CurrentPreset()];
 
     void Update()
     {
@@ -102,8 +110,8 @@ public class PauseMenu : MonoBehaviour
     public void OpenSettings() { Click(); settingsPanel.SetActive(true); pausePanel.SetActive(false); }
     public void CloseSettings() { Click(); settingsPanel.SetActive(false); pausePanel.SetActive(true); PlayerPrefs.Save(); }
 
-    public void QualityPrev() { GameSettings.Quality = Mathf.Max(0, GameSettings.Quality - 1); Click(); RefreshLabels(); }
-    public void QualityNext() { GameSettings.Quality = Mathf.Min(QualitySettings.names.Length - 1, GameSettings.Quality + 1); Click(); RefreshLabels(); }
+    public void QualityPrev() { GameSettings.Quality = PresetLevel(Mathf.Max(0, CurrentPreset() - 1)); Click(); RefreshLabels(); }
+    public void QualityNext() { GameSettings.Quality = PresetLevel(Mathf.Min(PresetNames.Length - 1, CurrentPreset() + 1)); Click(); RefreshLabels(); }
 
     public void RestartFromPause()
     {
@@ -125,6 +133,9 @@ public class PauseMenu : MonoBehaviour
     // UI click plays even while paused (AudioListener.pause would mute it otherwise).
     void Click()
     {
+        // Drop UI focus so the clicked button doesn't stay highlighted on the next screen.
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         if (clickClip == null) return;
         var src = TycoonManager.Instance != null ? TycoonManager.Instance.sfxSource : null;
         if (src == null) return;

@@ -59,7 +59,8 @@ public static class HudStyler
         var prog = Box("ProgressCard", root, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(620, 100), Panel);
         Label("ProgressKicker", prog, "ENERGI BERSIH DESA", 15, FontStyles.Bold, Muted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -20), new Vector2(300, 22)).characterSpacing = 8;
         hud.energyPercentText = Label("EnergyPercentText", prog, "0%", 32, FontStyles.Bold, Text, TextAlignmentOptions.TopRight, new Vector2(1, 1), new Vector2(-24, -10), new Vector2(320, 44));
-        hud.energySlider = Bar(prog, new Vector2(24, -64), new Vector2(572, 16));
+        hud.energySlider = null;
+        hud.energySegments = Segments(prog, new Vector2(24, -64), new Vector2(572, 14), 5, 8f);
 
         var mission = Box("MissionPill", root, new Vector2(0.5f, 1), new Vector2(0, -140), new Vector2(760, 64), Panel);
         var tag = Box("MissionTag", mission, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(86, 34), Green);
@@ -94,7 +95,7 @@ public static class HudStyler
         // --- Victory overlay ---
         var overlay = Box("VictoryPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.6f), useSprite: false);
         overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
-        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 480), PanelSolid);
+        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 520), PanelSolid);
         Img("VictoryBadge", card, circle, Green, new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(84, 84)).rectTransform.pivot = new Vector2(0.5f, 1);
         Label("VictoryBadgeText", card.Find("VictoryBadge"), "7", 44, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
         Label("VictoryKicker", card, "MISI SDG 7 SELESAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(600, 22)).characterSpacing = 8;
@@ -121,11 +122,16 @@ public static class HudStyler
 
     static Button Btn(string name, Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, bool primary, UnityEngine.Events.UnityAction onClick)
     {
-        var rt = Box(name, parent, anchor, pos, size, primary ? Green : new Color(1f, 1f, 1f, 0.10f));
+        var rt = Box(name, parent, anchor, pos, size, primary ? Green : new Color(1f, 1f, 1f, 0.25f));
         var b = rt.gameObject.AddComponent<Button>();
         b.targetGraphic = rt.GetComponent<Image>();
         b.targetGraphic.raycastTarget = true; // Box() disables raycasts by default
-        var c = b.colors; c.highlightedColor = new Color(0.85f, 1f, 0.9f); c.pressedColor = new Color(0.7f, 0.85f, 0.75f); c.selectedColor = Color.white; b.colors = c;
+        var c = b.colors;
+        if (primary) { c.normalColor = Color.white; c.highlightedColor = new Color(0.85f, 1f, 0.9f); c.pressedColor = new Color(0.7f, 0.85f, 0.75f); }
+        else { c.normalColor = new Color(1f, 1f, 1f, 0.45f); c.highlightedColor = Color.white; c.pressedColor = new Color(1f, 1f, 1f, 0.7f); }
+        // Selected = normal, otherwise a clicked button stays lit after the pointer leaves.
+        c.selectedColor = c.normalColor; c.fadeDuration = 0.08f;
+        b.colors = c;
         var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
         UnityEventTools.AddPersistentListener(b.onClick, onClick);
         Label("Label", rt, text, 21, FontStyles.Bold, primary ? new Color(0.03f, 0.18f, 0.10f) : Text, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
@@ -203,6 +209,7 @@ public static class HudStyler
         fillArea.SetParent(track, false); fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one; fillArea.sizeDelta = Vector2.zero;
         var fill = Box("Fill", fillArea, Vector2.zero, Vector2.zero, Vector2.zero, Green);
         fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0, 1); fill.sizeDelta = Vector2.zero;
+        fill.GetComponent<Image>().pixelsPerUnitMultiplier = 4.8f; // track is 10px tall
         var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform)).GetComponent<RectTransform>();
         handleArea.SetParent(track, false); handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one; handleArea.sizeDelta = new Vector2(-24, 0);
         var handle = Img("Handle", handleArea, circle, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
@@ -265,25 +272,21 @@ public static class HudStyler
         }
     }
 
-    static Slider Bar(RectTransform parent, Vector2 pos, Vector2 size)
+    // One rounded pill per build stage; HUDManager lights them up as stages complete.
+    static Image[] Segments(RectTransform parent, Vector2 pos, Vector2 size, int count, float gap)
     {
-        var bg = Box("EnergySlider", parent, new Vector2(0, 1), pos, size, Track);
-        var fillArea = new GameObject("Fill Area", typeof(RectTransform)).GetComponent<RectTransform>();
-        fillArea.SetParent(bg, false);
-        fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one; fillArea.sizeDelta = Vector2.zero;
-        var fill = Box("Fill", fillArea, new Vector2(0, 0), Vector2.zero, Vector2.zero, Green);
-        fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0, 1); fill.sizeDelta = Vector2.zero; fill.pivot = new Vector2(0, 0.5f);
-        // Stage dividers: 5 builds = 5 segments.
-        for (int i = 1; i < 5; i++)
+        var row = new GameObject("EnergySegments", typeof(RectTransform)).GetComponent<RectTransform>();
+        row.SetParent(parent, false);
+        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0, 1);
+        row.anchoredPosition = pos; row.sizeDelta = size;
+        float w = (size.x - gap * (count - 1)) / count;
+        var segs = new Image[count];
+        for (int i = 0; i < count; i++)
         {
-            var tick = Box("Tick_" + i, bg, new Vector2(i / 5f, 0.5f), Vector2.zero, new Vector2(3, size.y), new Color(0.06f, 0.11f, 0.14f, 1f), useSprite: false);
-            tick.anchorMin = new Vector2(i / 5f, 0); tick.anchorMax = new Vector2(i / 5f, 1); tick.sizeDelta = new Vector2(3, 0);
+            var seg = Box("Segment_" + (i + 1), row, new Vector2(0, 1), new Vector2(i * (w + gap), 0), new Vector2(w, size.y), Track);
+            segs[i] = seg.GetComponent<Image>();
         }
-        var slider = bg.gameObject.AddComponent<Slider>();
-        slider.fillRect = fill; slider.interactable = false; slider.transition = Selectable.Transition.None;
-        slider.minValue = 0; slider.maxValue = 1; slider.value = 0;
-        var nav = slider.navigation; nav.mode = Navigation.Mode.None; slider.navigation = nav;
-        return slider;
+        return segs;
     }
 
     static RectTransform Box(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color, bool useSprite = true)
@@ -295,7 +298,14 @@ public static class HudStyler
         rt.anchoredPosition = pos; rt.sizeDelta = size;
         var img = go.GetComponent<Image>();
         img.color = color;
-        if (useSprite) { img.sprite = rounded; img.type = Image.Type.Sliced; }
+        if (useSprite)
+        {
+            img.sprite = rounded; img.type = Image.Type.Sliced;
+            // The 24px slice border overlaps itself on boxes shorter than 48px and smears the
+            // corners; scale it down so small pills and tracks get clean round ends.
+            float minSide = Mathf.Min(size.x, size.y);
+            if (minSide > 0f && minSide < 48f) img.pixelsPerUnitMultiplier = 48f / minSide;
+        }
         img.raycastTarget = false;
         return rt;
     }

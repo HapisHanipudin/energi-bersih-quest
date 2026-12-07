@@ -11,7 +11,10 @@ public class HUDManager : MonoBehaviour
     public TMP_Text coinsText;
     public TMP_Text incomeText;
     public TMP_Text energyPercentText;
-    public Slider energySlider;
+    public Slider energySlider;           // legacy single bar (optional)
+    public Image[] energySegments;        // one pill per build stage
+    public Color segmentOnColor = new Color(0.24f, 0.86f, 0.52f);
+    public Color segmentOffColor = new Color(1f, 1f, 1f, 0.12f);
     public TMP_Text objectiveText;
 
     [Header("Panel Cuaca Realtime (Open-Meteo)")]
@@ -61,6 +64,11 @@ public class HUDManager : MonoBehaviour
 
         if (energySlider != null)
             energySlider.value = cleanPercent / 100f;
+
+        if (energySegments != null)
+            for (int i = 0; i < energySegments.Length; i++)
+                if (energySegments[i] != null)
+                    energySegments[i].color = i < built ? segmentOnColor : segmentOffColor;
     }
 
     IEnumerator Punch(RectTransform target, bool gain)
