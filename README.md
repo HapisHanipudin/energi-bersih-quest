@@ -15,7 +15,7 @@ Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengub
 
 ## Main Sekarang (Windows)
 
-Unduh `EnergiBersihQuest-Windows.zip` dari [Releases](https://github.com/HapisHanipudin/UAS-AR-VR/releases/latest), ekstrak, lalu jalankan `EnergiBersihQuest.exe`. Panduan lengkap: [PANDUAN_BERMAIN.md](PANDUAN_BERMAIN.md).
+Unduh `EnergiBersihQuest-Windows.zip` dari [Releases](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest), ekstrak, lalu jalankan `EnergiBersihQuest.exe`. Panduan lengkap: [PANDUAN_BERMAIN.md](PANDUAN_BERMAIN.md).
 
 Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot hasil): [Docs/laporan/BAHAN_LAPORAN.md](Docs/laporan/BAHAN_LAPORAN.md).
 

@@ -2,7 +2,7 @@
 
 ## Unduh dan jalankan (Windows 10/11, 64-bit)
 
-1. Buka halaman [Releases](https://github.com/HapisHanipudin/UAS-AR-VR/releases/latest).
+1. Buka halaman [Releases](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest).
 2. Unduh `EnergiBersihQuest-Windows.zip`.
 3. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan langsung dari dalam zip.
 4. Klik dua kali `EnergiBersihQuest.exe`.

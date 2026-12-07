@@ -195,6 +195,6 @@ Pengembangan lanjutan yang dapat dilakukan: mode VR, siklus siang-malam, dan tin
 
 ## Lampiran
 
-- Repository: https://github.com/HapisHanipudin/UAS-AR-VR
+- Repository: https://github.com/HapisHanipudin/energi-bersih-quest
 - File siap main: halaman Releases repository (`EnergiBersihQuest-Windows.zip`)
 - Panduan bermain: [`PANDUAN_BERMAIN.md`](../../PANDUAN_BERMAIN.md)
