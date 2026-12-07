@@ -41,11 +41,25 @@ public class TycoonManager : MonoBehaviour
     public Color cleanFogColor = new Color(0.72f, 0.88f, 0.98f);
     public float pollutedFogDensity = 0.018f;
     public float cleanFogDensity = 0.003f;
+    // Trilight ambient + procedural sky, also blended polluted -> clean.
+    public Color pollutedSkyAmbient = new Color32(0x60, 0x68, 0x73, 255);
+    public Color cleanSkyAmbient = new Color32(0x7E, 0xC8, 0xF2, 255);
+    public Color pollutedEquator = new Color32(0x55, 0x59, 0x5E, 255);
+    public Color cleanEquator = new Color32(0xB8, 0xE2, 0xDC, 255);
+    public Color pollutedGround = new Color32(0x2E, 0x32, 0x30, 255);
+    public Color cleanGround = new Color32(0x48, 0x63, 0x3C, 255);
+    public Color pollutedSkyTint = new Color32(0x6E, 0x6A, 0x63, 255);
+    public Color cleanSkyTint = new Color32(0x4A, 0xA8, 0xE8, 255);
+    public float pollutedSkyExposure = 0.85f;
+    public float cleanSkyExposure = 1.35f;
+    Material skyInstance;
 
     [Header("Referensi")]
     public HUDManager hudManager;
     public PlayerController playerController;
     public AudioSource sfxSource;
+    public AudioSource ambientSource;     // Loop suasana pulau (ombak, angin, burung)
+    public AudioSource musicSource;       // Musik latar
     public AudioClip victoryClip;
 
     public bool IsCompleted => isCompleted;
@@ -176,6 +190,21 @@ public class TycoonManager : MonoBehaviour
 
         RenderSettings.fogColor = Color.Lerp(pollutedFogColor, cleanFogColor, t);
         RenderSettings.fogDensity = Mathf.Lerp(pollutedFogDensity, cleanFogDensity, t);
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = Color.Lerp(pollutedSkyAmbient, cleanSkyAmbient, t);
+        RenderSettings.ambientEquatorColor = Color.Lerp(pollutedEquator, cleanEquator, t);
+        RenderSettings.ambientGroundColor = Color.Lerp(pollutedGround, cleanGround, t);
+
+        // Work on a copy so play mode never writes into the skybox asset.
+        if (skyInstance == null && RenderSettings.skybox != null)
+            RenderSettings.skybox = skyInstance = new Material(RenderSettings.skybox);
+        if (skyInstance != null)
+        {
+            if (skyInstance.HasProperty("_SkyTint")) skyInstance.SetColor("_SkyTint", Color.Lerp(pollutedSkyTint, cleanSkyTint, t));
+            if (skyInstance.HasProperty("_Exposure")) skyInstance.SetFloat("_Exposure", Mathf.Lerp(pollutedSkyExposure, cleanSkyExposure, t));
+            if (skyInstance.HasProperty("_AtmosphereThickness")) skyInstance.SetFloat("_AtmosphereThickness", Mathf.Lerp(1.6f, 0.8f, t));
+        }
     }
 
     void TriggerVictory()
@@ -188,17 +217,16 @@ public class TycoonManager : MonoBehaviour
         if (sfxSource != null && victoryClip != null)
             sfxSource.PlayOneShot(victoryClip);
 
-        if (playerController != null)
-            playerController.SetInputEnabled(false);
-
+        // Player keeps control; the HUD shows the summary after a short beat
+        // so the coal plant shutting down is seen first.
         if (hudManager != null)
             hudManager.ShowVictoryPanel(ecoCoins, incomePerTick, elapsedSeconds);
     }
 
-    public void PlaySfx(AudioClip clip)
+    public void PlaySfx(AudioClip clip, float volumeScale = 1f)
     {
         if (sfxSource != null && clip != null)
-            sfxSource.PlayOneShot(clip);
+            sfxSource.PlayOneShot(clip, volumeScale);
     }
 
     void NotifyStateChanged()

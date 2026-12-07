@@ -42,18 +42,64 @@ public static class ModelIntegrator
             if (z == null) continue;
             foreach (Transform house in z.transform)
             {
-                ReplaceChildren(house, "VillageHouse");
+                // Only swap the Visuals child; the StreetLamp sibling must survive.
+                var vis = house.Find("Visuals");
+                if (vis == null) { vis = new GameObject("Visuals").transform; vis.SetParent(house, false); }
+                ReplaceChildren(vis, "VillageHouse");
                 // Front door (-Z) faces the plaza.
                 Vector3 toPlaza = -house.position; toPlaza.y = 0;
                 house.rotation = Quaternion.LookRotation(-toPlaza.normalized, Vector3.up);
             }
         }
+        RestoreStreetLamps();
 
         Decorate();
         PolishEnvironment();
         RenderSettings.fog = true;
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         Debug.Log("[Energi Bersih Quest] 3D models applied.");
+    }
+
+    // Earlier runs replaced whole houses and deleted their lamps. Rebuild one lamp per
+    // house (off until its pad is bought) and relink each zone to its pad.
+    public static void RestoreStreetLamps()
+    {
+        var map = new[] { new[] { "Village_Zone1", "Pad_2_TurbinAngin" }, new[] { "Village_Zone2", "Pad_3_Mikrohidro" }, new[] { "Village_Zone3", "Pad_4_GarduPintar" } };
+        var pole = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/System/Mat_DarkMetal.mat");
+        var bulbMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/System/Mat_HouseWall.mat"); // plain white while off
+        foreach (var m in map)
+        {
+            var zone = FindAny(m[0]); var padGo = FindAny(m[1]);
+            if (zone == null || padGo == null) continue;
+            var lights = new List<Light>();
+            int i = 0;
+            foreach (Transform house in zone.transform)
+            {
+                i++;
+                var lampT = house.Find("StreetLamp_" + i);
+                if (lampT == null)
+                {
+                    lampT = new GameObject("StreetLamp_" + i).transform;
+                    lampT.SetParent(house, false);
+                    lampT.localPosition = new Vector3(2.8f, 0f, -2.6f);
+                    var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    p.name = "Pole"; p.transform.SetParent(lampT, false);
+                    p.transform.localPosition = new Vector3(0, 2f, 0); p.transform.localScale = new Vector3(0.16f, 2f, 0.16f);
+                    if (pole) p.GetComponent<Renderer>().sharedMaterial = pole;
+                    var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    b.name = "Bulb"; b.transform.SetParent(lampT, false);
+                    b.transform.localPosition = new Vector3(0, 4.1f, 0); b.transform.localScale = Vector3.one * 0.45f;
+                    Object.DestroyImmediate(b.GetComponent<Collider>());
+                    if (bulbMat) b.GetComponent<Renderer>().sharedMaterial = bulbMat;
+                    var l = b.AddComponent<Light>();
+                    l.type = LightType.Point; l.color = new Color(1f, 0.84f, 0.48f); l.intensity = 2.2f; l.range = 12f; l.enabled = false;
+                }
+                lights.Add(lampT.GetComponentInChildren<Light>(true));
+            }
+            var pad = padGo.GetComponent<TycoonBuyPad>();
+            pad.villageLightsToTurnOn = lights.ToArray();
+            EditorUtility.SetDirty(pad);
+        }
     }
 
     static GameObject FindAny(string name)

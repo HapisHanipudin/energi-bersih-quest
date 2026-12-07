@@ -34,9 +34,9 @@ public static class IslandTerrainBuilder
         data.SetHeights(0, 0, ComputeHeights());
         data.terrainLayers = new[]
         {
-            Layer("Grass", new Color(0.47f, 0.74f, 0.33f), new Color(0.38f, 0.64f, 0.27f), 6f),
-            Layer("Sand", new Color(0.89f, 0.80f, 0.58f), new Color(0.82f, 0.72f, 0.50f), 4f),
-            Layer("Rock", new Color(0.50f, 0.47f, 0.42f), new Color(0.40f, 0.38f, 0.35f), 5f),
+            Layer("Grass", new Color(0.47f, 0.74f, 0.33f), new Color(0.38f, 0.64f, 0.27f), 12f),
+            Layer("Sand", new Color(0.89f, 0.80f, 0.58f), new Color(0.82f, 0.72f, 0.50f), 10f),
+            Layer("Rock", new Color(0.50f, 0.47f, 0.42f), new Color(0.40f, 0.38f, 0.35f), 8f),
             Layer("RiverBed", new Color(0.42f, 0.36f, 0.26f), new Color(0.34f, 0.29f, 0.21f), 3f),
         };
         data.alphamapResolution = 256;
@@ -139,7 +139,7 @@ public static class IslandTerrainBuilder
             float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 4f) + Mathf.Pow(Mathf.Abs(z), 4f), 0.25f);
             float sand = Mathf.Clamp01((r - (LandRadius - 3f)) / 1.5f);
             float bed = Mathf.Abs(x - RiverX) < RiverHalfWidth + 0.6f ? 1f : 0f;
-            float rock = Mathf.Clamp01((steep - 28f) / 12f);
+            float rock = Mathf.Clamp01((steep - 40f) / 10f);
             float grass = Mathf.Clamp01(1f - sand - rock - bed);
             float sum = grass + sand + rock + bed + 1e-5f;
             a[iz, ix, 0] = grass / sum; a[iz, ix, 1] = sand / sum; a[iz, ix, 2] = rock / sum; a[iz, ix, 3] = bed / sum;
