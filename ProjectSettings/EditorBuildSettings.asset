@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/VillageTycoon.unity
+    guid: 723c802bdf47ef5489c88d08366f6d99
   m_configObjects: {}
