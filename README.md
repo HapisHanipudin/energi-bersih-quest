@@ -13,6 +13,14 @@ Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengub
 
 ---
 
+## Main Sekarang (Windows)
+
+Unduh `EnergiBersihQuest-Windows.zip` dari [Releases](https://github.com/HapisHanipudin/UAS-AR-VR/releases/latest), ekstrak, lalu jalankan `EnergiBersihQuest.exe`. Panduan lengkap: [PANDUAN_BERMAIN.md](PANDUAN_BERMAIN.md).
+
+Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot hasil): [Docs/laporan/BAHAN_LAPORAN.md](Docs/laporan/BAHAN_LAPORAN.md).
+
+---
+
 ## Quick Start (Untuk Tim Design & Dev)
 
 1. **Clone repo** dan buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**.
@@ -34,7 +42,7 @@ Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengub
 | `Left Shift` | Lari (*Sprint*) |
 | `Space` | Lompat |
 | `Mouse` | Lihat sekitar (*First-Person Look*) |
-| `ESC` | Bebaskan kursor mouse (klik layar game lagi untuk mengunci) |
+| `ESC` | Menu jeda: Lanjutkan, Pengaturan (audio, sensitivitas, FOV, grafis), Main Ulang, Keluar |
 
 ---
 
@@ -43,7 +51,13 @@ Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengub
 ```text
 Assets/
 ├── Editor/
-│   └── VillageTycoonSceneBuilder.cs   # Generator scene prototype & validator wiring
+│   ├── VillageTycoonSceneBuilder.cs   # Generator scene prototype & validator wiring
+│   ├── IslandTerrainBuilder.cs        # Terrain pulau, bukit, sungai + Terrain Layer
+│   ├── ModelIntegrator.cs             # Pasang model FBX Blender, dekorasi alam, lampu desa
+│   ├── HudStyler.cs                   # Bangun HUD, menu jeda, pengaturan, Victory
+│   └── AudioWiring.cs                 # Pasang SFX, ambien, dan musik ke gameplay
+├── Audio/                             # SFX + musik hasil sintesis Tools/make_sfx.py
+├── Models/                            # Model FBX dari BlenderSources/
 ├── Materials/
 │   └── System/                        # Material dasar prototype
 ├── Scenes/
@@ -56,7 +70,9 @@ Assets/
     ├── EnergyCollectorPad.cs          # Pad penampung EcoCoin pasif tiap 2 detik
     ├── TycoonBuyPad.cs                # Pad beli progresif (hijau/merah, unlock bangunan/lampu/asap)
     ├── EnergyOrbPickup.cs             # Orb bonus +25 EcoCoin untuk eksplorasi
-    ├── HUDManager.cs                  # HUD, panel cuaca, Toast edukasi, Victory + Restart
+    ├── HUDManager.cs                  # HUD, panel cuaca, Toast edukasi, Victory tertunda + Jelajahi Desa
+    ├── PauseMenu.cs                   # Menu jeda Esc dan panel Pengaturan
+    ├── GameSettings.cs                # Pengaturan pemain tersimpan di PlayerPrefs
     ├── Rotate.cs                      # Rotasi turbin angin (dinamis dgn angin) & kincir air
     └── BillboardText.cs               # Teks 3D melayang yang selalu menghadap kamera
 ```
