@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Esc opens the pause menu (Lanjutkan / Pengaturan / Main Ulang / Keluar).
+// Esc opens the pause menu (Lanjutkan / Pengaturan / Main Ulang / Keluar ke beranda).
 // Settings controls are built by the HUD styler and wired here at runtime.
 public class PauseMenu : MonoBehaviour
 {
@@ -82,6 +82,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (settingsPanel.activeSelf) { CloseSettings(); return; }
+        if (HomeScreenManager.IsAtHome) return;
         if (IsPaused) Resume(); else Pause();
     }
 
@@ -108,7 +109,7 @@ public class PauseMenu : MonoBehaviour
     }
 
     public void OpenSettings() { Click(); settingsPanel.SetActive(true); pausePanel.SetActive(false); }
-    public void CloseSettings() { Click(); settingsPanel.SetActive(false); pausePanel.SetActive(true); PlayerPrefs.Save(); }
+    public void CloseSettings() { Click(); settingsPanel.SetActive(false); if (!HomeScreenManager.IsAtHome && pausePanel != null) pausePanel.SetActive(true); PlayerPrefs.Save(); }
 
     public void QualityPrev() { GameSettings.Quality = PresetLevel(Mathf.Max(0, CurrentPreset() - 1)); Click(); RefreshLabels(); }
     public void QualityNext() { GameSettings.Quality = PresetLevel(Mathf.Min(PresetNames.Length - 1, CurrentPreset() + 1)); Click(); RefreshLabels(); }
@@ -122,12 +123,11 @@ public class PauseMenu : MonoBehaviour
 
     public void Quit()
     {
+        Click();
         PlayerPrefs.Save();
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+        IsPaused = false;
+        AudioListener.pause = false;
+        HomeScreenManager.ExitToHomeScreen();
     }
 
     // UI click plays even while paused (AudioListener.pause would mute it otherwise).

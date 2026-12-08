@@ -113,6 +113,7 @@ public static class HudStyler
         badge.gameObject.SetActive(false);
 
         BuildPauseAndSettings(canvasGo, root);
+        BuildHomeScreen(canvasGo);
 
         StyleWorldLabels();
         EditorUtility.SetDirty(hud);
@@ -182,6 +183,29 @@ public static class HudStyler
         pause.gameObject.SetActive(false);
         settings.gameObject.SetActive(false);
         EditorUtility.SetDirty(pm);
+    }
+
+    [MenuItem("Tools/Energi Bersih Quest/Build Home Screen")]
+    public static void BuildHomeScreenMenu()
+    {
+        var canvasGo = GameObject.Find("HUD_Canvas");
+        if (canvasGo == null) { Debug.LogError("HUD_Canvas not found."); return; }
+        rounded = MakeSprite("UI_Rounded", 64, 18f, 24);
+        circle = MakeSprite("UI_Circle", 64, 32f, 0);
+        font = LoadFont("PlusJakartaSans-Medium");
+        fontBold = LoadFont("PlusJakartaSans-ExtraBold");
+        BuildHomeScreen(canvasGo);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
+        Debug.Log("[Energi Bersih Quest] Home screen built.");
+    }
+
+    static void BuildHomeScreen(GameObject canvasGo)
+    {
+        var homeMgr = canvasGo.GetComponent<HomeScreenManager>();
+        if (homeMgr == null) homeMgr = canvasGo.AddComponent<HomeScreenManager>();
+        homeMgr.clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ui_click.wav");
+        HomeScreenManager.BuildUI(homeMgr, canvasGo.transform, rounded, circle, font, fontBold);
+        EditorUtility.SetDirty(homeMgr);
     }
 
     static RectTransform Overlay(string name, Transform root)

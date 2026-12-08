@@ -52,7 +52,10 @@ public class PlayerController : MonoBehaviour
 
     void Start()
     {
-        SetCursorLocked(true);
+        if (HomeScreenManager.IsAtHome)
+            SetInputEnabled(false);
+        else
+            SetCursorLocked(true);
     }
 
     void Update()

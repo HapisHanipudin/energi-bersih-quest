@@ -31,7 +31,7 @@ public class EnergyCollectorPad : MonoBehaviour
 
     void Update()
     {
-        if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
+        if (HomeScreenManager.IsAtHome || TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         int rate = TycoonManager.Instance.incomePerTick;
         if (rate <= 0) return;
 
