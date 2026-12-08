@@ -23,9 +23,9 @@ Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot has
 
 ## Quick Start (Untuk Tim Design & Dev)
 
-1. Siapkan **Git LFS** dengan `git lfs install`, lalu clone repo. Jika sudah clone, jalankan `git pull --ff-only` dan `git lfs pull` dari folder project untuk mengambil perubahan dan aset.
-2. Buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**. Tunggu Unity selesai mengimpor aset.
-3. Buka **`Assets/Scenes/VillageTycoon.unity`** dari panel Project, lalu tekan **Play**. Scene utama, terrain, model 3D, audio, dan TMP Essentials sudah ada di repo.
+1. Clone repo (atau jalankan `git pull --ff-only` dari folder project jika sudah clone). Seluruh aset 3D, tekstur terrain, font, dan audio sudah tersimpan langsung di Git tanpa perlu install Git LFS.
+2. Buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**. Tunggu Unity selesai mengimpor aset. *(Jika sebelumnya pernah membuka project saat aset belum terunduh lengkap, klik kanan folder `Assets` → **Reimport All**.)*
+3. **Klik dua kali** **`Assets/Scenes/VillageTycoon.unity`** dari panel Project (jangan di-drag ke Hierarchy agar scene `Untitled` tidak ikut terbuka ganda), lalu tekan **Play**. Scene utama, terrain, model 3D, audio, dan TMP Essentials sudah ada di repo.
 4. Setelah mengubah scene, jalankan `Tools > Energi Bersih Quest > Validate Current Scene Wiring` untuk mengecek referensi script.
 
 Menu `Build Playable System Scene` membuat ulang prototipe dengan model placeholder. Jangan jalankan builder untuk membuka atau menguji scene utama yang sudah ada.
