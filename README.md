@@ -23,14 +23,12 @@ Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot has
 
 ## Quick Start (Untuk Tim Design & Dev)
 
-1. **Clone repo** dan buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**.
-2. **Import TMP Essential Resources** (sekali saja saat pertama buka):
-   - Menu Unity: `Window > TextMeshPro > Import TMP Essential Resources`
-3. **Generate Scene Prototype Sistem** (1 klik):
-   - Menu Unity: `Tools > Energi Bersih Quest > Build Playable System Scene`
-   - Ini akan membuat `Assets/Scenes/VillageTycoon.unity` lengkap dengan seluruh sistem gameplay, HUD, cuaca realtime, dan placeholder 3D, serta mendaftarkannya ke `Build Settings`.
-4. **Tekan Play** untuk menguji alur penuh dari `0%` → `100%` Energi Bersih!
-5. *(Opsional)* Setelah modifikasi scene, jalankan `Tools > Energi Bersih Quest > Validate Current Scene Wiring` untuk memastikan semua referensi script tetap aman.
+1. Siapkan **Git LFS** dengan `git lfs install`, lalu clone repo. Jika sudah clone, jalankan `git pull --ff-only` dan `git lfs pull` dari folder project untuk mengambil perubahan dan aset.
+2. Buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**. Tunggu Unity selesai mengimpor aset.
+3. Buka **`Assets/Scenes/VillageTycoon.unity`** dari panel Project, lalu tekan **Play**. Scene utama, terrain, model 3D, audio, dan TMP Essentials sudah ada di repo.
+4. Setelah mengubah scene, jalankan `Tools > Energi Bersih Quest > Validate Current Scene Wiring` untuk mengecek referensi script.
+
+Menu `Build Playable System Scene` membuat ulang prototipe dengan model placeholder. Jangan jalankan builder untuk membuka atau menguji scene utama yang sudah ada.
 
 ---
 
@@ -62,7 +60,7 @@ Assets/
 │   └── System/                        # Material dasar prototype
 ├── Scenes/
 │   ├── SampleScene.unity              # Scene default Unity
-│   └── VillageTycoon.unity            # Scene utama (dibuat via menu Tools)
+│   └── VillageTycoon.unity            # Scene utama siap dibuka
 └── Scripts/
     ├── PlayerController.cs            # Kontrol FPS, cursor lock, fall respawn safety
     ├── TycoonManager.cs               # Ekonomi EcoCoin, progres SDG 7, atmosfer, Victory
