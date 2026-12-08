@@ -1,17 +1,19 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
 public class EnergyCollectorPad : MonoBehaviour
 {
     [Header("Pengaturan Collector (Gaya Roblox Tycoon)")]
-    public float tickInterval = 2f;      // Setiap 2 detik menambah saldo di kotak collector
+    public float tickInterval = 2f;
     public int maxStorage = 1000;
-    public TMP_Text collectorLabel;      // TextMeshPro 3D melayang di atas pad collector
-    public Renderer padRenderer;         // Opsional: ubah warna pad saat ada saldo siap diambil
+    public TMP_Text collectorLabel;
+    public Renderer padRenderer;
+    public Renderer[] buttonRenderers;
+    public Material readyYellowMaterial;
+    public Material emptyBlueMaterial;
+    public Light collectorGlowLight;
     public Color readyColor = new Color(1f, 0.82f, 0.2f);
-    public Color emptyColor = new Color(0.45f, 0.55f, 0.65f);
+    public Color emptyColor = new Color(0.35f, 0.55f, 0.75f);
     public AudioClip collectClip;
 
     private int storedCoins = 0;
@@ -22,15 +24,71 @@ public class EnergyCollectorPad : MonoBehaviour
     void Awake()
     {
         propBlock = new MaterialPropertyBlock();
+        AutoBindParts();
+    }
+
+    void AutoBindParts()
+    {
+        if (buttonRenderers == null || buttonRenderers.Length == 0)
+        {
+            Transform modelRoot = transform.Find("RoundButtonModel");
+            if (modelRoot != null)
+                buttonRenderers = modelRoot.GetComponentsInChildren<Renderer>(true);
+        }
+
+        if (collectorGlowLight == null)
+        {
+            Transform lt = transform.Find("CollectorGlowLight");
+            if (lt != null)
+            {
+                collectorGlowLight = lt.GetComponent<Light>();
+            }
+            else
+            {
+                GameObject lgo = new GameObject("CollectorGlowLight");
+                lgo.transform.SetParent(transform, false);
+                lgo.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+                collectorGlowLight = lgo.AddComponent<Light>();
+                collectorGlowLight.type = LightType.Point;
+                collectorGlowLight.color = new Color(1f, 0.85f, 0.25f);
+                collectorGlowLight.range = 5f;
+                collectorGlowLight.intensity = 2.0f;
+                collectorGlowLight.enabled = false;
+            }
+        }
     }
 
     void Start()
     {
+        AutoBindParts();
         UpdateVisuals();
     }
 
     void Update()
     {
+        if (storedCoins > 0)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+            Color goldGlow = new Color(1f, 0.82f, 0.18f) * Mathf.Lerp(0.9f, 1.9f, pulse);
+
+            if (buttonRenderers != null && buttonRenderers.Length > 0)
+            {
+                for (int i = 0; i < buttonRenderers.Length; i++)
+                {
+                    if (buttonRenderers[i] == null) continue;
+                    buttonRenderers[i].GetPropertyBlock(propBlock);
+                    propBlock.SetColor("_Color", Color.white);
+                    propBlock.SetColor("_EmissionColor", goldGlow);
+                    buttonRenderers[i].SetPropertyBlock(propBlock);
+                }
+            }
+            if (collectorGlowLight != null)
+            {
+                collectorGlowLight.enabled = true;
+                collectorGlowLight.intensity = Mathf.Lerp(1.3f, 2.4f, pulse);
+            }
+        }
+
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         int rate = TycoonManager.Instance.incomePerTick;
         if (rate <= 0) return;
@@ -76,17 +134,40 @@ public class EnergyCollectorPad : MonoBehaviour
         UpdateVisuals();
     }
 
-    void UpdateVisuals()
+    public void UpdateVisuals()
     {
-        if (padRenderer != null)
+        bool hasCoins = storedCoins > 0;
+
+        if (buttonRenderers != null && buttonRenderers.Length > 0)
+        {
+            Material mat = hasCoins ? readyYellowMaterial : emptyBlueMaterial;
+            for (int i = 0; i < buttonRenderers.Length; i++)
+            {
+                Renderer r = buttonRenderers[i];
+                if (r == null) continue;
+                if (mat != null)
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    r.sharedMaterial = mat;
+                }
+                r.GetPropertyBlock(propBlock);
+                propBlock.SetColor("_Color", mat != null ? Color.white : (hasCoins ? readyColor : emptyColor));
+                propBlock.SetColor("_EmissionColor", hasCoins ? readyColor * 1.4f : Color.black);
+                r.SetPropertyBlock(propBlock);
+            }
+        }
+        else if (padRenderer != null)
         {
             padRenderer.GetPropertyBlock(propBlock);
-            propBlock.SetColor("_Color", storedCoins > 0 ? readyColor : emptyColor);
+            propBlock.SetColor("_Color", hasCoins ? readyColor : emptyColor);
             padRenderer.SetPropertyBlock(propBlock);
         }
 
+        if (collectorGlowLight != null)
+            collectorGlowLight.enabled = hasCoins;
+
         if (collectorLabel == null) return;
-        string hint = storedCoins > 0 ? "Injak untuk ambil!" : "Bangun pembangkit untuk mulai menghasilkan";
+        string hint = hasCoins ? "<color=#FFE066>● Injak tombol untuk klaim!</color>" : "Bangun pembangkit untuk mulai menghasilkan";
         collectorLabel.text = $"<b>COLLECTOR ENERGI</b>\n<color=#FFE066>{storedCoins} EcoCoin</color>\n<size=65%>{hint}</size>";
     }
 }
