@@ -268,7 +268,7 @@ public class TycoonManager : MonoBehaviour
             if (PowerPlantController.HasAnyBrokenPlant())
             {
                 if (hudManager != null)
-                    hudManager.SetObjectiveText("⚠️ Langkah Terakhir: Masih ada pembangkit yang RUSAK (bersinar merah)! Dekati & perbaiki [E] untuk menyelesaikan misi 100%!");
+                    hudManager.SetObjectiveText("[DARURAT] Langkah Terakhir: Masih ada pembangkit yang RUSAK (bersinar merah)! Dekati & perbaiki [E] untuk menyelesaikan misi 100%!");
             }
             else
             {

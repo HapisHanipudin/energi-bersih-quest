@@ -373,7 +373,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
             else
             {
                 string msg = $"Belum tepat ({val:F0}{cal.unit}). {cal.hint}";
-                feedbackText.text = $"<color=#FF6B6B>✖ {msg}</color>";
+                feedbackText.text = $"<color=#FF6B6B>[X] {msg}</color>";
                 onErrorCallback?.Invoke(msg);
             }
             return;
@@ -401,7 +401,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
             else
             {
                 string msg = "Urutan/warna koneksi masih ada yang tertukar. Periksa kembali tiap terminal!";
-                feedbackText.text = $"<color=#FF6B6B>✖ {msg}</color>";
+                feedbackText.text = $"<color=#FF6B6B>[X] {msg}</color>";
                 onErrorCallback?.Invoke(msg);
             }
         }

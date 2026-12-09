@@ -223,7 +223,7 @@ public class PowerPlantController : MonoBehaviour
             string cause = string.IsNullOrEmpty(lastDisasterCause) ? "BENCANA" : lastDisasterCause.ToUpperInvariant();
             nameLabel.text =
                 $"<b><color=#FF6B6B>{plantDisplayName}</color></b>\n" +
-                $"<size=72%><color=#FF3B3B>⚠ RUSAK AKIBAT {cause}!</color>\n" +
+                $"<size=72%><color=#FF3B3B>[!] RUSAK AKIBAT {cause}!</color>\n" +
                 $"<color=#FFE066>Dekati & Tahan [E] untuk Perbaiki</color></size>";
         }
         else
@@ -304,7 +304,7 @@ public class PowerPlantController : MonoBehaviour
             if (TycoonManager.Instance.hudManager != null)
             {
                 TycoonManager.Instance.hudManager.ShowEducationToast(
-                    $"🔧 <b>{plantDisplayName}</b> berhasil diperbaiki! Aliran listrik bersih desa kembali stabil.");
+                    $"[PERBAIKAN] <b>{plantDisplayName}</b> berhasil diperbaiki! Aliran listrik bersih desa kembali stabil.");
                 if (!TycoonManager.Instance.IsCompleted)
                 {
                     TycoonManager.Instance.hudManager.SetObjectiveText(

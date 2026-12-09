@@ -289,8 +289,8 @@ public class HUDManager : MonoBehaviour
         {
             int pct = Mathf.RoundToInt(progress01 * 100f);
             repairPromptText.text = progress01 > 0.01f
-                ? $"🔧 Memperbaiki <b><color=#FFE066>{plantName}</color></b>... ({pct}%)"
-                : $"🔧 Tahan <b><color=#80FFAA>[E]</color></b> untuk Memperbaiki <b><color=#FF9999>{plantName}</color></b>";
+                ? $"Memperbaiki <b><color=#FFE066>{plantName}</color></b>... ({pct}%)"
+                : $"Tahan <b><color=#80FFAA>[E]</color></b> untuk Memperbaiki <b><color=#FF9999>{plantName}</color></b>";
         }
 
         if (repairProgressFill != null)
@@ -411,13 +411,13 @@ public class HUDManager : MonoBehaviour
             ? "<color=#3DDC84>● LIVE</color>"
             : "<color=#FFC93C>● CACHE/OFFLINE</color>";
 
-        string timeIcon = isNight ? "🌙" : "☀️";
+        string timeIcon = isNight ? "MALAM" : "SIANG";
         weatherText.enableAutoSizing = true;
         weatherText.fontSizeMin = 13f;
         weatherText.fontSizeMax = 18.5f;
 
         weatherText.text =
-            $"<size=78%><color=#A9BCC4>📍 {location.ToUpperInvariant()}</color>  {status}  <color=#FFE082>{timeIcon} {timeLabel}</color></size>\n" +
+            $"<size=78%><color=#A9BCC4>{location.ToUpperInvariant()}</color>  {status}  <color=#FFE082>{timeLabel} ({timeIcon})</color></size>\n" +
             $"<b>{conditionLabel}</b> ({tempC:F0}°C)  •  Radiasi <b>{radWm2:F0}</b> W/m²  •  Angin <b>{windMs:F1}</b> m/s\n" +
             $"<size=82%><color=#A9BCC4>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>x{solarMult:F2}</color> • Angin <color={MultColor(windMult)}>x{windMult:F2}</color> • Hujan <color={MultColor(rainMult)}>x{rainMult:F2}</color></size>";
     }
@@ -526,7 +526,7 @@ public class HUDManager : MonoBehaviour
             string loc = WeatherService.Instance != null ? WeatherService.Instance.locationName : "Desa";
 
             victorySummaryText.text =
-                $"<color=#80FFAA><b>🎉 GOAL TUNTAS — TRANSISI ENERGI BERHASIL!</b></color>\n\n" +
+                $"<color=#80FFAA><b>GOAL TUNTAS — TRANSISI ENERGI BERHASIL!</b></color>\n\n" +
                 $"<color=#A9BCC4>Waktu penyelesaian</color><pos=56%><b>{duration}</b>\n" +
                 $"<color=#A9BCC4>Lokasi & Cuaca Live</color><pos=56%><b>{loc}</b>\n" +
                 $"<color=#A9BCC4>Pendapatan hijau</color><pos=56%><b><color=#3DDC84>+{finalIncome}</color></b> / 2 dtk\n" +

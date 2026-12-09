@@ -94,7 +94,7 @@ public class DisasterEventManager : MonoBehaviour
         {
             if (hud != null)
             {
-                hud.ShowDisasterAlert($"🌪️ PERINGATAN TORNADO! Puting beliung menerjang area {targetPlant.plantDisplayName}!");
+                hud.ShowDisasterAlert($"PERINGATAN TORNADO! Puting beliung menerjang area {targetPlant.plantDisplayName}!");
             }
 
             GameObject tornado = BuildTornadoVortex();
@@ -130,7 +130,7 @@ public class DisasterEventManager : MonoBehaviour
         {
             if (hud != null)
             {
-                hud.ShowDisasterAlert($"🌋 PERINGATAN GEMPA BUMI! Guncangan kuat menggoyang desa dan merusak {targetPlant.plantDisplayName}!");
+                hud.ShowDisasterAlert($"PERINGATAN GEMPA BUMI! Guncangan kuat menggoyang desa dan merusak {targetPlant.plantDisplayName}!");
             }
 
             if (player != null)
@@ -162,8 +162,8 @@ public class DisasterEventManager : MonoBehaviour
 
         if (hud != null)
         {
-            hud.SetObjectiveText($"⚠️ DARURAT: {targetPlant.plantDisplayName} rusak akibat {causeName} (bersinar merah)! Dekati & tahan [E] untuk memperbaiki!");
-            hud.ShowDisasterAlert($"⚠️ {targetPlant.plantDisplayName} RUSAK akibat {causeName}! Ikuti sinar/outline MERAH & tekan [E] untuk memperbaiki!");
+            hud.SetObjectiveText($"[DARURAT] {targetPlant.plantDisplayName} rusak akibat {causeName} (bersinar merah)! Dekati & tahan [E] untuk memperbaiki!");
+            hud.ShowDisasterAlert($"[DARURAT] {targetPlant.plantDisplayName} RUSAK akibat {causeName}! Ikuti sinar/outline MERAH & tekan [E] untuk memperbaiki!");
         }
     }
 

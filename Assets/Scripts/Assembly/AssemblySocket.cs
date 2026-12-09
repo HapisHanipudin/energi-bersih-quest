@@ -160,26 +160,26 @@ public class AssemblySocket : MonoBehaviour
         if (ownerSite.IsPausedByDisaster)
         {
             targetTint = ColorInvalidRed;
-            statusText = "<color=#FF8080>⚠ Dijeda (Bencana)</color>";
+            statusText = "<color=#FF8080>[!] Dijeda (Bencana)</color>";
         }
         else if (errorFlashTimer > 0f)
         {
             targetTint = ColorInvalidRed;
-            statusText = $"<color=#FF6B6B>✖ Salah! Butuh {expectedComponentName}</color>";
+            statusText = $"<color=#FF6B6B>[X] Salah! Butuh {expectedComponentName}</color>";
         }
         else if (carried != null && near)
         {
             if (IsMatch(carried))
             {
                 targetTint = ColorValidGreen;
-                statusText = $"<color=#80FFAA>✔ [E] Pasang {expectedComponentName}</color>";
+                statusText = $"<color=#80FFAA>[OK] [E] Pasang {expectedComponentName}</color>";
             }
             else
             {
                 targetTint = ColorInvalidRed;
                 statusText = isCurrentStep
-                    ? $"<color=#FF6B6B>✖ Butuh: {expectedComponentName}</color>"
-                    : $"<color=#FF6B6B>✖ Urutan: Langkah {ownerSite.CurrentStepIndex + 1} dulu!</color>";
+                    ? $"<color=#FF6B6B>[X] Butuh: {expectedComponentName}</color>"
+                    : $"<color=#FF6B6B>[X] Urutan: Langkah {ownerSite.CurrentStepIndex + 1} dulu!</color>";
             }
         }
         else if (isCurrentStep)

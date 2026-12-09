@@ -219,7 +219,7 @@ public class BuildSiteController : MonoBehaviour
             if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
             {
                 TycoonManager.Instance.hudManager.ShowEducationToast(
-                    "⚠ Perakitan dijeda sementara karena bencana. Progres kamu aman! Perbaiki pembangkit rusak terlebih dahulu.");
+                    "[!] Perakitan dijeda sementara karena bencana. Progres kamu aman! Perbaiki pembangkit rusak terlebih dahulu.");
             }
         }
         else
@@ -375,6 +375,12 @@ public class BuildSiteController : MonoBehaviour
             StartCoroutine(HideTemporaryUiConfettiRoutine(confetti));
         }
 
+        if (PlayerProgressionManager.Instance != null)
+        {
+            int earnedXP = stars >= 3 ? Mathf.RoundToInt(recipe.assemblyXP * 1.25f) : recipe.assemblyXP;
+            PlayerProgressionManager.Instance.AddXP(earnedXP, $"Merakit {recipe.displayName}");
+        }
+
         RefreshSiteBanner();
         OnAssemblyCompleted?.Invoke(this, stars, finalOutput);
     }
@@ -437,12 +443,12 @@ public class BuildSiteController : MonoBehaviour
 
     string BuildSummaryMessage(int stars, int finalOutput)
     {
-        string starGlyphs = new string('★', stars) + new string('☆', 3 - stars);
+        string starGlyphs = $"{stars}/3 Bintang";
         string statusBadge = recipe.isNonRenewableClean
             ? $"{recipe.GetMaturityLabel()} • Bersih, bukan terbarukan"
             : recipe.GetMaturityLabel();
         return
-            $"<b>{recipe.displayName}</b> aktif! <color=#FFD24D>{starGlyphs}</color> ({stars}/3 Bintang)\n" +
+            $"<b>{recipe.displayName}</b> aktif! <color=#FFD24D>{starGlyphs}</color>\n" +
             $"Output: <b>+{finalOutput} EcoCoin/2dtk</b> ({recipe.GetStarFactor(stars):0.00}x) • {statusBadge} • {ErrorCount} kesalahan • {ElapsedAssemblySeconds:F0} dtk.";
     }
 
@@ -452,7 +458,7 @@ public class BuildSiteController : MonoBehaviour
         PlayAssemblyClip(false);
         if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
         {
-            TycoonManager.Instance.hudManager.ShowEducationToast($"<color=#FF8080>✖ {reason}</color>");
+            TycoonManager.Instance.hudManager.ShowEducationToast($"<color=#FF8080>[X] {reason}</color>");
         }
     }
 
@@ -476,7 +482,7 @@ public class BuildSiteController : MonoBehaviour
 
         if (IsCompleted)
         {
-            string starsText = new string('★', LastEarnedStars);
+            string starsText = $"{LastEarnedStars}/3 Bintang";
             siteBannerLabel.text =
                 $"<b><color=#80FFAA>{recipe.displayName} AKTIF</color></b>\n" +
                 $"<size=74%><color=#FFD24D>{starsText}</color> • +{LastFinalOutput} EcoCoin/2dtk</size>";
@@ -486,7 +492,7 @@ public class BuildSiteController : MonoBehaviour
         if (IsPausedByDisaster)
         {
             siteBannerLabel.text =
-                $"<b><color=#FF6B6B>⚠ PERAKITAN DIJEDA (BENCANA)</color></b>\n" +
+                $"<b><color=#FF6B6B>[!] PERAKITAN DIJEDA (BENCANA)</color></b>\n" +
                 $"<size=72%>Perbaiki pembangkit rusak untuk lanjut (Langkah {CurrentStepIndex}/{recipe.steps.Count})</size>";
             return;
         }

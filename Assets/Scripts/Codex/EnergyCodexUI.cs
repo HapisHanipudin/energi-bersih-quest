@@ -234,7 +234,7 @@ public class EnergyCodexUI : MonoBehaviour
         string statusLine = !hasLiveSite
             ? "Menampilkan panduan referensi PLTS Silikon (7 langkah). Dekati Build Site untuk melihat progres live."
             : siteDone
-                ? $"Build Site aktif: <b>{recipe.displayName}</b> — <color=#3DDC84>SELESAI ({site.LastEarnedStars}★)</color>"
+                ? $"Build Site aktif: <b>{recipe.displayName}</b> — <color=#3DDC84>SELESAI ({site.LastEarnedStars}/3 Bintang)</color>"
                 : $"Build Site aktif: <b>{recipe.displayName}</b> • Langkah {Mathf.Min(currentIdx + 1, recipe.steps.Count)}/{recipe.steps.Count} • Kesalahan: {site.ErrorCount}";
 
         headerSubtitle.text = statusLine;
@@ -254,10 +254,10 @@ public class EnergyCodexUI : MonoBehaviour
             bool active = hasLiveSite && !siteDone && i == currentIdx;
 
             string stateBadge = done
-                ? "<color=#3DDC84>✔ TERPASANG</color>"
+                ? "<color=#3DDC84>[OK] TERPASANG</color>"
                 : active
-                    ? "<color=#7CE8FF>▶ LANGKAH AKTIF</color>"
-                    : "<color=#94A3B8>○ MENUNGGU</color>";
+                    ? "<color=#7CE8FF>[>] LANGKAH AKTIF</color>"
+                    : "<color=#94A3B8>[ ] MENUNGGU</color>";
 
             string puzzleNote = step.miniPuzzle != MiniPuzzleType.None
                 ? $"  •  <color=#FFD24D>Mini-Puzzle: {step.miniPuzzle}</color>"
@@ -295,7 +295,7 @@ public class EnergyCodexUI : MonoBehaviour
 
             if (i < recipe.steps.Count - 1) sb.Append("  →  ");
         }
-        sb.Append("  →  <color=#FFD24D><b>[Uji Nyala & Skor ★]</b></color>");
+        sb.Append("  ->  <color=#FFD24D><b>[Uji Nyala & Skor Bintang]</b></color>");
         return sb.ToString();
     }
 
