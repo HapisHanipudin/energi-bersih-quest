@@ -46,6 +46,7 @@ public class AssemblyStepData
 
     public MiniPuzzleType miniPuzzle = MiniPuzzleType.None;
     public Vector3 localOffset;
+    public GameObject componentPrefab;
 }
 
 /// <summary>

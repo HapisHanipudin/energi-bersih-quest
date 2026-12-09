@@ -136,6 +136,8 @@ public class BuildSiteController : MonoBehaviour
             GameObject prefabOverride = componentPrefabOverrides != null && i < componentPrefabOverrides.Length
                 ? componentPrefabOverrides[i]
                 : null;
+            if (prefabOverride == null)
+                prefabOverride = step.componentPrefab;
 
             // Socket pada localOffset resep
             GameObject socketGo = new GameObject($"Socket_{i + 1}_{step.componentId}");
