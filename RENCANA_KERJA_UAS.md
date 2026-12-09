@@ -1,25 +1,29 @@
 # Rencana Kerja UAS, 6–10 Desember 2026
 
-Target internal **8 Desember malam** untuk mengunci scene dan hasil pengujian. Sisakan **9 Desember** untuk finalisasi PDF dan latihan. Tenggat pengumpulan **9 Desember, 23.59 WIB**. Demo langsung di Unity **10 Desember**, sekitar **3 menit**. Tanggal internal dan pembagian PIC di bawah adalah usulan tim.
+Tenggat laporan **9 Desember 2026 sebelum 23.59 WIB**. Demo langsung di Unity dijadwalkan **10 Desember**, sekitar tiga menit. Gantt di bawah adalah jadwal awal. Tabel status merangkum pekerjaan yang sudah masuk ke `main` hingga commit `9d196c8`.
 
-Baseline **6 Desember** berdasarkan repo lokal, commit `2281f94`. Script gameplay, scene builder, dan validator sudah ada. Folder `Assets/Scenes` masih berisi `SampleScene.unity`. Pekerjaan anggota di luar repo belum tercatat di sini.
+## Status per 9 Desember 2026
 
-## Status per 7 Desember
-
-Scene, terrain, model, integrasi, audio, menu, dan build Windows sudah selesai dan ada di `main`. Build siap main ada di [Release v1.0.0](https://github.com/HapisHanipudin/energi-bersih-quest/releases/tag/v1.0.0). Bahan laporan ada di [Docs/laporan/BAHAN_LAPORAN.md](Docs/laporan/BAHAN_LAPORAN.md).
-
-| ID | Status | Sisa pekerjaan |
+| Pekerjaan | Status | Hasil dan tindak lanjut |
 | --- | --- | --- |
-| A | Selesai | — |
-| B | Selesai | Terrain dibuat lewat editor script `IslandTerrainBuilder`. Ambil screenshot script dan Inspector terrain untuk laporan |
-| C | Selesai | Model dibuat di Blender (`BlenderSources/`, render di `Docs/screenshots/blender/`). Ambil screenshot Hierarchy/Inspector di Unity |
-| D | Berjalan | Lengkapi bagian **[ISI]** di bahan laporan: NIM, dosen, peran, screenshot Editor Bab 3 |
-| E | Selesai | — |
-| F | Sebagian | Sudah diuji: alur 0–100%, pad menolak saat saldo kurang, Victory, Jelajahi Desa, Main Lagi, menu jeda, pengaturan, build `.exe`. Belum: uji offline, uji jatuh dari pulau, satu putaran manual dengan stopwatch |
-| G | Belum | Susun PDF dari bahan laporan |
-| H | Belum | Latihan demo 3 menit |
+| A, B, C, E · Integrasi desa | Selesai | [PR #1](https://github.com/HapisHanipudin/energi-bersih-quest/pull/1) menambahkan peristiwa bencana, perbaikan, dan aset pohon, lampu, serta tombol. [PR #2](https://github.com/HapisHanipudin/energi-bersih-quest/pull/2) menambahkan beranda dan alur kembali dari jeda. |
+| Wave 1 · Scene dan QA | Selesai | Scene v2 dengan beranda tersimpan di `861bf87`. Enam tangkapan layar permainan dan Editor tersedia di [folder bukti v2](Docs/laporan/screenshots/v2/). |
+| Wave 1 · Fase A | Kode terintegrasi | Mode Demo, level/XP, kerangka lima zona, dan pengali hujan mikrohidro masuk lewat `13e7d33`. |
+| Wave 1 · Fase B dan Codex | Kode terintegrasi | Perakitan PLTS dan Codex Energi masuk lewat `16adf8b`. Commit `d34f749` menghubungkan XP perakitan dan memperbaiki glif UI. |
+| Wave 1 · Model ekspansi | Selesai | Lima FBX, satu berkas kerja Blender, dan lima render tersedia sejak `c7c78d6`. Metadata Unity masuk di `9d196c8`. |
+| D · Bahan laporan | Draf tersedia | Menurut [catatan Wave 1](Docs/PROGRESS_CHECKPOINT.md), 26 gambar sudah masuk ke draf Google Docs. Lengkapi identitas, peran, lisensi, dan bukti pada [bahan laporan](Docs/laporan/BAHAN_LAPORAN.md). |
+| F · QA kandidat demo | Perlu uji akhir | Catatan Wave 1 mencatat kompilasi tanpa galat atau peringatan. Siapkan gerbang dan lokasi rakit untuk menguji interaksi Fase A/B. Catat hasil Play Mode dan build yang akan dipakai. |
+| G · PDF dan pengumpulan | Menunggu tinjauan tim | Ekspor PDF, periksa hasil ekspor, unggah, dan simpan bukti pengumpulan. |
+| H, I · Latihan dan demo | Terjadwal | Latihan bersama pada 9 Desember. Demo langsung pada 10 Desember. |
 
-Usulan PIC sisa: **Raya** menyusun PDF (D, G). **Hanif** mengambil screenshot Editor Bab 3 dan menjalankan uji offline serta uji jatuh (F). **Hapis** memperbaiki bug yang ditemukan dan memegang demo. Latihan H bertiga pada 9 Desember.
+### Checklist akhir sebelum 23.59 WIB
+
+- [ ] **Hanif dan Raya** melengkapi NIM, nama lengkap yang belum tercantum, peran anggota, serta pembuat, URL sumber, dan lisensi tiga aset pihak ketiga.
+- [ ] **Hapis dan Hanif** menyiapkan kandidat demo sesuai [petunjuk Editor](README.md#penyiapan-gerbang-dan-lokasi-rakit), lalu mencatat commit dan hasil uji Bab 5, termasuk mode offline dan respawn.
+- [ ] **Tim** mencoba beranda, lima pad, perbaikan setelah bencana, kemenangan, dan kembali ke beranda. Uji juga level/XP, gerbang pada kedua mode, perakitan, serta Codex.
+- [ ] **Tim** mencatat durasi satu putaran Mode Demo dengan stopwatch dan mencocokkan build Windows dengan commit yang diuji.
+- [ ] **Raya** mengekspor PDF setelah identitas, lisensi, hasil uji, serta keterangan gambar lengkap. **Tim** membuka kembali PDF dan memeriksa keterbacaan tabel dan gambar.
+- [ ] **Raya** mengunggah PDF sebelum tenggat dan menyimpan bukti pengumpulan. **Tim** menyiapkan salinan lokal untuk demo 10 Desember.
 
 ## Gantt dan dependensi
 
@@ -51,7 +55,7 @@ Impor TMP Essentials, lalu jalankan `Tools > Energi Bersih Quest > Build Playabl
 
 - [x] `VillageTycoon.unity`, dependensinya, dan Build Settings tersedia di branch yang bisa ditarik tim.
 - [x] Dari checkout bersih, scene bisa dibuka di Unity `2022.3.62f1` dan masuk Play Mode tanpa error Console.
-- [x] Pemain spawn menghadap Pos Pusat. Collector dan Pad 1 terlihat. HUD mulai di 100 EcoCoin dan 0% energi bersih.
+- [x] Setelah memilih Mulai Bermain di beranda, pemain memulai sesi di desa dengan 100 EcoCoin dan 0% energi bersih.
 
 <a name="tugas-b"></a>
 
@@ -78,7 +82,7 @@ Siapkan model panel surya, turbin, mikrohidro, gardu dan baterai, PLTU, serta vi
 
 Susun laporan sesuai [checklist blueprint](BLUEPRINT_UAS_SE1.md#5-struktur-laporan-uas--checklist-screenshot-wajib). Minta bukti proses saat A, B, dan C dikerjakan.
 
-- [ ] Draf memuat cover, pembagian kerja, alat dan sumber aset, proses pembuatan scene, dan penjelasan script, termasuk `WeatherService`.
+- [x] Draf memuat cover, pembagian kerja, alat dan sumber aset, proses pembuatan scene, dan penjelasan script, termasuk `WeatherService`.
 - [ ] Setiap screenshot yang sudah masuk punya keterangan. Bagian QA punya daftar bukti yang akan diambil di F.
 
 <a name="tugas-e"></a>
@@ -100,7 +104,7 @@ Uji scene terintegrasi dari checkout yang akan dipakai demo. Catat commit, duras
 - [ ] Enam orb tersedia dan setiap orb memberi 25 EcoCoin. Collector membayar tiap dua detik setelah ada pendapatan. Pad menolak pembelian saat saldo kurang dan tidak memotong saldo.
 - [x] Pad terbuka berurutan. HUD menunjukkan progres 15%, 35%, 55%, 75%, lalu 100%. Bangunan muncul, rotor dan kincir berputar, lampu menyala pada tahap 2–4, dan asap berhenti pada tahap 5.
 - [ ] Cuaca Depok tampil saat online. Saat offline, panel cuaca menunjukkan `OFFLINE` dan permainan tetap bisa selesai.
-- [ ] Satu putaran penuh selesai dalam target 90–120 detik tanpa error Console. Layar Victory tampil beberapa detik setelah PLTU padam. **Jelajahi Desa** mengembalikan kontrol, dan **Main Lagi** mengembalikan kondisi awal ke 100 EcoCoin dan 0%.
+- [ ] Satu putaran penuh dalam Mode Demo selesai dalam target 2–3 menit tanpa error Console. Layar Victory tampil beberapa detik setelah PLTU padam. **Jelajahi Desa** mengembalikan kontrol, dan **Main Lagi** mengembalikan kondisi awal ke 100 EcoCoin dan 0%.
 - [ ] Screenshot menunjukkan tampilan awal, orb dan Collector, kondisi saldo cukup dan kurang, tiap tahap pembangunan, Victory, dan hasil Main Lagi. Sebagian sudah ada di `Docs/laporan/screenshots/`.
 
 <a name="tugas-g"></a>
@@ -120,4 +124,4 @@ Uji scene terintegrasi dari checkout yang akan dipakai demo. Catat commit, duras
 
 ### I · Demo langsung · Bertiga
 
-- [ ] Pada 10 Desember, tim menjalankan demo langsung dari commit yang lolos F, di Unity Editor atau dengan `EnergiBersihQuest.exe` dari Release, memakai urutan yang sudah dilatih.
+- [ ] Pada 10 Desember, tim menjalankan demo langsung dari commit yang lolos F, di Unity Editor atau dengan `EnergiBersihQuest.exe` dari Release, memakai urutan yang sudah dilatih dan versi yang sudah diuji.
