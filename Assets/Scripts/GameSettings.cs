@@ -12,6 +12,20 @@ public static class GameSettings
     public static bool InvertY { get => PlayerPrefs.GetInt("invert_y", 0) == 1; set { PlayerPrefs.SetInt("invert_y", value ? 1 : 0); Apply(); } }
     public static bool Fullscreen { get => Screen.fullScreen; set { Screen.fullScreen = value; } }
 
+    public static event System.Action DemoModeChanged;
+
+    public static bool DemoMode
+    {
+        get => PlayerPrefs.GetInt("demo_mode", 1) == 1;
+        set
+        {
+            if (DemoMode == value) return;
+            PlayerPrefs.SetInt("demo_mode", value ? 1 : 0);
+            PlayerPrefs.Save();
+            DemoModeChanged?.Invoke();
+        }
+    }
+
     public static int Quality
     {
         get => Mathf.Clamp(PlayerPrefs.GetInt("quality", QualitySettings.GetQualityLevel()), 0, QualitySettings.names.Length - 1);

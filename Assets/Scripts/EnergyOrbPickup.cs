@@ -25,14 +25,18 @@ public class EnergyOrbPickup : MonoBehaviour
         transform.position = startPos + new Vector3(0f, offsetY, 0f);
     }
 
+    private bool collected;
+
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
+        if (collected || !other.CompareTag("Player")) return;
+        collected = true;
         if (TycoonManager.Instance != null)
         {
             TycoonManager.Instance.AddCoins(coinValue);
             TycoonManager.Instance.PlaySfx(pickupClip);
         }
+        PlayerProgressionManager.Instance?.AddXP(10, "Bola energi");
         Destroy(gameObject);
     }
 }
