@@ -189,7 +189,7 @@ public class PilotSiteController : MonoBehaviour
         if (EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen) return;
         if (AssemblyComponentItem.CurrentlyCarried != null) return;
 
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown())
         {
             TryStartPilotAssembly();
         }

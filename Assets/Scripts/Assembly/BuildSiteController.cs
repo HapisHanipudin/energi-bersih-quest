@@ -210,7 +210,7 @@ public class BuildSiteController : MonoBehaviour
 
         if (HasPendingPuzzle)
         {
-            if (pendingPuzzleSocket.IsPlayerWithinRange(player) && Input.GetKeyDown(KeyCode.E))
+            if (pendingPuzzleSocket.IsPlayerWithinRange(player) && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
                 OpenPendingPuzzle();
             return;
         }
@@ -219,7 +219,7 @@ public class BuildSiteController : MonoBehaviour
         {
             bool nearSite = player != null && Vector3.Distance(player.position, transform.position) <= commissionTestRange;
             RefreshSiteBanner(nearSite);
-            if (nearSite && Input.GetKeyDown(KeyCode.E))
+            if (nearSite && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
             {
                 CompleteCommissionTest();
             }
@@ -434,7 +434,6 @@ public class BuildSiteController : MonoBehaviour
         if (confetti != null)
         {
             confetti.PlayCelebration();
-            StartCoroutine(HideTemporaryUiConfettiRoutine(confetti));
         }
 
         if (PlayerProgressionManager.Instance != null)
@@ -448,15 +447,6 @@ public class BuildSiteController : MonoBehaviour
         else
             RefreshSiteBanner();
         OnAssemblyCompleted?.Invoke(this, stars, finalOutput);
-    }
-
-    IEnumerator HideTemporaryUiConfettiRoutine(ConfettiCelebration confetti)
-    {
-        yield return new WaitForSecondsRealtime(3.5f);
-        if (confetti != null && (TycoonManager.Instance == null || !TycoonManager.Instance.IsCompleted))
-        {
-            confetti.SetUiConfettiVisible(false);
-        }
     }
 
     void ActivateOrSpawnPowerPlant(int finalOutput)

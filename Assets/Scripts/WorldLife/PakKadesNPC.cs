@@ -187,7 +187,7 @@ public class PakKadesNPC : MonoBehaviour
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown())
             {
                 SetOpen(false, true);
                 UndoAccidentalPause();
@@ -204,7 +204,7 @@ public class PakKadesNPC : MonoBehaviour
             return;
         }
 
-        if (!Input.GetKeyDown(KeyCode.E)) return;
+        if (!Input.GetKeyDown(KeyCode.E) && !GamepadInput.GetInteractDown()) return;
         if (!IsPlayerInRange()) return;
         if (!CanOpenDialog()) return;
         SetOpen(true, true);

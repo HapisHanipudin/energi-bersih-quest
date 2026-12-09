@@ -32,7 +32,9 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        bool pausePressed = Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetPauseDown();
+        bool cancelPressed = IsPaused && GamepadInput.GetCancelDown();
+        if (!pausePressed && !cancelPressed) return;
 
         if (FeatureUIManager.IsBlockingGameplay || FeatureUIManager.IsPhaseOverlayOpen) return;
         if (GetComponent<HUDManager>()?.IsVictoryOpen == true) return;
