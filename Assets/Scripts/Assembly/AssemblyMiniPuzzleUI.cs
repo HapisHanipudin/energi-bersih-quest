@@ -9,150 +9,130 @@ using UnityEngine.UI;
 /// Antarmuka mini-puzzle perakitan ringan untuk langkah seperti TiltAngle, WireColor, dan lainnya.
 /// Dibangun otomatis saat runtime tanpa memerlukan prefab scene tambahan.
 /// </summary>
+[DefaultExecutionOrder(-50)]
 public class AssemblyMiniPuzzleUI : MonoBehaviour
 {
     public static AssemblyMiniPuzzleUI Instance { get; private set; }
     public static bool IsOpen { get; private set; }
 
-    struct CalibrationSpec
+    sealed class CalibrationSpec
     {
-        public string title;
-        public string subtitle;
-        public string unit;
-        public float minVal;
-        public float maxVal;
-        public float targetMin;
-        public float targetMax;
-        public float startVal;
-        public string hint;
+        public readonly string title, instruction, unit, lesson;
+        public readonly int min, max, low, high, start;
+
+        public CalibrationSpec(string title, string instruction, string unit, int min, int max,
+            int low, int high, int start, string lesson)
+        {
+            this.title = title;
+            this.instruction = instruction;
+            this.unit = unit;
+            this.min = min;
+            this.max = max;
+            this.low = low;
+            this.high = high;
+            this.start = start;
+            this.lesson = lesson;
+        }
     }
 
-    private static readonly Dictionary<MiniPuzzleType, CalibrationSpec> CalibrationSpecs =
-        new Dictionary<MiniPuzzleType, CalibrationSpec>
-        {
-            {
-                MiniPuzzleType.TiltAngle,
-                new CalibrationSpec
-                {
-                    title = "Kalibrasi Sudut Kemiringan Panel (TiltAngle)",
-                    subtitle = "Atur sudut panel surya agar menangkap radiasi matahari optimal.",
-                    unit = "°",
-                    minVal = 0f,
-                    maxVal = 60f,
-                    targetMin = 20f,
-                    targetMax = 35f,
-                    startVal = 8f,
-                    hint = "Zona optimal: 20° – 35°"
-                }
-            },
-            {
-                MiniPuzzleType.PipeSlope,
-                new CalibrationSpec
-                {
-                    title = "Kalibrasi Kemiringan Pipa Pesat (PipeSlope)",
-                    subtitle = "Atur kemiringan penstock agar debit air memutar turbin maksimal.",
-                    unit = "°",
-                    minVal = 5f,
-                    maxVal = 55f,
-                    targetMin = 25f,
-                    targetMax = 38f,
-                    startVal = 12f,
-                    hint = "Zona optimal: 25° – 38°"
-                }
-            },
-            {
-                MiniPuzzleType.BladeBalance,
-                new CalibrationSpec
-                {
-                    title = "Penyeimbangan Sudut Bilah Turbin (BladeBalance)",
-                    subtitle = "Sesuaikan sudut pitch bilah rotor agar putaran stabil tanpa getaran.",
-                    unit = "°",
-                    minVal = 0f,
-                    maxVal = 45f,
-                    targetMin = 12f,
-                    targetMax = 20f,
-                    startVal = 35f,
-                    hint = "Zona optimal: 12° – 20°"
-                }
-            },
-            {
-                MiniPuzzleType.PressureControl,
-                new CalibrationSpec
-                {
-                    title = "Kontrol Tekanan Fluida Panas Bumi (PressureControl)",
-                    subtitle = "Jaga tekanan injeksi reservoir EGS agar tetap aman dan produktif.",
-                    unit = " bar",
-                    minVal = 40f,
-                    maxVal = 200f,
-                    targetMin = 110f,
-                    targetMax = 140f,
-                    startVal = 65f,
-                    hint = "Zona optimal: 110 – 140 bar"
-                }
-            },
-            {
-                MiniPuzzleType.KitePath,
-                new CalibrationSpec
-                {
-                    title = "Ketinggian Lintasan Layang-Layang AWE (KitePath)",
-                    subtitle = "Pilih ketinggian terbang untuk menangkap angin jet yang konsisten.",
-                    unit = " m",
-                    minVal = 100f,
-                    maxVal = 600f,
-                    targetMin = 300f,
-                    targetMax = 420f,
-                    startVal = 150f,
-                    hint = "Zona optimal: 300 – 420 m"
-                }
-            }
-        };
-
-    struct SequenceSpec
+    // Rentang latihan mengikuti kondisi tapak dalam simulasi.
+    static CalibrationSpec CalibrationFor(MiniPuzzleType type, string step)
     {
-        public string title;
-        public string subtitle;
-        public string[] labels;
-        public string[] choices;
-        public int[] expectedChoiceIndices;
+        switch (type)
+        {
+            case MiniPuzzleType.TiltAngle when step == "Pondasi turbin":
+                return new CalibrationSpec("Survei titik angin",
+                    "Geser untuk memilih lokasi: 1 = lembah terlindung, 2 = bukit terbuka, 3 = belakang tebing.",
+                    "", 1, 3, 2, 2, 1, "Titik 2 menerima angin stabil. Titik 1 terlindung dan titik 3 mengalami turbulensi.");
+            case MiniPuzzleType.TiltAngle:
+                return new CalibrationSpec("Kemiringan panel surya",
+                    "Geser sudut panel ke rentang hijau hasil survei matahari di tapak ini.",
+                    " derajat", 0, 60, 20, 35, 8, "Sudut pemasangan membantu panel menangkap cahaya pada kondisi tapak ini.");
+            case MiniPuzzleType.PipeSlope when step == "Segmen menara 2":
+                return new CalibrationSpec("Ketegakan menara",
+                    "Geser segmen sampai sumbunya tegak terhadap bidang datar.",
+                    " derajat", 80, 100, 90, 90, 84, "Menara tegak menyalurkan beban rotor sesuai rancangan pondasi.");
+            case MiniPuzzleType.PipeSlope:
+                return new CalibrationSpec("Kemiringan pipa pesat",
+                    "Geser sudut turun pipa hingga sejajar dengan jalur pada gambar tapak.",
+                    " derajat", 5, 55, 25, 38, 12, "Pipa mengikuti profil tapak. Beda tinggi muka air menyediakan energi untuk turbin.");
+            case MiniPuzzleType.BladeBalance:
+                return new CalibrationSpec("Keseimbangan tiga bilah",
+                    "Kedua bilah lain memiliki pitch 16 derajat. Geser pitch bilah ketiga agar seragam.",
+                    " derajat", 0, 35, 16, 16, 30, "Sudut pitch yang seragam menyeimbangkan gaya angkat ketiga bilah.");
+            case MiniPuzzleType.PressureControl when step == "Intake / bendungan kecil":
+                return new CalibrationSpec("Bukaan pintu intake",
+                    "Geser bukaan pintu ke rentang debit rencana. Sisakan air untuk sungai hilir.",
+                    "%", 0, 100, 45, 60, 20, "Pintu intake mengatur debit yang masuk ke bak penenang.");
+            case MiniPuzzleType.PressureControl when step == "Separator uap":
+                return new CalibrationSpec("Tekanan separator",
+                    "Geser pengaturan tekanan separator ke rentang operasi tapak.",
+                    " bar", 1, 15, 6, 8, 12, "Separator memasok uap ke turbin dan mengalirkan cairan ke jalur reinjeksi.");
+            case MiniPuzzleType.PressureControl when step == "Menara pendingin":
+                return new CalibrationSpec("Tekanan pompa air pendingin",
+                    "Geser tekanan keluaran pompa agar air pendingin mencapai distributor menara.",
+                    " bar", 0, 8, 2, 3, 6, "Pompa mengalirkan air pendingin. Menara membuang panas air ke udara.");
+            case MiniPuzzleType.PressureControl:
+                return new CalibrationSpec("Kontrol tekanan sistem",
+                    "Geser tekanan ke rentang operasi yang ditentukan untuk simulasi ini.",
+                    " bar", 40, 200, 110, 140, 65, "Menjaga tekanan dalam rentang rancangan membantu sistem bekerja stabil.");
+            case MiniPuzzleType.KitePath:
+                return new CalibrationSpec("Lintasan layang-layang energi",
+                    "Geser ketinggian terbang ke lapisan angin stabil hasil survei.",
+                    " m", 100, 600, 300, 420, 150, "Angin stabil membantu layang-layang menarik kabel penggerak generator.");
+            default: return null;
+        }
     }
 
-    private static readonly Dictionary<MiniPuzzleType, SequenceSpec> SequenceSpecs =
-        new Dictionary<MiniPuzzleType, SequenceSpec>
+    sealed class SequenceSpec
+    {
+        public string title, instruction, lesson;
+        public string[] labels, choices;
+    }
+
+    static SequenceSpec SequenceFor(MiniPuzzleType type, string step)
+    {
+        switch (type)
         {
-            {
-                MiniPuzzleType.WireColor,
-                new SequenceSpec
+            case MiniPuzzleType.WireColor when step == "Generator" || step.StartsWith("Kabel ke ", StringComparison.Ordinal):
+                return new SequenceSpec
                 {
-                    title = "Koneksi Kabel Inverter (WireColor)",
-                    subtitle = "Klik tiap slot untuk mencocokkan warna kabel DC/AC ke terminal inverter.",
-                    labels = new[] { "Terminal Positif (+ DC)", "Terminal Negatif (- DC)", "Terminal Grounding (PE)" },
-                    choices = new[] { "Merah (+)", "Hitam (-)", "Hijau (Ground)" },
-                    expectedChoiceIndices = new[] { 0, 1, 2 }
-                }
-            },
-            {
-                MiniPuzzleType.LayerStack,
-                new SequenceSpec
+                    title = "Sambungan tiga fasa",
+                    instruction = "Klik tiap pilihan sesuai diagram simulasi: L1 cokelat, L2 hitam, L3 abu-abu.",
+                    labels = new[] { "Terminal L1", "Terminal L2", "Terminal L3" },
+                    choices = new[] { "Cokelat", "Hitam", "Abu-abu" },
+                    lesson = "Mencocokkan label fasa menjaga urutan fasa yang dirancang untuk sambungan jaringan."
+                };
+            case MiniPuzzleType.WireColor:
+                return new SequenceSpec
                 {
-                    title = "Susunan Lapisan Tandem Perovskite (LayerStack)",
-                    subtitle = "Urutkan lapisan sel tandem dari atas (cahaya masuk) ke bawah.",
-                    labels = new[] { "Lapisan Atas (Cahaya Biru)", "Lapisan Tengah (Interkoneksi)", "Lapisan Bawah (Inframerah)" },
-                    choices = new[] { "Sel Perovskite", "Lapisan Rekombinasi", "Sel Silikon" },
-                    expectedChoiceIndices = new[] { 0, 1, 2 }
-                }
-            },
-            {
-                MiniPuzzleType.MembraneOrder,
-                new SequenceSpec
+                    title = "Terminal daya dan proteksi",
+                    instruction = "Klik tiap pilihan sesuai diagram: positif merah, negatif hitam, proteksi hijau-kuning.",
+                    labels = new[] { "Positif (+ DC)", "Negatif (- DC)", "Proteksi (PE)" },
+                    choices = new[] { "Merah", "Hitam", "Hijau-kuning" },
+                    lesson = "Polaritas menjaga rangkaian DC bekerja benar. PE menghubungkan rangka ke sistem pembumian."
+                };
+            case MiniPuzzleType.LayerStack:
+                return new SequenceSpec
                 {
-                    title = "Susunan Modul Membran Osmotik (MembraneOrder)",
-                    subtitle = "Cocokkan aliran kompartemen air tawar, membran, dan air laut.",
-                    labels = new[] { "Kompartemen Umpan", "Pemisah Selektif", "Kompartemen Tarik (Draw)" },
-                    choices = new[] { "Air Tawar Sungai", "Membran Semi-Permeabel", "Air Laut Asin" },
-                    expectedChoiceIndices = new[] { 0, 1, 2 }
-                }
-            }
-        };
+                    title = "Lapisan sel tandem",
+                    instruction = "Klik tiap posisi untuk menyusun sel dari sisi cahaya masuk hingga bagian bawah.",
+                    labels = new[] { "Lapisan atas", "Penghubung", "Lapisan bawah" },
+                    choices = new[] { "Sel perovskit", "Lapisan rekombinasi", "Sel silikon" },
+                    lesson = "Lapisan atas dan bawah menyerap bagian spektrum yang berbeda."
+                };
+            case MiniPuzzleType.MembraneOrder:
+                return new SequenceSpec
+                {
+                    title = "Susunan modul osmotik",
+                    instruction = "Klik tiap posisi untuk menyusun aliran dari air tawar ke air asin melalui membran.",
+                    labels = new[] { "Umpan", "Pemisah", "Larutan penarik" },
+                    choices = new[] { "Air tawar", "Membran semipermeabel", "Air laut" },
+                    lesson = "Air bergerak menembus membran menuju larutan yang lebih pekat."
+                };
+            default: return null;
+        }
+    }
 
     private GameObject overlayRoot;
     private GameObject calibrationGroup;
@@ -163,16 +143,29 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
 
     private Slider calibrationSlider;
     private TMP_Text calibrationReadoutText;
-    private Image calibrationBarFill;
+    private RectTransform targetBand;
+    private TMP_Text noticeText;
 
     private readonly Button[] seqButtons = new Button[3];
     private readonly TMP_Text[] seqLabelTexts = new TMP_Text[3];
     private readonly TMP_Text[] seqValueTexts = new TMP_Text[3];
-    private readonly int[] seqCurrentIndices = new int[3];
 
-    private MiniPuzzleType activeType;
-    private Action onSuccessCallback;
-    private Action<string> onErrorCallback;
+    sealed class PuzzleRun
+    {
+        public string stepName;
+        public CalibrationSpec calibration;
+        public SequenceSpec sequence;
+        public Action success;
+        public Action<string> error;
+        public BuildSiteController site;
+        public int stepIndex;
+        public float value;
+        public readonly int[] choices = { 1, 2, 0 };
+    }
+
+    private PuzzleRun active;
+    private readonly List<PuzzleRun> suspended = new List<PuzzleRun>();
+    private float noticeUntil;
     private bool wasCursorLocked;
     private PlayerController cachedPlayer;
 
@@ -204,16 +197,66 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
-        IsOpen = false;
+        if (Instance != this) return;
+        if (IsOpen) CloseAndRestoreCursor();
+        Instance = null;
     }
 
     void Update()
     {
-        if (IsOpen && PauseMenu.IsPaused)
+        if (IsOpen)
         {
-            CloseWithoutCompleting();
+            if (Input.GetKeyDown(KeyCode.Escape) || PauseMenu.IsPaused ||
+                (active.site != null && !active.site.isActiveAndEnabled))
+                SuspendPuzzle();
+            return;
         }
+
+        if (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen)
+        {
+            noticeText.enabled = false;
+            return;
+        }
+
+        PuzzleRun retry = FindNearbyPuzzle();
+        if (retry != null)
+        {
+            noticeText.enabled = true;
+            noticeText.text = $"[R] Lanjutkan kalibrasi: {retry.stepName}";
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                suspended.Remove(retry);
+                ShowPuzzle(retry);
+            }
+        }
+        else noticeText.enabled = Time.unscaledTime < noticeUntil;
+    }
+
+    PuzzleRun FindNearbyPuzzle()
+    {
+        PuzzleRun nearest = null;
+        float best = float.PositiveInfinity;
+        for (int i = suspended.Count - 1; i >= 0; i--)
+        {
+            var run = suspended[i];
+            if (run.site == null)
+            {
+                if (run.success?.Target is BuildSiteController) suspended.RemoveAt(i);
+                else if (nearest == null) nearest = run;
+                continue;
+            }
+            if (run.site.IsCompleted || run.site.CurrentStepIndex != run.stepIndex)
+            {
+                suspended.RemoveAt(i);
+                continue;
+            }
+            if (!run.site.isActiveAndEnabled || run.site.IsPausedByDisaster || cachedPlayer == null) continue;
+            float distance = Vector3.Distance(run.site.transform.position, cachedPlayer.transform.position);
+            if (distance > run.site.commissionTestRange + 1f || distance >= best) continue;
+            best = distance;
+            nearest = run;
+        }
+        return nearest;
     }
 
     public void OpenPuzzle(MiniPuzzleType type, string stepName, Action onSuccess, Action<string> onError)
@@ -223,188 +266,150 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
             onSuccess?.Invoke();
             return;
         }
+        if (active != null) SuspendPuzzle();
 
-        if (overlayRoot == null) BuildUi();
+        var site = onSuccess?.Target as BuildSiteController ?? BuildSiteController.ActiveSite;
+        var run = new PuzzleRun
+        {
+            stepName = stepName ?? "",
+            site = site,
+            stepIndex = site != null ? site.CurrentStepIndex : 0,
+            calibration = CalibrationFor(type, stepName),
+            sequence = SequenceFor(type, stepName ?? ""),
+            success = onSuccess,
+            error = onError
+        };
+        if (run.calibration == null && run.sequence == null)
+        {
+            onSuccess?.Invoke();
+            return;
+        }
+        if (run.calibration != null) run.value = run.calibration.start;
+        ShowPuzzle(run);
+    }
 
-        activeType = type;
-        onSuccessCallback = onSuccess;
-        onErrorCallback = onError;
-
-        cachedPlayer = FindObjectOfType<PlayerController>();
+    void ShowPuzzle(PuzzleRun run)
+    {
+        active = run;
+        if (cachedPlayer == null) cachedPlayer = FindObjectOfType<PlayerController>();
         wasCursorLocked = Cursor.lockState == CursorLockMode.Locked;
         if (cachedPlayer != null) cachedPlayer.SetInputEnabled(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-
         IsOpen = true;
         overlayRoot.SetActive(true);
-        overlayRoot.transform.SetAsLastSibling();
-        feedbackText.text = $"<color=#A9BCC4>Langkah aktif: <b>{stepName}</b></color>";
-
-        if (CalibrationSpecs.TryGetValue(type, out CalibrationSpec cal))
+        noticeText.enabled = false;
+        feedbackText.text = $"{run.stepName}   |   [Esc] Jeda, [R] lanjutkan di tapak";
+        CalibrationSpec cal = run.calibration;
+        calibrationGroup.SetActive(cal != null);
+        sequenceGroup.SetActive(cal == null);
+        if (cal != null)
         {
-            calibrationGroup.SetActive(true);
-            sequenceGroup.SetActive(false);
             titleText.text = cal.title;
-            subtitleText.text = cal.subtitle;
-            calibrationSlider.minValue = cal.minVal;
-            calibrationSlider.maxValue = cal.maxVal;
-            calibrationSlider.SetValueWithoutNotify(cal.startVal);
-            UpdateCalibrationVisual(cal.startVal);
+            subtitleText.text = cal.instruction;
+            float savedValue = run.value;
+            calibrationSlider.minValue = cal.min;
+            calibrationSlider.maxValue = cal.max;
+            float span = cal.max - cal.min;
+            // Setengah langkah di tiap ujung menunjukkan area pembulatan nilai slider.
+            targetBand.anchorMin = new Vector2(Mathf.Clamp01((cal.low - .5f - cal.min) / span), .35f);
+            targetBand.anchorMax = new Vector2(Mathf.Clamp01((cal.high + .5f - cal.min) / span), .65f);
+            calibrationSlider.SetValueWithoutNotify(savedValue);
+            UpdateCalibrationVisual(savedValue);
+            return;
         }
-        else if (SequenceSpecs.TryGetValue(type, out SequenceSpec seq))
+        titleText.text = run.sequence.title;
+        subtitleText.text = run.sequence.instruction;
+        for (int i = 0; i < seqButtons.Length; i++)
         {
-            calibrationGroup.SetActive(false);
-            sequenceGroup.SetActive(true);
-            titleText.text = seq.title;
-            subtitleText.text = seq.subtitle;
-            for (int i = 0; i < 3; i++)
-            {
-                seqLabelTexts[i].text = seq.labels[i];
-                seqCurrentIndices[i] = (i + 1) % seq.choices.Length;
-                RefreshSequenceButtonText(i, seq);
-            }
-        }
-        else
-        {
-            CloseAndRestoreCursor();
-            onSuccess?.Invoke();
+            seqLabelTexts[i].text = run.sequence.labels[i];
+            RefreshSequenceButtonText(i);
         }
     }
 
     public void CancelForDisaster()
     {
-        if (!IsOpen) return;
-        CloseWithoutCompleting();
+        if (IsOpen) SuspendPuzzle();
     }
 
-    void CloseWithoutCompleting()
+    void SuspendPuzzle()
     {
-        onSuccessCallback = null;
-        onErrorCallback = null;
+        suspended.Add(active);
+        noticeUntil = 0f;
         CloseAndRestoreCursor();
     }
 
     void CloseAndRestoreCursor()
     {
+        active = null;
         IsOpen = false;
-        if (overlayRoot != null) overlayRoot.SetActive(false);
+        overlayRoot.SetActive(false);
+        bool lockCursor = wasCursorLocked && !PauseMenu.IsPaused && !HomeScreenManager.IsAtHome;
         if (cachedPlayer != null)
         {
-            cachedPlayer.SetInputEnabled(true);
-            cachedPlayer.SetCursorLocked(wasCursorLocked);
+            cachedPlayer.SetInputEnabled(!HomeScreenManager.IsAtHome);
+            cachedPlayer.SetCursorLocked(lockCursor);
         }
         else
         {
-            Cursor.lockState = wasCursorLocked ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !wasCursorLocked;
+            Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !lockCursor;
         }
     }
 
-    void OnCalibrationSliderChanged(float val)
+    void UpdateCalibrationVisual(float value)
     {
-        UpdateCalibrationVisual(val);
+        CalibrationSpec cal = active?.calibration;
+        if (cal == null) return;
+        active.value = value;
+        float distance = Mathf.Max(0f, cal.low - value, value - cal.high);
+        string status = distance == 0 ? "[OK] Sesuai" : value < cal.low ? "[!] Terlalu rendah" : "[!] Terlalu tinggi";
+        Color tint = distance == 0 ? Good : distance <= (cal.max - cal.min) * .15f ? Near : Far;
+        calibrationSlider.targetGraphic.color = tint;
+        string range = cal.low == cal.high ? cal.low.ToString() : $"{cal.low} - {cal.high}";
+        calibrationReadoutText.text = $"<b>{value:0}{cal.unit}</b>   |   Target {range}{cal.unit}\n" +
+            $"<color=#{ColorUtility.ToHtmlStringRGB(tint)}>{status}</color>";
     }
 
-    void UpdateCalibrationVisual(float val)
-    {
-        if (!CalibrationSpecs.TryGetValue(activeType, out CalibrationSpec spec)) return;
-
-        float center = 0.5f * (spec.targetMin + spec.targetMax);
-        float halfSpan = Mathf.Max(1f, 0.5f * (spec.maxVal - spec.minVal));
-        float eff = Mathf.Clamp01(1f - Mathf.Abs(val - center) / halfSpan);
-        bool inZone = val >= spec.targetMin && val <= spec.targetMax;
-
-        string colorHex = inZone ? "#3DDC84" : "#FFC93C";
-        calibrationReadoutText.text =
-            $"Nilai saat ini: <color={colorHex}><b>{val:F0}{spec.unit}</b></color>   •   " +
-            $"Efisiensi: <color={colorHex}><b>{Mathf.RoundToInt(eff * 100f)}%</b></color>\n" +
-            $"<size=80%><color=#A9BCC4>{spec.hint}</color></size>";
-
-        if (calibrationBarFill != null)
-        {
-            calibrationBarFill.color = inZone ? new Color(0.24f, 0.86f, 0.52f) : new Color(1f, 0.79f, 0.24f);
-            calibrationBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(eff), 1f);
-        }
-    }
+    static readonly Color Good = new Color(.36f, .91f, .63f);
+    static readonly Color Near = new Color(1f, .82f, .32f);
+    static readonly Color Far = new Color(1f, .52f, .48f);
 
     void OnCycleSequence(int slot)
     {
-        if (!SequenceSpecs.TryGetValue(activeType, out SequenceSpec seq)) return;
-        seqCurrentIndices[slot] = (seqCurrentIndices[slot] + 1) % seq.choices.Length;
-        RefreshSequenceButtonText(slot, seq);
+        if (active?.sequence == null) return;
+        active.choices[slot] = (active.choices[slot] + 1) % active.sequence.choices.Length;
+        RefreshSequenceButtonText(slot);
     }
 
-    void RefreshSequenceButtonText(int slot, SequenceSpec seq)
+    void RefreshSequenceButtonText(int slot)
     {
-        int choiceIdx = seqCurrentIndices[slot];
-        seqValueTexts[slot].text = seq.choices[choiceIdx];
-
-        Image img = seqButtons[slot].GetComponent<Image>();
-        if (img != null)
-        {
-            if (activeType == MiniPuzzleType.WireColor)
-            {
-                img.color = choiceIdx == 0
-                    ? new Color(0.75f, 0.18f, 0.18f, 0.9f)
-                    : choiceIdx == 1
-                        ? new Color(0.14f, 0.16f, 0.20f, 0.95f)
-                        : new Color(0.16f, 0.65f, 0.36f, 0.9f);
-            }
-            else
-            {
-                img.color = new Color(0.14f, 0.24f, 0.30f, 0.92f);
-            }
-        }
+        int choice = active.choices[slot];
+        bool match = choice == slot;
+        seqValueTexts[slot].text = (match ? "[OK] " : "[X] ") + active.sequence.choices[choice];
+        seqButtons[slot].image.color = match ? new Color(.12f, .43f, .28f) : new Color(.48f, .20f, .17f);
     }
 
     void OnConfirmClicked()
     {
-        if (CalibrationSpecs.TryGetValue(activeType, out CalibrationSpec cal))
+        if (active == null) return;
+        CalibrationSpec cal = active.calibration;
+        bool correct = cal != null
+            ? active.value >= cal.low && active.value <= cal.high
+            : active.choices[0] == 0 && active.choices[1] == 1 && active.choices[2] == 2;
+        if (!correct)
         {
-            float val = calibrationSlider.value;
-            if (val >= cal.targetMin && val <= cal.targetMax)
-            {
-                Action cb = onSuccessCallback;
-                onSuccessCallback = null;
-                CloseAndRestoreCursor();
-                cb?.Invoke();
-            }
-            else
-            {
-                string msg = $"Belum tepat ({val:F0}{cal.unit}). {cal.hint}";
-                feedbackText.text = $"<color=#FF6B6B>[X] {msg}</color>";
-                onErrorCallback?.Invoke(msg);
-            }
+            string message = cal != null ? "Geser penanda ke zona hijau." : "Klik pilihan bertanda [X] sampai semua sesuai.";
+            feedbackText.text = $"<color=#FFAC99>[!] {message}</color>";
+            active.error?.Invoke(message);
             return;
         }
-
-        if (SequenceSpecs.TryGetValue(activeType, out SequenceSpec seq))
-        {
-            bool allMatch = true;
-            for (int i = 0; i < 3; i++)
-            {
-                if (seqCurrentIndices[i] != seq.expectedChoiceIndices[i])
-                {
-                    allMatch = false;
-                    break;
-                }
-            }
-
-            if (allMatch)
-            {
-                Action cb = onSuccessCallback;
-                onSuccessCallback = null;
-                CloseAndRestoreCursor();
-                cb?.Invoke();
-            }
-            else
-            {
-                string msg = "Urutan/warna koneksi masih ada yang tertukar. Periksa kembali tiap terminal!";
-                feedbackText.text = $"<color=#FF6B6B>[X] {msg}</color>";
-                onErrorCallback?.Invoke(msg);
-            }
-        }
+        var success = active.success;
+        noticeText.text = "[OK] " + (cal != null ? cal.lesson : active.sequence.lesson);
+        noticeUntil = Time.unscaledTime + 5f;
+        CloseAndRestoreCursor();
+        noticeText.enabled = true;
+        success?.Invoke();
     }
 
     void BuildUi()
@@ -434,11 +439,15 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         ort.offsetMax = Vector2.zero;
         overlayRoot.GetComponent<Image>().color = new Color(0.02f, 0.05f, 0.07f, 0.72f);
 
+        noticeText = CreateText("Pemberitahuan", canvasGo.GetComponent<RectTransform>(), font, 20f, FontStyles.Bold,
+            Color.white, TextAlignmentOptions.Center, new Vector2(.5f, 1f), new Vector2(0f, -76f), new Vector2(720f, 70f));
+        noticeText.enabled = false;
+
         GameObject card = new GameObject("PuzzleCard", typeof(RectTransform), typeof(Image));
         RectTransform crt = card.GetComponent<RectTransform>();
         crt.SetParent(ort, false);
         crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
-        crt.sizeDelta = new Vector2(680f, 470f);
+        crt.sizeDelta = new Vector2(680f, 490f);
         card.GetComponent<Image>().color = new Color(0.06f, 0.11f, 0.14f, 0.96f);
 
         titleText = CreateText("Title", crt, font, 26f, FontStyles.Bold, Color.white, TextAlignmentOptions.TopLeft,
@@ -457,26 +466,8 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         calibrationReadoutText = CreateText("Readout", calRt, font, 20f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center,
             new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(580f, 64f));
 
-        calibrationSlider = CreateSlider(calRt, new Vector2(0f, -92f), new Vector2(540f, 32f));
-        calibrationSlider.onValueChanged.AddListener(OnCalibrationSliderChanged);
-
-        GameObject barBg = new GameObject("EffBarBg", typeof(RectTransform), typeof(Image));
-        RectTransform barBgRt = barBg.GetComponent<RectTransform>();
-        barBgRt.SetParent(calRt, false);
-        barBgRt.anchorMin = barBgRt.anchorMax = barBgRt.pivot = new Vector2(0.5f, 1f);
-        barBgRt.anchoredPosition = new Vector2(0f, -148f);
-        barBgRt.sizeDelta = new Vector2(540f, 18f);
-        barBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.14f);
-
-        GameObject barFill = new GameObject("EffBarFill", typeof(RectTransform), typeof(Image));
-        RectTransform barFillRt = barFill.GetComponent<RectTransform>();
-        barFillRt.SetParent(barBgRt, false);
-        barFillRt.anchorMin = Vector2.zero;
-        barFillRt.anchorMax = new Vector2(0.5f, 1f);
-        barFillRt.pivot = new Vector2(0f, 0.5f);
-        barFillRt.sizeDelta = Vector2.zero;
-        calibrationBarFill = barFill.GetComponent<Image>();
-        calibrationBarFill.color = new Color(0.24f, 0.86f, 0.52f);
+        calibrationSlider = CreateSlider(calRt, new Vector2(0f, -100f), new Vector2(540f, 48f), out targetBand);
+        calibrationSlider.onValueChanged.AddListener(UpdateCalibrationVisual);
 
         // Sequence / WireColor group
         sequenceGroup = new GameObject("SequenceGroup", typeof(RectTransform));
@@ -502,6 +493,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
             btnGo.GetComponent<Image>().color = new Color(0.14f, 0.24f, 0.30f, 0.92f);
 
             Button b = btnGo.GetComponent<Button>();
+            b.targetGraphic = btnGo.GetComponent<Image>();
             b.onClick.AddListener(() => OnCycleSequence(idx));
             seqButtons[i] = b;
 
@@ -512,17 +504,26 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         feedbackText = CreateText("Feedback", crt, font, 17f, FontStyles.Normal, new Color(0.80f, 0.88f, 0.90f), TextAlignmentOptions.Center,
             new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(600f, 36f));
 
-        GameObject confirmGo = new GameObject("ConfirmButton", typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform confirmRt = confirmGo.GetComponent<RectTransform>();
-        confirmRt.SetParent(crt, false);
-        confirmRt.anchorMin = confirmRt.anchorMax = confirmRt.pivot = new Vector2(0.5f, 0f);
-        confirmRt.anchoredPosition = new Vector2(0f, 28f);
-        confirmRt.sizeDelta = new Vector2(280f, 52f);
-        confirmGo.GetComponent<Image>().color = new Color(0.24f, 0.86f, 0.52f);
-        confirmGo.GetComponent<Button>().onClick.AddListener(OnConfirmClicked);
+        CreateActionButton(crt, font, "Tunda", -145f, new Color(.20f, .29f, .32f), Color.white, SuspendPuzzle);
+        CreateActionButton(crt, font, "Kunci & Pasang", 145f, Good, new Color(.03f, .18f, .10f), OnConfirmClicked);
+    }
 
-        CreateText("ConfirmText", confirmRt, font, 20f, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(260f, 48f)).text = "Kunci & Pasang";
+    static void CreateActionButton(RectTransform parent, TMP_FontAsset font, string caption, float x, Color bg,
+        Color fg, UnityEngine.Events.UnityAction action)
+    {
+        var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
+        var rt = go.GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, 0f);
+        rt.anchoredPosition = new Vector2(x, 28f);
+        rt.sizeDelta = new Vector2(260f, 52f);
+        var image = go.GetComponent<Image>();
+        image.color = bg;
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(action);
+        CreateText("Teks", rt, font, 20f, FontStyles.Bold, fg, TextAlignmentOptions.Center,
+            new Vector2(.5f, .5f), Vector2.zero, new Vector2(250f, 48f)).text = caption;
     }
 
     static TMP_Text CreateText(
@@ -545,9 +546,10 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         return tmp;
     }
 
-    static Slider CreateSlider(RectTransform parent, Vector2 pos, Vector2 size)
+    static Slider CreateSlider(RectTransform parent, Vector2 pos, Vector2 size, out RectTransform target)
     {
-        GameObject root = new GameObject("CalibrationSlider", typeof(RectTransform), typeof(Slider));
+        GameObject root = new GameObject("CalibrationSlider", typeof(RectTransform), typeof(Image), typeof(Slider));
+        root.GetComponent<Image>().color = Color.clear;
         RectTransform rt = root.GetComponent<RectTransform>();
         rt.SetParent(parent, false);
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
@@ -563,23 +565,6 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         bgrt.offsetMax = Vector2.zero;
         bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
 
-        GameObject fillArea = new GameObject("Fill Area", typeof(RectTransform));
-        RectTransform fart = fillArea.GetComponent<RectTransform>();
-        fart.SetParent(rt, false);
-        fart.anchorMin = new Vector2(0f, 0.3f);
-        fart.anchorMax = new Vector2(1f, 0.7f);
-        fart.offsetMin = Vector2.zero;
-        fart.offsetMax = Vector2.zero;
-
-        GameObject fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-        RectTransform frt = fill.GetComponent<RectTransform>();
-        frt.SetParent(fart, false);
-        frt.anchorMin = Vector2.zero;
-        frt.anchorMax = Vector2.one;
-        frt.offsetMin = Vector2.zero;
-        frt.offsetMax = Vector2.zero;
-        fill.GetComponent<Image>().color = new Color(0.24f, 0.86f, 0.52f);
-
         GameObject handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
         RectTransform hart = handleArea.GetComponent<RectTransform>();
         hart.SetParent(rt, false);
@@ -587,6 +572,14 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         hart.anchorMax = Vector2.one;
         hart.offsetMin = new Vector2(10f, 0f);
         hart.offsetMax = new Vector2(-10f, 0f);
+
+        var band = new GameObject("Zona optimal", typeof(RectTransform), typeof(Image));
+        target = band.GetComponent<RectTransform>();
+        target.SetParent(hart, false);
+        target.sizeDelta = Vector2.zero;
+        target.anchoredPosition = Vector2.zero;
+        band.GetComponent<Image>().color = Good;
+        band.GetComponent<Image>().raycastTarget = false;
 
         GameObject handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
         RectTransform hrt = handle.GetComponent<RectTransform>();
@@ -596,7 +589,8 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         handleImg.color = Color.white;
 
         Slider slider = root.GetComponent<Slider>();
-        slider.fillRect = frt;
+        slider.wholeNumbers = true;
+        slider.transition = Selectable.Transition.None;
         slider.handleRect = hrt;
         slider.targetGraphic = handleImg;
         return slider;
