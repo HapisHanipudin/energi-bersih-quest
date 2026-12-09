@@ -1,0 +1,374 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+/// <summary>
+/// Komponen pembangkit di dunia 3D yang bisa diambil dengan [E], dibawa di depan pemain,
+/// dipasang ke socket aktif dengan [E], atau dijatuhkan dengan [Q].
+/// Jika jatuh ke luar pulau (Y < -8), otomatis respawn ke titik awal setelah 5 detik.
+/// </summary>
+public class AssemblyComponentItem : MonoBehaviour
+{
+    public static AssemblyComponentItem CurrentlyCarried { get; private set; }
+
+    [Header("Identitas Komponen")]
+    public string componentId = "pondasi";
+    public string componentName = "Pondasi Beton";
+    public int stepOrder = 0;
+
+    [Header("Pengaturan Interaksi")]
+    public float pickupRange = 3.6f;
+    public float carryDistance = 1.9f;
+    public float carryHeight = 1.35f;
+    public float fallThresholdY = -8f;
+    public float respawnDelaySeconds = 5f;
+
+    [HideInInspector] public BuildSiteController ownerSite;
+
+    public bool IsCarried { get; private set; }
+    public bool IsInstalled { get; private set; }
+
+    private Vector3 spawnPosition;
+    private Quaternion spawnRotation;
+    private bool spawnCached = false;
+
+    private TMP_Text floatingLabel;
+    private Collider rootCollider;
+    private Rigidbody body;
+    private readonly List<Renderer> visualRenderers = new List<Renderer>();
+    private MaterialPropertyBlock highlightBlock;
+    private float fallRespawnTimer = -1f;
+    private bool isSnapping = false;
+
+    void Awake()
+    {
+        highlightBlock = new MaterialPropertyBlock();
+        CacheSpawnTransform();
+        EnsureComponentsSetup();
+    }
+
+    void OnEnable()
+    {
+        CacheSpawnTransform();
+    }
+
+    void OnDisable()
+    {
+        if (CurrentlyCarried == this)
+        {
+            CurrentlyCarried = null;
+            IsCarried = false;
+        }
+    }
+
+    void CacheSpawnTransform()
+    {
+        if (!spawnCached)
+        {
+            spawnPosition = transform.position;
+            spawnRotation = transform.rotation;
+            spawnCached = true;
+        }
+    }
+
+    public void Initialize(BuildSiteController site, AssemblyStepData stepData, Vector3 worldSpawnPos)
+    {
+        ownerSite = site;
+        componentId = stepData.componentId;
+        componentName = stepData.componentName;
+        stepOrder = stepData.stepIndex;
+
+        transform.position = worldSpawnPos;
+        transform.rotation = Quaternion.identity;
+        spawnPosition = worldSpawnPos;
+        spawnRotation = Quaternion.identity;
+        spawnCached = true;
+
+        EnsureComponentsSetup(forceRebuildVisuals: true);
+        RefreshLabel(false);
+    }
+
+    void EnsureComponentsSetup(bool forceRebuildVisuals = false)
+    {
+        if (forceRebuildVisuals || transform.Find("Visuals") == null)
+        {
+            AssemblyVisualBuilder.BuildComponentVisuals(transform, componentId, hologramMode: false);
+        }
+
+        visualRenderers.Clear();
+        Transform visuals = transform.Find("Visuals");
+        if (visuals != null)
+        {
+            foreach (Renderer r in visuals.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r != null && !(r is ParticleSystemRenderer))
+                {
+                    visualRenderers.Add(r);
+                    if (r.sharedMaterial != null)
+                        r.sharedMaterial.EnableKeyword("_EMISSION");
+                }
+            }
+        }
+
+        rootCollider = GetComponent<Collider>();
+        if (rootCollider == null)
+        {
+            BoxCollider box = gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.5f, 0f);
+            box.size = new Vector3(1.2f, 1.0f, 1.2f);
+            rootCollider = box;
+        }
+
+        body = GetComponent<Rigidbody>();
+        if (body == null)
+        {
+            body = gameObject.AddComponent<Rigidbody>();
+        }
+        body.isKinematic = true;
+        body.useGravity = false;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+        if (floatingLabel == null)
+        {
+            Transform lbl = transform.Find("ComponentLabel");
+            if (lbl != null) floatingLabel = lbl.GetComponent<TMP_Text>();
+            else floatingLabel = AssemblyVisualBuilder.CreateFloatingLabel(transform, "ComponentLabel", new Vector3(0f, 1.65f, 0f), 3.0f);
+        }
+    }
+
+    void Update()
+    {
+        if (IsInstalled || isSnapping) return;
+
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
+        {
+            return;
+        }
+
+        bool disasterPaused = ownerSite != null && ownerSite.IsPausedByDisaster;
+
+        if (IsCarried)
+        {
+            UpdateCarriedTransform();
+
+            if (!disasterPaused && Input.GetKeyDown(KeyCode.Q))
+            {
+                DropSafely();
+                return;
+            }
+
+            if (!disasterPaused && Input.GetKeyDown(KeyCode.E))
+            {
+                if (ownerSite != null)
+                {
+                    ownerSite.TryInteractWithCarried(this);
+                }
+            }
+            return;
+        }
+
+        // Pengaman jika komponen jatuh keluar pulau (Y < -8f): respawn setelah 5 detik
+        if (transform.position.y < fallThresholdY)
+        {
+            if (fallRespawnTimer < 0f)
+            {
+                fallRespawnTimer = respawnDelaySeconds;
+            }
+            fallRespawnTimer -= Time.deltaTime;
+            if (fallRespawnTimer <= 0f)
+            {
+                RespawnAtOrigin();
+            }
+            return;
+        }
+        else
+        {
+            fallRespawnTimer = -1f;
+        }
+
+        if (disasterPaused)
+        {
+            ApplyEmissionHighlight(false);
+            RefreshLabel(false);
+            return;
+        }
+
+        Transform player = FindPlayerTransform();
+        bool inRange = player != null && Vector3.Distance(player.position, transform.position) <= pickupRange;
+        bool canPick = inRange && CurrentlyCarried == null && PowerPlantController.FindNearestBroken(player.position, 6.5f) == null;
+
+        ApplyEmissionHighlight(canPick);
+        RefreshLabel(canPick);
+
+        if (canPick && Input.GetKeyDown(KeyCode.E))
+        {
+            PickUp();
+        }
+    }
+
+    public void PickUp()
+    {
+        if (IsInstalled || IsCarried || CurrentlyCarried != null) return;
+
+        IsCarried = true;
+        CurrentlyCarried = this;
+        fallRespawnTimer = -1f;
+
+        if (body != null)
+        {
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+        if (rootCollider != null) rootCollider.enabled = false;
+
+        ApplyEmissionHighlight(true);
+        RefreshLabel(false);
+        if (floatingLabel != null) floatingLabel.gameObject.SetActive(false);
+
+        if (ownerSite != null)
+            ownerSite.PlayAssemblyClip(true);
+    }
+
+    public void DropSafely()
+    {
+        if (!IsCarried) return;
+
+        IsCarried = false;
+        if (CurrentlyCarried == this) CurrentlyCarried = null;
+
+        Transform player = FindPlayerTransform();
+        Vector3 dropPos = transform.position;
+        if (player != null)
+        {
+            Vector3 forward = GetHorizontalCameraOrPlayerForward(player);
+            dropPos = player.position + forward * 1.7f + Vector3.up * 0.65f;
+        }
+
+        transform.position = dropPos;
+        if (rootCollider != null) rootCollider.enabled = true;
+
+        if (body != null)
+        {
+            body.isKinematic = false;
+            body.useGravity = true;
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+
+        ApplyEmissionHighlight(false);
+        if (floatingLabel != null) floatingLabel.gameObject.SetActive(true);
+        RefreshLabel(false);
+    }
+
+    public void MarkSnappingStart()
+    {
+        isSnapping = true;
+        IsCarried = false;
+        if (CurrentlyCarried == this) CurrentlyCarried = null;
+
+        if (body != null)
+        {
+            body.isKinematic = true;
+            body.useGravity = false;
+        }
+        if (rootCollider != null) rootCollider.enabled = false;
+        if (floatingLabel != null) floatingLabel.gameObject.SetActive(false);
+        ApplyEmissionHighlight(false);
+    }
+
+    public void MarkInstalled()
+    {
+        isSnapping = false;
+        IsInstalled = true;
+        IsCarried = false;
+        if (CurrentlyCarried == this) CurrentlyCarried = null;
+        if (floatingLabel != null) floatingLabel.gameObject.SetActive(false);
+        ApplyEmissionHighlight(false);
+    }
+
+    public void RespawnAtOrigin()
+    {
+        fallRespawnTimer = -1f;
+        IsCarried = false;
+        if (CurrentlyCarried == this) CurrentlyCarried = null;
+
+        if (body != null)
+        {
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.isKinematic = true;
+            body.useGravity = false;
+        }
+        if (rootCollider != null) rootCollider.enabled = true;
+
+        transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+        if (floatingLabel != null) floatingLabel.gameObject.SetActive(true);
+        RefreshLabel(false);
+    }
+
+    void UpdateCarriedTransform()
+    {
+        Transform player = FindPlayerTransform();
+        if (player == null) return;
+
+        Vector3 forward = GetHorizontalCameraOrPlayerForward(player);
+        Vector3 targetPos = player.position + forward * carryDistance + Vector3.up * carryHeight;
+        transform.position = Vector3.Lerp(transform.position, targetPos, Time.deltaTime * 16f);
+
+        Quaternion targetRot = Quaternion.LookRotation(forward, Vector3.up);
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 14f);
+    }
+
+    Vector3 GetHorizontalCameraOrPlayerForward(Transform player)
+    {
+        if (Camera.main != null)
+        {
+            Vector3 camFwd = Camera.main.transform.forward;
+            camFwd.y = 0f;
+            if (camFwd.sqrMagnitude > 0.001f)
+                return camFwd.normalized;
+        }
+        return player.forward;
+    }
+
+    void ApplyEmissionHighlight(bool active)
+    {
+        if (highlightBlock == null) return;
+        float pulse = active ? (0.45f + 0.55f * Mathf.Sin(Time.time * 5.5f)) : 0f;
+        Color glow = active ? new Color(0.20f, 0.95f, 0.55f) * Mathf.Lerp(0.45f, 1.15f, pulse) : Color.black;
+
+        for (int i = 0; i < visualRenderers.Count; i++)
+        {
+            Renderer r = visualRenderers[i];
+            if (r == null) continue;
+            r.GetPropertyBlock(highlightBlock);
+            highlightBlock.SetColor("_EmissionColor", glow);
+            r.SetPropertyBlock(highlightBlock);
+        }
+    }
+
+    void RefreshLabel(bool showPickupPrompt)
+    {
+        if (floatingLabel == null) return;
+        string stepTag = $"<color=#A9BCC4>Langkah {stepOrder + 1}</color>";
+        if (showPickupPrompt)
+        {
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#80FFAA>Tekan [E] Ambil</color></size>";
+        }
+        else
+        {
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>";
+        }
+    }
+
+    static Transform FindPlayerTransform()
+    {
+        if (TycoonManager.Instance != null && TycoonManager.Instance.playerController != null)
+            return TycoonManager.Instance.playerController.transform;
+
+        GameObject p = GameObject.FindGameObjectWithTag("Player");
+        return p != null ? p.transform : null;
+    }
+}
