@@ -11,6 +11,7 @@ public enum DisasterType
 public class DisasterEventManager : MonoBehaviour
 {
     public static DisasterEventManager Instance { get; private set; }
+    public bool IsDisasterInProgress => eventInProgress;
 
     [Header("Pengaturan Event Bencana (Aktif Mulai Progres >= 50%)")]
     [Range(0f, 100f)]
@@ -23,6 +24,7 @@ public class DisasterEventManager : MonoBehaviour
     private float nextEventTimer = 10f;
     private bool eventInProgress = false;
     private int eventCounter = 0;
+    private BuildSiteController pausedSite;
 
     void Awake()
     {
@@ -34,8 +36,21 @@ public class DisasterEventManager : MonoBehaviour
         Instance = this;
     }
 
+    void OnDestroy()
+    {
+        if (Instance != this) return;
+        Instance = null;
+        if (pausedSite != null) pausedSite.ResumeFromDisaster();
+    }
+
     void Update()
     {
+        if (pausedSite != null && !eventInProgress && !PowerPlantController.HasAnyBrokenPlant())
+        {
+            pausedSite.ResumeFromDisaster();
+            pausedSite = null;
+        }
+
         if (HomeScreenManager.IsAtHome) return;
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         if (PauseMenu.IsPaused) return;
@@ -86,6 +101,8 @@ public class DisasterEventManager : MonoBehaviour
     {
         if (targetPlant == null) yield break;
         eventInProgress = true;
+        pausedSite = BuildSiteController.ActiveSite;
+        if (pausedSite != null) pausedSite.PauseForDisaster();
 
         PlayerController player = TycoonManager.Instance != null ? TycoonManager.Instance.playerController : FindObjectOfType<PlayerController>();
         HUDManager hud = TycoonManager.Instance != null ? TycoonManager.Instance.hudManager : null;

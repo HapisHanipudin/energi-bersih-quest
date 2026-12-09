@@ -54,6 +54,15 @@ public class HUDManager : MonoBehaviour
     private Coroutine statusRoutine;
     private bool hasWeatherSnapshot;
     private Vector3 lastWeatherMultipliers;
+    private GameObject compassPanel;
+    private TMP_Text compassText;
+    private float compassYaw;
+    private int compassSector = -1;
+    private static readonly string[] CompassDirections =
+    {
+        "UTARA (U)", "TIMUR LAUT (TL)", "TIMUR (T)", "TENGGARA (TG)",
+        "SELATAN (S)", "BARAT DAYA (BD)", "BARAT (B)", "BARAT LAUT (BL)"
+    };
 
     void Start()
     {
@@ -71,6 +80,30 @@ public class HUDManager : MonoBehaviour
             progression.OnLevelUp += ShowLevelUp;
             RefreshProgression();
         }
+    }
+
+    void Update()
+    {
+        if (compassPanel == null) return;
+
+        Camera camera = HomeScreenManager.IsAtHome ? null : Camera.main;
+        bool visible = camera != null;
+        if (compassPanel.activeSelf != visible)
+            compassPanel.SetActive(visible);
+        if (!visible)
+        {
+            compassSector = -1;
+            return;
+        }
+
+        float yaw = camera.transform.eulerAngles.y;
+        compassYaw = compassSector < 0
+            ? yaw
+            : Mathf.LerpAngle(compassYaw, yaw, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+        int sector = Mathf.FloorToInt(Mathf.Repeat(compassYaw + 22.5f, 360f) / 45f);
+        if (sector == compassSector) return;
+        compassSector = sector;
+        compassText.text = CompassDirections[sector];
     }
 
     void EnsureProgressionHud()
@@ -156,6 +189,36 @@ public class HUDManager : MonoBehaviour
     void EnsureDynamicHudPanels()
     {
         TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : TMP_Settings.defaultFontAsset;
+        if (compassPanel == null)
+        {
+            Transform missionPill = transform.Find("MissionPill");
+            compassPanel = new GameObject("CompassPanel", typeof(RectTransform), typeof(Image));
+            RectTransform rect = compassPanel.GetComponent<RectTransform>();
+            rect.SetParent(missionPill != null ? missionPill : transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, missionPill != null ? 0f : 1f);
+            rect.anchoredPosition = new Vector2(0f, missionPill != null ? 8f : -18f);
+            rect.sizeDelta = new Vector2(184f, 25f);
+
+            Image background = compassPanel.GetComponent<Image>();
+            background.color = new Color(0.06f, 0.11f, 0.14f, 0.88f);
+            background.raycastTarget = false;
+
+            GameObject label = new GameObject("CompassText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            RectTransform labelRect = label.GetComponent<RectTransform>();
+            labelRect.SetParent(rect, false);
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            compassText = label.GetComponent<TMP_Text>();
+            if (sharedFont != null) compassText.font = sharedFont;
+            compassText.fontSize = 16f;
+            compassText.fontStyle = FontStyles.Bold;
+            compassText.alignment = TextAlignmentOptions.Center;
+            compassText.color = new Color(0.88f, 0.96f, 1f);
+            compassText.raycastTarget = false;
+            compassPanel.SetActive(false);
+        }
 
         // 1. Prompt Interaksi Perbaikan Pembangkit ([E] Perbaiki)
         if (repairPromptPanel == null)
@@ -338,9 +401,14 @@ public class HUDManager : MonoBehaviour
         }
 
         if (incomeText != null)
-            incomeText.text = incomePerTick > 0
-                ? $"<color=#3DDC84>+{incomePerTick}</color> EcoCoin / 2 dtk"
-                : "<color=#A9BCC4>Belum ada pendapatan</color>";
+        {
+            if (TycoonManager.Instance != null && TycoonManager.Instance.IsCompleted)
+                incomeText.text = "- / 2 dtk (Target 100%)";
+            else
+                incomeText.text = incomePerTick > 0
+                    ? $"<color=#3DDC84>+{incomePerTick}</color> EcoCoin / 2 dtk"
+                    : "<color=#A9BCC4>Belum ada pendapatan</color>";
+        }
 
         if (energyPercentText != null)
             energyPercentText.text = $"{Mathf.RoundToInt(cleanPercent)}%  <size=60%><color=#A9BCC4>{built}/{total} pembangkit</color></size>";
@@ -427,6 +495,11 @@ public class HUDManager : MonoBehaviour
         if (toastPanel == null || toastText == null || !isActiveAndEnabled) return;
         if (toastRoutine != null) StopCoroutine(toastRoutine);
         toastRoutine = StartCoroutine(ToastCoroutine(message));
+    }
+
+    internal void ShowAssemblyResult(int stars, int finalOutput)
+    {
+        ShowStatusToast($"Rakit selesai | {stars}/3 Bintang | +{finalOutput} EcoCoin/2dtk", 3.5f);
     }
 
     void OnDisable()

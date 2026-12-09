@@ -72,19 +72,46 @@ public static class AssemblyVisualBuilder
     }
 
     /// <summary>
-    /// Membentuk child "Visuals" dari primitif Unity sesuai jenis componentId.
+    /// Membentuk child "Visuals" dari prefab atau primitif sesuai componentId.
     /// </summary>
-    public static Transform BuildComponentVisuals(Transform parent, string componentId, bool hologramMode, Material hologramMat = null)
+    public static Transform BuildComponentVisuals(
+        Transform parent, string componentId, bool hologramMode, Material hologramMat = null, GameObject prefabOverride = null)
     {
         Transform existing = parent.Find("Visuals");
         if (existing != null)
         {
-            if (Application.isPlaying) Object.Destroy(existing.gameObject);
+            if (Application.isPlaying)
+            {
+                existing.gameObject.SetActive(false);
+                existing.name = "Visuals_Old";
+                Object.Destroy(existing.gameObject);
+            }
             else Object.DestroyImmediate(existing.gameObject);
         }
 
         GameObject visuals = new GameObject("Visuals");
         visuals.transform.SetParent(parent, false);
+
+        if (prefabOverride != null)
+        {
+            GameObject model = Object.Instantiate(prefabOverride, visuals.transform, false);
+            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+
+            if (hologramMode)
+            {
+                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] materials = renderer.sharedMaterials;
+                    for (int i = 0; i < materials.Length; i++)
+                        materials[i] = hologramMat;
+                    renderer.sharedMaterials = materials;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                }
+            }
+            return visuals.transform;
+        }
 
         string id = (componentId ?? "").ToLowerInvariant();
         if (id.Contains("pondasi"))

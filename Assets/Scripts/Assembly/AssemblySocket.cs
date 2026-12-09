@@ -33,7 +33,7 @@ public class AssemblySocket : MonoBehaviour
     static readonly Color ColorValidGreen = new Color(0.16f, 0.95f, 0.48f, 0.62f);
     static readonly Color ColorInvalidRed = new Color(0.98f, 0.22f, 0.20f, 0.65f);
 
-    public void Initialize(BuildSiteController site, AssemblyStepData data)
+    public void Initialize(BuildSiteController site, AssemblyStepData data, GameObject prefabOverride = null)
     {
         ownerSite = site;
         stepData = data;
@@ -42,15 +42,16 @@ public class AssemblySocket : MonoBehaviour
         expectedComponentName = data.componentName;
         IsCompleted = false;
 
-        BuildHologram();
+        BuildHologram(prefabOverride);
     }
 
-    void BuildHologram()
+    void BuildHologram(GameObject prefabOverride)
     {
         if (hologramMat == null)
             hologramMat = AssemblyVisualBuilder.CreateHologramMaterial(ColorIdleActive);
 
-        hologramRoot = AssemblyVisualBuilder.BuildComponentVisuals(transform, expectedComponentId, hologramMode: true, hologramMat: hologramMat);
+        hologramRoot = AssemblyVisualBuilder.BuildComponentVisuals(
+            transform, expectedComponentId, hologramMode: true, hologramMat: hologramMat, prefabOverride: prefabOverride);
         hologramRoot.gameObject.name = "HologramVisuals";
 
         hologramRenderers.Clear();
@@ -87,7 +88,7 @@ public class AssemblySocket : MonoBehaviour
 
     public bool IsMatch(AssemblyComponentItem item)
     {
-        if (item == null || ownerSite == null || IsCompleted) return false;
+        if (item == null || ownerSite == null || item.ownerSite != ownerSite || IsCompleted) return false;
         bool rightOrder = ownerSite.CurrentStepIndex == stepIndex;
         bool rightId = string.Equals(item.componentId, expectedComponentId, System.StringComparison.OrdinalIgnoreCase);
         return rightOrder && rightId;
@@ -95,7 +96,8 @@ public class AssemblySocket : MonoBehaviour
 
     public void TrySnapItem(AssemblyComponentItem item)
     {
-        if (IsCompleted || isAnimatingSnap || item == null || ownerSite == null) return;
+        if (IsCompleted || isAnimatingSnap || item == null || !item.IsCarried || ownerSite == null
+            || ownerSite.IsPausedByDisaster || ownerSite.HasPendingPuzzle) return;
 
         if (!IsMatch(item))
         {
@@ -122,11 +124,17 @@ public class AssemblySocket : MonoBehaviour
         Quaternion targetRot = transform.rotation;
 
         const float duration = 0.32f;
-        for (float t = 0f; t < duration; t += Time.deltaTime)
+        float elapsed = 0f;
+        while (elapsed < duration)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t / duration);
-            item.transform.position = Vector3.Lerp(startPos, targetPos, k);
-            item.transform.rotation = Quaternion.Slerp(startRot, targetRot, k);
+            if (!ownerSite.IsPausedByDisaster)
+            {
+                elapsed += Time.deltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, elapsed / duration);
+                item.transform.position = Vector3.Lerp(startPos, targetPos, k);
+                item.transform.rotation = Quaternion.Slerp(startRot, targetRot, k);
+                if (elapsed >= duration) break;
+            }
             yield return null;
         }
 

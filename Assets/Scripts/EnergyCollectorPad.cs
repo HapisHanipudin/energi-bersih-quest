@@ -19,6 +19,7 @@ public class EnergyCollectorPad : MonoBehaviour
     private int storedCoins = 0;
     private float timer = 0f;
     private bool playerInside = false;
+    private bool gameCompleted;
     private MaterialPropertyBlock propBlock;
 
     void Awake()
@@ -67,6 +68,10 @@ public class EnergyCollectorPad : MonoBehaviour
     void Update()
     {
         if (HomeScreenManager.IsAtHome) return;
+
+        bool completed = TycoonManager.Instance != null && TycoonManager.Instance.IsCompleted;
+        if (completed != gameCompleted)
+            UpdateVisuals();
 
         if (storedCoins > 0)
         {
@@ -138,6 +143,7 @@ public class EnergyCollectorPad : MonoBehaviour
 
     public void UpdateVisuals()
     {
+        gameCompleted = TycoonManager.Instance != null && TycoonManager.Instance.IsCompleted;
         bool hasCoins = storedCoins > 0;
 
         if (buttonRenderers != null && buttonRenderers.Length > 0)
@@ -169,7 +175,12 @@ public class EnergyCollectorPad : MonoBehaviour
             collectorGlowLight.enabled = hasCoins;
 
         if (collectorLabel == null) return;
-        string hint = hasCoins ? "<color=#FFE066>● Injak tombol untuk klaim!</color>" : "Bangun pembangkit untuk mulai menghasilkan";
+        if (gameCompleted)
+        {
+            collectorLabel.text = "<b>COLLECTOR ENERGI</b>\n<color=#80FFAA>100% ENERGI BERSIH</color>\n<size=65%>Target SDG 7 Tercapai</size>";
+            return;
+        }
+        string hint = hasCoins ? "<color=#FFE066>[OK] Injak tombol untuk klaim!</color>" : "Bangun pembangkit untuk mulai menghasilkan";
         collectorLabel.text = $"<b>COLLECTOR ENERGI</b>\n<color=#FFE066>{storedCoins} EcoCoin</color>\n<size=65%>{hint}</size>";
     }
 }

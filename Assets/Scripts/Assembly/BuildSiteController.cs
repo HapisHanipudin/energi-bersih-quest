@@ -27,6 +27,10 @@ public class BuildSiteController : MonoBehaviour
     [Header("Jarak Interaksi & Layout")]
     public float componentSpawnRadius = 4.6f;
     public float commissionTestRange = 5.0f;
+    [Tooltip("Model komponen opsional sesuai urutan langkah resep.")]
+    public GameObject[] componentPrefabOverrides;
+
+    internal TycoonBuyPad buyPadOwner;
 
     public event Action<BuildSiteController, int, int> OnAssemblyCompleted;
 
@@ -38,6 +42,7 @@ public class BuildSiteController : MonoBehaviour
     public bool IsPausedByDisaster { get; private set; }
     public int LastEarnedStars { get; private set; }
     public int LastFinalOutput { get; private set; }
+    internal bool HasPendingPuzzle => pendingPuzzleSocket != null;
 
     private readonly List<AssemblySocket> sockets = new List<AssemblySocket>();
     private readonly List<AssemblyComponentItem> spawnedItems = new List<AssemblyComponentItem>();
@@ -46,6 +51,7 @@ public class BuildSiteController : MonoBehaviour
     private bool siteBuilt = false;
     private bool assemblyTimerActive = false;
     private bool manualDisasterPause = false;
+    private AssemblySocket pendingPuzzleSocket;
     private AudioClip snapClip;
     private AudioClip errorClip;
 
@@ -75,7 +81,7 @@ public class BuildSiteController : MonoBehaviour
 
     void ResolveAudioClips()
     {
-        TycoonBuyPad anyPad = FindObjectOfType<TycoonBuyPad>(true);
+        TycoonBuyPad anyPad = buyPadOwner != null ? buyPadOwner : FindObjectOfType<TycoonBuyPad>(true);
         if (anyPad != null)
         {
             snapClip = anyPad.purchaseClip;
@@ -106,6 +112,7 @@ public class BuildSiteController : MonoBehaviour
         IsReadyForCommissionTest = false;
         IsCompleted = false;
         assemblyTimerActive = false;
+        pendingPuzzleSocket = null;
         ActiveSite = this;
 
         // Buat alas landasan Build Site
@@ -126,24 +133,27 @@ public class BuildSiteController : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             AssemblyStepData step = recipe.steps[i];
+            GameObject prefabOverride = componentPrefabOverrides != null && i < componentPrefabOverrides.Length
+                ? componentPrefabOverrides[i]
+                : null;
 
             // Socket pada localOffset resep
             GameObject socketGo = new GameObject($"Socket_{i + 1}_{step.componentId}");
             socketGo.transform.SetParent(transform, false);
             socketGo.transform.localPosition = step.localOffset;
             AssemblySocket socket = socketGo.AddComponent<AssemblySocket>();
-            socket.Initialize(this, step);
+            socket.Initialize(this, step, prefabOverride);
             sockets.Add(socket);
 
             // Sebar komponen pickable di sekeliling platform agar mudah diambil pemain
-            float angle = ((float)i / Mathf.Max(1, count)) * Mathf.PI * 1.4f - Mathf.PI * 0.7f;
+            float angle = count == 1 ? 0f : (i / (count - 1f) - 0.5f) * Mathf.PI * 1.4f;
             Vector3 localSpawn = new Vector3(Mathf.Sin(angle) * componentSpawnRadius, 0.08f, -Mathf.Cos(angle) * componentSpawnRadius);
             Vector3 worldSpawn = transform.TransformPoint(localSpawn);
 
             GameObject itemGo = new GameObject($"Part_{i + 1}_{step.componentId}");
             itemGo.transform.SetParent(transform, true);
             AssemblyComponentItem item = itemGo.AddComponent<AssemblyComponentItem>();
-            item.Initialize(this, step, worldSpawn);
+            item.Initialize(this, step, worldSpawn, prefabOverride);
             spawnedItems.Add(item);
         }
 
@@ -153,6 +163,7 @@ public class BuildSiteController : MonoBehaviour
         }
 
         siteBuilt = true;
+        if (Application.isPlaying) UpdateDisasterPauseState();
         RefreshSiteBanner();
     }
 
@@ -164,7 +175,11 @@ public class BuildSiteController : MonoBehaviour
         {
             GameObject child = transform.GetChild(i).gameObject;
             if (targetPowerPlant != null && child == targetPowerPlant.gameObject) continue;
-            if (Application.isPlaying) Destroy(child);
+            if (Application.isPlaying)
+            {
+                child.SetActive(false);
+                Destroy(child);
+            }
             else DestroyImmediate(child);
         }
     }
@@ -189,7 +204,16 @@ public class BuildSiteController : MonoBehaviour
             ActiveSite = this;
         }
 
-        if (IsReadyForCommissionTest && !EnergyCodexUI.IsOpen && !AssemblyMiniPuzzleUI.IsOpen)
+        if (EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen) return;
+
+        if (HasPendingPuzzle)
+        {
+            if (pendingPuzzleSocket.IsPlayerWithinRange(player) && Input.GetKeyDown(KeyCode.E))
+                OpenPendingPuzzle();
+            return;
+        }
+
+        if (IsReadyForCommissionTest)
         {
             bool nearSite = player != null && Vector3.Distance(player.position, transform.position) <= commissionTestRange;
             RefreshSiteBanner(nearSite);
@@ -203,18 +227,17 @@ public class BuildSiteController : MonoBehaviour
     void UpdateDisasterPauseState()
     {
         bool brokenPlantExists = PowerPlantController.HasAnyBrokenPlant();
-        bool alertActive = TycoonManager.Instance != null
-            && TycoonManager.Instance.hudManager != null
-            && TycoonManager.Instance.hudManager.disasterAlertPanel != null
-            && TycoonManager.Instance.hudManager.disasterAlertPanel.activeInHierarchy;
+        bool eventInProgress = DisasterEventManager.Instance != null
+            && DisasterEventManager.Instance.IsDisasterInProgress;
 
-        bool shouldPause = manualDisasterPause || brokenPlantExists || alertActive;
+        bool shouldPause = manualDisasterPause || eventInProgress || brokenPlantExists;
         if (shouldPause == IsPausedByDisaster) return;
 
         IsPausedByDisaster = shouldPause;
         if (IsPausedByDisaster)
         {
-            AssemblyMiniPuzzleUI.Instance?.CancelForDisaster();
+            if (HasPendingPuzzle)
+                AssemblyMiniPuzzleUI.Instance?.CancelForDisaster();
             RefreshSiteBanner();
             if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
             {
@@ -233,6 +256,7 @@ public class BuildSiteController : MonoBehaviour
     /// </summary>
     public void PauseForDisaster()
     {
+        if (IsCompleted) return;
         manualDisasterPause = true;
         UpdateDisasterPauseState();
     }
@@ -251,12 +275,14 @@ public class BuildSiteController : MonoBehaviour
     /// </summary>
     public void TryInteractWithCarried(AssemblyComponentItem carried)
     {
-        if (carried == null || IsPausedByDisaster || IsCompleted) return;
+        if (carried == null || !carried.IsCarried || carried.ownerSite != this
+            || IsPausedByDisaster || IsCompleted || HasPendingPuzzle) return;
         Transform player = FindPlayerTransform();
         if (player == null) return;
 
-        // Cari socket dalam jangkauan; utamakan socket yang cocok, atau yang terdekat untuk feedback Merah
+        // Utamakan socket yang cocok atau langkah aktif, lalu socket terdekat.
         AssemblySocket bestMatch = null;
+        AssemblySocket current = null;
         AssemblySocket nearest = null;
         float nearestDist = float.MaxValue;
 
@@ -272,6 +298,7 @@ public class BuildSiteController : MonoBehaviour
                 bestMatch = s;
                 break;
             }
+            if (s.stepIndex == CurrentStepIndex) current = s;
             if (d < nearestDist)
             {
                 nearestDist = d;
@@ -279,11 +306,29 @@ public class BuildSiteController : MonoBehaviour
             }
         }
 
-        AssemblySocket target = bestMatch != null ? bestMatch : nearest;
+        AssemblySocket target = bestMatch != null ? bestMatch : current;
+        if (target == null) target = nearest;
         if (target != null)
         {
             target.TrySnapItem(carried);
         }
+    }
+
+    internal AssemblyComponentItem FindNearestPickup(Vector3 playerPosition)
+    {
+        AssemblyComponentItem nearest = null;
+        float nearestDistanceSquared = float.PositiveInfinity;
+        foreach (AssemblyComponentItem item in spawnedItems)
+        {
+            if (item == null || !item.isActiveAndEnabled || item.IsInstalled || item.IsCarried) continue;
+            float distanceSquared = (item.transform.position - playerPosition).sqrMagnitude;
+            if (distanceSquared <= item.pickupRange * item.pickupRange && distanceSquared < nearestDistanceSquared)
+            {
+                nearest = item;
+                nearestDistanceSquared = distanceSquared;
+            }
+        }
+        return nearest;
     }
 
     public void HandleSocketSnapped(AssemblySocket socket, AssemblyStepData stepData)
@@ -293,11 +338,9 @@ public class BuildSiteController : MonoBehaviour
 
         if (stepData != null && stepData.miniPuzzle != MiniPuzzleType.None)
         {
-            AssemblyMiniPuzzleUI.EnsureExists().OpenPuzzle(
-                stepData.miniPuzzle,
-                stepData.componentName,
-                onSuccess: AdvanceStepAfterPuzzle,
-                onError: reason => ReportAssemblyError(reason));
+            pendingPuzzleSocket = socket;
+            RefreshSiteBanner();
+            OpenPendingPuzzle();
         }
         else
         {
@@ -305,8 +348,22 @@ public class BuildSiteController : MonoBehaviour
         }
     }
 
+    void OpenPendingPuzzle()
+    {
+        if (!HasPendingPuzzle || IsPausedByDisaster || HomeScreenManager.IsAtHome || PauseMenu.IsPaused
+            || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen) return;
+
+        AssemblyStepData step = pendingPuzzleSocket.stepData;
+        AssemblyMiniPuzzleUI.EnsureExists().OpenPuzzle(
+            step.miniPuzzle,
+            step.componentName,
+            onSuccess: AdvanceStepAfterPuzzle,
+            onError: ReportAssemblyError);
+    }
+
     void AdvanceStepAfterPuzzle()
     {
+        pendingPuzzleSocket = null;
         CurrentStepIndex++;
         if (recipe != null && CurrentStepIndex >= recipe.steps.Count)
         {
@@ -351,10 +408,13 @@ public class BuildSiteController : MonoBehaviour
 
         if (testBeaconLightGo != null) Destroy(testBeaconLightGo);
 
-        ActivateOrSpawnPowerPlant(finalOutput);
-        PlayAssemblyClip(true);
+        bool hasUnlockObject = buyPadOwner != null && buyPadOwner.objectToUnlock != null;
+        if (!hasUnlockObject)
+            ActivateOrSpawnPowerPlant(finalOutput);
+        if (buyPadOwner == null)
+            PlayAssemblyClip(true);
 
-        if (registerWithTycoonOnComplete && TycoonManager.Instance != null)
+        if (buyPadOwner == null && registerWithTycoonOnComplete && TycoonManager.Instance != null)
         {
             TycoonManager.Instance.RegisterBuildCompleted(
                 recipe.energyType,
@@ -363,7 +423,7 @@ public class BuildSiteController : MonoBehaviour
                 nextObjectiveOnComplete,
                 BuildSummaryMessage(stars, finalOutput));
         }
-        else if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
+        else if (buyPadOwner == null && TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
         {
             TycoonManager.Instance.hudManager.ShowEducationToast(BuildSummaryMessage(stars, finalOutput));
         }
@@ -381,7 +441,10 @@ public class BuildSiteController : MonoBehaviour
             PlayerProgressionManager.Instance.AddXP(earnedXP, $"Merakit {recipe.displayName}");
         }
 
-        RefreshSiteBanner();
+        if (hasUnlockObject)
+            ClearExistingChildren();
+        else
+            RefreshSiteBanner();
         OnAssemblyCompleted?.Invoke(this, stars, finalOutput);
     }
 
@@ -396,11 +459,12 @@ public class BuildSiteController : MonoBehaviour
 
     void ActivateOrSpawnPowerPlant(int finalOutput)
     {
+        EnergyType plantEnergyType = buyPadOwner != null ? buyPadOwner.energyType : recipe.energyType;
         if (targetPowerPlant != null)
         {
             targetPowerPlant.gameObject.SetActive(true);
             targetPowerPlant.incomeContribution = finalOutput;
-            targetPowerPlant.energyType = recipe.energyType;
+            targetPowerPlant.energyType = plantEnergyType;
             targetPowerPlant.plantDisplayName = recipe.displayName;
             targetPowerPlant.SetupVisualReferences();
             targetPowerPlant.RefreshNameLabel();
@@ -424,7 +488,7 @@ public class BuildSiteController : MonoBehaviour
 
         PowerPlantController ctrl = plantRoot.AddComponent<PowerPlantController>();
         ctrl.plantDisplayName = recipe.displayName;
-        ctrl.energyType = recipe.energyType;
+        ctrl.energyType = plantEnergyType;
         ctrl.incomeContribution = finalOutput;
         ctrl.canBeDamaged = true;
         ctrl.isCoalPlant = false;
@@ -445,11 +509,11 @@ public class BuildSiteController : MonoBehaviour
     {
         string starGlyphs = $"{stars}/3 Bintang";
         string statusBadge = recipe.isNonRenewableClean
-            ? $"{recipe.GetMaturityLabel()} • Bersih, bukan terbarukan"
+            ? $"{recipe.GetMaturityLabel()} | Bersih, bukan terbarukan"
             : recipe.GetMaturityLabel();
         return
             $"<b>{recipe.displayName}</b> aktif! <color=#FFD24D>{starGlyphs}</color>\n" +
-            $"Output: <b>+{finalOutput} EcoCoin/2dtk</b> ({recipe.GetStarFactor(stars):0.00}x) • {statusBadge} • {ErrorCount} kesalahan • {ElapsedAssemblySeconds:F0} dtk.";
+            $"Output: <b>+{finalOutput} EcoCoin/2dtk</b> ({recipe.GetStarFactor(stars):0.00}x) | {statusBadge} | {ErrorCount} kesalahan | {ElapsedAssemblySeconds:F0} dtk.";
     }
 
     public void ReportAssemblyError(string reason)
@@ -485,7 +549,7 @@ public class BuildSiteController : MonoBehaviour
             string starsText = $"{LastEarnedStars}/3 Bintang";
             siteBannerLabel.text =
                 $"<b><color=#80FFAA>{recipe.displayName} AKTIF</color></b>\n" +
-                $"<size=74%><color=#FFD24D>{starsText}</color> • +{LastFinalOutput} EcoCoin/2dtk</size>";
+                $"<size=74%><color=#FFD24D>{starsText}</color> | +{LastFinalOutput} EcoCoin/2dtk</size>";
             return;
         }
 
@@ -502,14 +566,21 @@ public class BuildSiteController : MonoBehaviour
             string prompt = playerNearCommission
                 ? "<color=#80FFAA>Tekan [E] UJI NYALA SEKARANG!</color>"
                 : "<color=#FFE066>Dekati & Tekan [E] untuk Uji Nyala!</color>";
-            siteBannerLabel.text = $"<b>{recipe.displayName} — Siap Komisioning</b>\n<size=75%>{prompt}</size>";
+            siteBannerLabel.text = $"<b>{recipe.displayName} | Siap Komisioning</b>\n<size=75%>{prompt}</size>";
+            return;
+        }
+
+        if (HasPendingPuzzle)
+        {
+            siteBannerLabel.text =
+                $"<b>{pendingPuzzleSocket.expectedComponentName}</b>\n<size=72%>Dekati komponen dan tekan [E] untuk kalibrasi.</size>";
             return;
         }
 
         string nextName = GetCurrentExpectedName();
         siteBannerLabel.text =
             $"<b>Rakit: {recipe.displayName}</b> <size=72%><color=#A9BCC4>({CurrentStepIndex}/{recipe.steps.Count})</color></size>\n" +
-            $"<size=72%><color=#7CE8FF>Langkah {CurrentStepIndex + 1}: {nextName}</color>  •  <color=#A9BCC4>[Tab/B] Panduan</color></size>";
+            $"<size=72%><color=#7CE8FF>Langkah {CurrentStepIndex + 1}: {nextName}</color>  |  <color=#A9BCC4>[Tab/B] Panduan</color></size>";
     }
 
     static Transform FindPlayerTransform()
