@@ -15,6 +15,7 @@ public class AssemblyComponentItem : MonoBehaviour
     public string componentId = "pondasi";
     public string componentName = "Pondasi Beton";
     public int stepOrder = 0;
+    public GameObject prefabOverride;
 
     [Header("Pengaturan Interaksi")]
     public float pickupRange = 3.6f;
@@ -44,7 +45,12 @@ public class AssemblyComponentItem : MonoBehaviour
     {
         highlightBlock = new MaterialPropertyBlock();
         CacheSpawnTransform();
-        EnsureComponentsSetup();
+    }
+
+    void Start()
+    {
+        if (rootCollider == null)
+            EnsureComponentsSetup(forceRebuildVisuals: prefabOverride != null);
     }
 
     void OnEnable()
@@ -71,32 +77,43 @@ public class AssemblyComponentItem : MonoBehaviour
         }
     }
 
-    public void Initialize(BuildSiteController site, AssemblyStepData stepData, Vector3 worldSpawnPos)
+    public void Initialize(BuildSiteController site, AssemblyStepData stepData, Vector3 worldSpawnPos, GameObject model = null)
     {
         ownerSite = site;
         componentId = stepData.componentId;
         componentName = stepData.componentName;
         stepOrder = stepData.stepIndex;
+        if (model != null) prefabOverride = model;
 
-        transform.position = worldSpawnPos;
-        transform.rotation = Quaternion.identity;
-        spawnPosition = worldSpawnPos;
+        Terrain terrain = Terrain.activeTerrain;
+        if (terrain != null)
+            worldSpawnPos.y = terrain.SampleHeight(worldSpawnPos) + terrain.transform.position.y + 0.08f;
+        transform.SetPositionAndRotation(worldSpawnPos, Quaternion.identity);
+        EnsureComponentsSetup(forceRebuildVisuals: true);
+
+        if (terrain != null && prefabOverride != null && visualRenderers.Count > 0)
+        {
+            float bottom = float.PositiveInfinity;
+            foreach (Renderer renderer in visualRenderers)
+                bottom = Mathf.Min(bottom, renderer.bounds.min.y);
+            transform.position += Vector3.up * (worldSpawnPos.y - bottom);
+        }
+
+        spawnPosition = transform.position;
         spawnRotation = Quaternion.identity;
         spawnCached = true;
-
-        EnsureComponentsSetup(forceRebuildVisuals: true);
         RefreshLabel(false);
     }
 
     void EnsureComponentsSetup(bool forceRebuildVisuals = false)
     {
-        if (forceRebuildVisuals || transform.Find("Visuals") == null)
+        Transform visuals = transform.Find("Visuals");
+        if (forceRebuildVisuals || visuals == null)
         {
-            AssemblyVisualBuilder.BuildComponentVisuals(transform, componentId, hologramMode: false);
+            visuals = AssemblyVisualBuilder.BuildComponentVisuals(transform, componentId, hologramMode: false, prefabOverride: prefabOverride);
         }
 
         visualRenderers.Clear();
-        Transform visuals = transform.Find("Visuals");
         if (visuals != null)
         {
             foreach (Renderer r in visuals.GetComponentsInChildren<Renderer>(true))
@@ -195,7 +212,9 @@ public class AssemblyComponentItem : MonoBehaviour
 
         Transform player = FindPlayerTransform();
         bool inRange = player != null && Vector3.Distance(player.position, transform.position) <= pickupRange;
-        bool canPick = inRange && CurrentlyCarried == null && PowerPlantController.FindNearestBroken(player.position, 6.5f) == null;
+        bool canPick = inRange && CurrentlyCarried == null
+            && (ownerSite == null || (!ownerSite.HasPendingPuzzle && ownerSite.FindNearestPickup(player.position) == this))
+            && PowerPlantController.FindNearestBroken(player.position, 6.5f) == null;
 
         ApplyEmissionHighlight(canPick);
         RefreshLabel(canPick);
@@ -266,7 +285,6 @@ public class AssemblyComponentItem : MonoBehaviour
     {
         isSnapping = true;
         IsCarried = false;
-        if (CurrentlyCarried == this) CurrentlyCarried = null;
 
         if (body != null)
         {

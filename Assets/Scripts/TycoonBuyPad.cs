@@ -21,6 +21,13 @@ public class TycoonBuyPad : MonoBehaviour
     public Light[] villageLightsToTurnOn;
     public ParticleSystem[] smokeToDisable;
 
+    [Header("Perakitan")]
+    public GeneratorRecipe assemblyRecipe;
+    public bool useAssemblyOutsideDemo = true;
+    public Transform buildSiteAnchor;
+    [Tooltip("Model komponen opsional sesuai urutan langkah resep.")]
+    public GameObject[] componentPrefabOverrides;
+
     [Header("Visual Tombol Bulat & Cahaya Hijau")]
     public Renderer padRenderer;                  // Fallback renderer tunggal
     public Renderer[] buttonRenderers;            // Semua renderer dari Buttons_Cyrcle_1
@@ -42,6 +49,7 @@ public class TycoonBuyPad : MonoBehaviour
     private MaterialPropertyBlock propBlock;
     private Vector3 capBaseLocalPos;
     private bool capPosCached = false;
+    private bool UsesAssembly => !GameSettings.DemoMode && useAssemblyOutsideDemo;
 
     void Awake()
     {
@@ -99,6 +107,7 @@ public class TycoonBuyPad : MonoBehaviour
 
     void OnEnable()
     {
+        GameSettings.DemoModeChanged += UpdatePadVisual;
         AutoBindButtonParts();
         SubscribeToManager();
         UpdatePadVisual();
@@ -162,6 +171,7 @@ public class TycoonBuyPad : MonoBehaviour
 
     void OnDisable()
     {
+        GameSettings.DemoModeChanged -= UpdatePadVisual;
         if (isSubscribed && TycoonManager.Instance != null)
         {
             TycoonManager.Instance.OnStateChanged -= UpdatePadVisual;
@@ -230,12 +240,13 @@ public class TycoonBuyPad : MonoBehaviour
         if (padLabel != null)
         {
             string statusHex = canCurrentlyAfford ? "#66FF99" : "#FF9999";
-            string actionHint = canCurrentlyAfford ? "<color=#80FFAA>● SIAP DITEKAN!</color>\n" : "";
+            string actionHint = canCurrentlyAfford ? "<color=#80FFAA>[OK] SIAP DITEKAN!</color>\n" : "";
+            string assemblyTag = UsesAssembly ? " <size=65%><color=#A9BCC4>(Mode Rakit)</color></size>" : "";
             padLabel.text =
-                $"<b>{buildTitle}</b>\n" +
+                $"<b>{buildTitle}</b>{assemblyTag}\n" +
                 actionHint +
                 $"<color={statusHex}>{cost} EcoCoin</color>\n" +
-                $"<size=65%>+{incomeBonus} Coin/2dtk • +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
+                $"<size=65%>+{incomeBonus} Coin/2dtk | +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
         }
     }
 
@@ -265,10 +276,81 @@ public class TycoonBuyPad : MonoBehaviour
     {
         isPurchased = true;
 
+        if (UsesAssembly)
+        {
+            StartAssembly();
+            return;
+        }
+
+        CompleteBuild(incomeBonus, applyAssemblyOutput: false);
+    }
+
+    void StartAssembly()
+    {
+        GeneratorRecipe recipe = assemblyRecipe != null ? assemblyRecipe : CreateFallbackRecipeForPad();
+        if (recipe.steps == null || recipe.steps.Count == 0)
+            recipe = CreateFallbackRecipeForPad();
+
+        Transform anchor = buildSiteAnchor;
+        if (anchor == null)
+            anchor = objectToUnlock != null ? objectToUnlock.transform : transform;
+
+        GameObject siteObject = new GameObject($"BuildSite_{recipe.recipeId}");
+        siteObject.transform.SetPositionAndRotation(anchor.position, Quaternion.Euler(0f, anchor.eulerAngles.y, 0f));
+        BuildSiteController site = siteObject.AddComponent<BuildSiteController>();
+        site.recipe = recipe;
+        site.registerWithTycoonOnComplete = false;
+        site.buyPadOwner = this;
+        site.componentPrefabOverrides = componentPrefabOverrides;
+        site.OnAssemblyCompleted += HandleAssemblyCompleted;
+        site.InitializeBuildSite();
+
+        gameObject.SetActive(false);
+        TycoonManager.Instance.hudManager?.ShowEducationToast(
+            $"Blueprint {buildTitle} dibeli! Rakit komponen di Build Site (tekan [E] ambil/pasang, [Tab]/[B] lihat Panduan Rakit).");
+    }
+
+    GeneratorRecipe CreateFallbackRecipeForPad()
+    {
+        if (energyType == EnergyType.Solar)
+            return BuildSiteController.CreatePltsSilikonRecipe();
+
+        GeneratorRecipe recipe = ScriptableObject.CreateInstance<GeneratorRecipe>();
+        recipe.recipeId = name;
+        recipe.displayName = buildTitle;
+        recipe.energyType = energyType;
+        recipe.coinCost = cost;
+        recipe.baseOutput = incomeBonus;
+        recipe.cleanEnergyPercent = cleanEnergyBonus;
+        recipe.steps.Add(new AssemblyStepData
+        {
+            componentId = "modul_kontrol",
+            componentName = "Modul Kontrol",
+            instruction = "Ambil Modul Kontrol [E], pasang di platform, lalu tekan [E] untuk Uji Nyala.",
+            localOffset = new Vector3(0f, 0.09f, 0f)
+        });
+        return recipe;
+    }
+
+    void HandleAssemblyCompleted(BuildSiteController site, int stars, int finalOutput)
+    {
+        site.OnAssemblyCompleted -= HandleAssemblyCompleted;
+        CompleteBuild(finalOutput, applyAssemblyOutput: true);
+        TycoonManager.Instance.hudManager?.ShowAssemblyResult(stars, finalOutput);
+    }
+
+    void CompleteBuild(int finalOutput, bool applyAssemblyOutput)
+    {
         if (objectToUnlock != null)
         {
             objectToUnlock.SetActive(true);
-            PowerPlantController.ConfigureStructure(objectToUnlock);
+            PowerPlantController plant = PowerPlantController.ConfigureStructure(objectToUnlock);
+            if (applyAssemblyOutput)
+            {
+                plant.energyType = energyType;
+                plant.incomeContribution = finalOutput;
+                plant.RefreshNameLabel();
+            }
         }
 
         if (nextPadsToReveal != null)
@@ -303,7 +385,7 @@ public class TycoonBuyPad : MonoBehaviour
         }
 
         TycoonManager.Instance.PlaySfx(purchaseClip);
-        TycoonManager.Instance.RegisterBuildCompleted(energyType, incomeBonus, cleanEnergyBonus, nextObjectiveHint, educationFact);
+        TycoonManager.Instance.RegisterBuildCompleted(energyType, finalOutput, cleanEnergyBonus, nextObjectiveHint, educationFact);
 
         gameObject.SetActive(false);
     }
