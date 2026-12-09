@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_PLTP_Konvensional
+  m_EditorClassIdentifier: 
+  recipeId: pltp_konvensional
+  displayName: PLTP Konvensional
+  zoneIndex: 4
+  energyType: 4
+  maturityTier: 0
+  isNonRenewableClean: 0
+  requiredLevel: 7
+  coinCost: 3000
+  researchPointCost: 0
+  baseOutput: 60
+  cleanEnergyPercent: 20
+  assemblyXP: 300
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: sumur_produksi
+    componentName: Sumur produksi
+    instruction: Pasang kepala sumur produksi.
+    educationText: Sumur produksi membawa fluida panas dari reservoir ke permukaan.
+    miniPuzzle: 0
+    localOffset: {x: -1.65, y: 0.08, z: 0.7}
+  - stepIndex: 1
+    componentId: pipa_produksi
+    componentName: Pipa produksi
+    instruction: Hubungkan kepala sumur ke separator.
+    educationText: Pipa berisolasi membatasi kehilangan panas sepanjang jalur produksi.
+    miniPuzzle: 0
+    localOffset: {x: -1.05, y: 0.35, z: 0.7}
+  - stepIndex: 2
+    componentId: separator_uap
+    componentName: Separator uap
+    instruction: Atur tekanan separator sesuai target tapak.
+    educationText: Separator memisahkan uap dari cairan agar tetesan air tidak mengikis
+      bilah turbin.
+    miniPuzzle: 6
+    localOffset: {x: -0.4, y: 0.4, z: 0.65}
+  - stepIndex: 3
+    componentId: turbin_uap
+    componentName: Turbin uap
+    instruction: Hubungkan pipa uap kering ke turbin.
+    educationText: Uap mengembang melalui turbin dan menggerakkan poros.
+    miniPuzzle: 0
+    localOffset: {x: 0.35, y: 0.25, z: 0.65}
+  - stepIndex: 4
+    componentId: generator
+    componentName: Generator
+    instruction: Sambungkan generator pada poros dan cocokkan fasanya.
+    educationText: Gerak poros rotor menghasilkan listrik melalui induksi elektromagnetik.
+    miniPuzzle: 2
+    localOffset: {x: 1.05, y: 0.25, z: 0.65}
+  - stepIndex: 5
+    componentId: kondensor
+    componentName: Kondensor
+    instruction: Pasang kondensor pada keluaran turbin.
+    educationText: Kondensor mengembunkan uap bekas dan membantu menjaga tekanan
+      buang turbin tetap rendah.
+    miniPuzzle: 0
+    localOffset: {x: 0.45, y: 0.12, z: -0.1}
+  - stepIndex: 6
+    componentId: cooling_tower
+    componentName: Menara pendingin
+    instruction: Atur tekanan pompa sirkulasi air pendingin.
+    educationText: Menara membuang panas air pendingin ke udara sebelum air kembali
+      ke kondensor.
+    miniPuzzle: 6
+    localOffset: {x: 0.4, y: 0.2, z: -0.9}
+  - stepIndex: 7
+    componentId: sumur_injeksi
+    componentName: Sumur injeksi ulang
+    instruction: Hubungkan jalur reinjeksi dari separator dan kondensor.
+    educationText: Reinjeksi mengembalikan fluida ke bawah tanah dan membantu mempertahankan
+      tekanan reservoir.
+    miniPuzzle: 0
+    localOffset: {x: -1.25, y: 0.08, z: -0.85}
+  - stepIndex: 8
+    componentId: kabel_gardu
+    componentName: Kabel ke gardu
+    instruction: Cocokkan ketiga fasa pada terminal gardu.
+    educationText: Gardu menyesuaikan tegangan dan menyediakan proteksi sebelum daya
+      masuk jaringan.
+    miniPuzzle: 2
+    localOffset: {x: 1.45, y: 0.08, z: -0.6}

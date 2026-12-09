@@ -19,74 +19,63 @@ MonoBehaviour:
   maturityTier: 0
   isNonRenewableClean: 0
   requiredLevel: 1
-  coinCost: 100
+  coinCost: 500
   researchPointCost: 0
   baseOutput: 20
   cleanEnergyPercent: 15
-  assemblyXP: 75
+  assemblyXP: 120
   star1Factor: 0.8
   star2Factor: 1
   star3Factor: 1.15
   steps:
   - stepIndex: 0
     componentId: pondasi
-    componentName: Pondasi Beton
-    instruction: Ambil Pondasi Beton [E] dan pasang di titik tengah platform agar
-      struktur PLTS kokoh.
-    educationText: Pondasi beton bertulang menjaga struktur panel surya tetap stabil
-      terhadap terpaan angin.
+    componentName: Pondasi beton
+    instruction: Pasang pondasi di tengah tapak.
+    educationText: Pondasi menyalurkan beban panel dan gaya angin ke tanah.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
   - stepIndex: 1
     componentId: rangka
-    componentName: Rangka Penyangga
-    instruction: Pasang Rangka Penyangga aluminium/baja galvanis di atas pondasi.
-    educationText: Rangka penyangga anti-korosi menopang modul surya dengan sudut
-      miring ideal selama 25+ tahun.
+    componentName: Rangka panel
+    instruction: Pasang rangka pada angkur pondasi.
+    educationText: Rangka menahan panel dan memberi ruang bagi udara pendingin.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.28, z: 0}
   - stepIndex: 2
     componentId: panel_surya
-    componentName: Panel Surya Silikon
-    instruction: Pasang Panel Surya Silikon ke rangka lalu atur sudut kemiringan
-      (TiltAngle).
-    educationText: Sel surya silikon monokristalin komersial menghasilkan efisiensi
-      22-24% saat diarahkan optimal ke matahari.
+    componentName: Panel surya silikon
+    instruction: Pasang modul dan atur sudut terhadap bidang datar.
+    educationText: Sudut panel memengaruhi banyaknya cahaya yang mencapai permukaan
+      sel.
     miniPuzzle: 1
     localOffset: {x: 0, y: 0.95, z: 0}
   - stepIndex: 3
     componentId: inverter
-    componentName: Inverter DC-AC
-    instruction: Pasang Inverter di sisi kiri platform dan sambungkan warna kabel
-      dengan benar (WireColor).
-    educationText: Inverter mengubah arus searah (DC) dari panel surya menjadi arus
-      bolak-balik (AC) untuk jaringan desa.
+    componentName: Inverter
+    instruction: Cocokkan terminal masukan DC pada inverter.
+    educationText: Inverter mengubah listrik DC dari panel menjadi listrik AC.
     miniPuzzle: 2
     localOffset: {x: -1.35, y: 0.08, z: -0.3}
   - stepIndex: 4
     componentId: kabel
-    componentName: Kabel Distribusi
-    instruction: Pasang Kabel Distribusi tahan UV penghubung panel, inverter, dan
-      baterai.
-    educationText: Kabel surya berisolasi ganda tahan UV meminimalkan rugi daya (losses)
-      serta mencegah korsleting.
-    miniPuzzle: 0
+    componentName: Kabel distribusi
+    instruction: Cocokkan penanda kabel pada sisi DC.
+    educationText: Polaritas yang benar melindungi masukan inverter dari arus balik.
+    miniPuzzle: 2
     localOffset: {x: -0.65, y: 0.08, z: -0.75}
   - stepIndex: 5
     componentId: baterai
     componentName: Baterai LFP
-    instruction: Pasang unit Baterai LFP di sisi kanan untuk menyimpan energi cadangan
-      malam hari.
-    educationText: Baterai Lithium Iron Phosphate (LFP) menyimpan kelebihan listrik
-      siang hari agar desa tetap terang saat malam.
+    instruction: Hubungkan baterai ke pengatur pengisian.
+    educationText: Baterai menyimpan surplus energi siang hari untuk digunakan setelah
+      matahari terbenam.
     miniPuzzle: 0
     localOffset: {x: 1.35, y: 0.08, z: -0.3}
   - stepIndex: 6
     componentId: saklar_uji
-    componentName: Saklar Uji Nyala
-    instruction: Pasang Saklar Uji di depan gardu lalu tekan [E] untuk melakukan
-      Uji Nyala!
-    educationText: Uji komisioning memastikan tegangan, sinkronisasi inverter, dan
-      proteksi aman sebelum menyalurkan daya.
+    componentName: Saklar uji
+    instruction: Pasang saklar dan tekan [E] di lokasi uji.
+    educationText: Uji nyala memeriksa kesiapan sistem sebelum desa menerima listrik.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.45}
