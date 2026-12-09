@@ -91,7 +91,8 @@ public class EnergyCodexUI : MonoBehaviour
         }
 
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
-            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
+            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
 
         if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B))
@@ -103,7 +104,8 @@ public class EnergyCodexUI : MonoBehaviour
     public void Toggle()
     {
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
-            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen) return;
+            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen) return;
         SetOpen(!IsOpen);
     }
 

@@ -14675,6 +14675,50 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &322510907
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 322510909}
+  - component: {fileID: 322510908}
+  m_Layer: 0
+  m_Name: PakKades
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &322510908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 322510907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e91c4a7d2b5468f8a1c0e6d9b27f4a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &322510909
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 322510907}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6, y: 0.00012207031, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &333474083
 GameObject:
   m_ObjectHideFlags: 0
@@ -29623,7 +29667,14 @@ MonoBehaviour:
   assemblyRecipe: {fileID: 11400000, guid: a89e0b7c62a695b43987b34e9de32a5f, type: 2}
   useAssemblyOutsideDemo: 1
   buildSiteAnchor: {fileID: 0}
-  componentPrefabOverrides: []
+  componentPrefabOverrides:
+  - {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 919132149155446097, guid: 2191b98fac68ca84994353241ad34635, type: 3}
+  - {fileID: 0}
+  - {fileID: 919132149155446097, guid: 56d94f841f01e5b4d8d419cbd9bb721e, type: 3}
+  - {fileID: 0}
   padRenderer: {fileID: 1983287103}
   buttonRenderers:
   - {fileID: 1983287103}
@@ -31236,7 +31287,17 @@ MonoBehaviour:
   assemblyRecipe: {fileID: 11400000, guid: d8e5fe47fb35c9749ae3c8a2310c739a, type: 2}
   useAssemblyOutsideDemo: 1
   buildSiteAnchor: {fileID: 0}
-  componentPrefabOverrides: []
+  componentPrefabOverrides:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
+  - {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
+  - {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   padRenderer: {fileID: 1340549552}
   buttonRenderers:
   - {fileID: 1340549552}
@@ -37268,6 +37329,10 @@ GameObject:
   - component: {fileID: 1392444335}
   - component: {fileID: 1392444338}
   - component: {fileID: 1392444337}
+  - component: {fileID: 1392444341}
+  - component: {fileID: 1392444340}
+  - component: {fileID: 1392444339}
+  - component: {fileID: 1392444342}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -37544,6 +37609,54 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f83db8959451c428a1bd8e12162cee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1392444339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1392444328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 141c27ca06d9d914eb84565a798a6607, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1392444340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1392444328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70a9822450efa514cbc8a0fddbc4f800, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1392444341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1392444328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25ed2007cbb1eac4daf7945dcb8edfa7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1392444342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1392444328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b4d1f6e2a904c7d9e5b3a18c6f04d72, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &1393492551
@@ -45823,7 +45936,17 @@ MonoBehaviour:
   assemblyRecipe: {fileID: 11400000, guid: 2c797f1d15084464a89931a5d4522144, type: 2}
   useAssemblyOutsideDemo: 1
   buildSiteAnchor: {fileID: 0}
-  componentPrefabOverrides: []
+  componentPrefabOverrides:
+  - {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
+  - {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
+  - {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
+  - {fileID: 0}
   padRenderer: {fileID: 649400715}
   buttonRenderers:
   - {fileID: 649400715}
@@ -52035,3 +52158,4 @@ SceneRoots:
   - {fileID: 211601333}
   - {fileID: 1537585056}
   - {fileID: 281930260}
+  - {fileID: 322510909}

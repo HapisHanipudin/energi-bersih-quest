@@ -36,6 +36,7 @@ MonoBehaviour:
       gelombang Samudra Hindia.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: pelampung_utama
     componentName: Pelampung Osilasi (WaveBuoy)
@@ -45,6 +46,7 @@ MonoBehaviour:
       South (Agu 2026) menguji konverter pelampung.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.45, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: pipa_hidrolik
     componentName: Silinder Piston Hidrolik
@@ -53,6 +55,7 @@ MonoBehaviour:
       akumulator.
     miniPuzzle: 6
     localOffset: {x: -0.75, y: 0.35, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 3
     componentId: akumulator
     componentName: Tangki Akumulator Tekanan
@@ -62,6 +65,7 @@ MonoBehaviour:
       berubah-ubah.
     miniPuzzle: 0
     localOffset: {x: 0.75, y: 0.35, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: 56d94f841f01e5b4d8d419cbd9bb721e, type: 3}
   - stepIndex: 4
     componentId: turbin_laut
     componentName: Turbin & Generator Kedap Air
@@ -70,6 +74,7 @@ MonoBehaviour:
       pesisir.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.95, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 5
     componentId: inverter
     componentName: Inverter Sinkronisasi Pesisir
@@ -78,6 +83,7 @@ MonoBehaviour:
       masuk jaringan desa.
     miniPuzzle: 2
     localOffset: {x: -1.2, y: 0.08, z: -0.35}
+    componentPrefab: {fileID: 919132149155446097, guid: 2191b98fac68ca84994353241ad34635, type: 3}
   - stepIndex: 6
     componentId: kabel_bawah_laut
     componentName: Kabel Bawah Laut Berpelindung
@@ -87,6 +93,7 @@ MonoBehaviour:
       selatan Indonesia.
     miniPuzzle: 0
     localOffset: {x: 1.1, y: 0.08, z: -0.35}
+    componentPrefab: {fileID: 0}
   - stepIndex: 7
     componentId: saklar_uji
     componentName: Saklar Uji Gelombang Laut
@@ -96,3 +103,4 @@ MonoBehaviour:
       besar di pantai selatan Jawa.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.45}
+    componentPrefab: {fileID: 0}

@@ -36,6 +36,7 @@ MonoBehaviour:
       rendah emisi karbon.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: inti_reaktor
     componentName: Kontrol Tekanan & Plasma
@@ -44,6 +45,7 @@ MonoBehaviour:
       akhir 2026.
     miniPuzzle: 6
     localOffset: {x: 0, y: 0.5, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: kabel
     componentName: Sistem Penyaluran Daya
@@ -52,6 +54,7 @@ MonoBehaviour:
       karena memakai bahan bakar isotop.'
     miniPuzzle: 0
     localOffset: {x: 1.1, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 0}
   - stepIndex: 3
     componentId: saklar_uji
     componentName: Saklar Uji Simulasi Fusi/SMR
@@ -59,3 +62,4 @@ MonoBehaviour:
     educationText: Data per Desember 2026, fusi masih tahap riset (belum komersial).
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 0}

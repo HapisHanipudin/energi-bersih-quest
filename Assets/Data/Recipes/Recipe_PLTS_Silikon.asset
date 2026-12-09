@@ -35,6 +35,7 @@ MonoBehaviour:
     educationText: Pondasi menyalurkan beban panel dan gaya angin ke tanah.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: rangka
     componentName: Rangka panel
@@ -42,6 +43,7 @@ MonoBehaviour:
     educationText: Rangka menahan panel dan memberi ruang bagi udara pendingin.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.28, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: panel_surya
     componentName: Panel surya silikon
@@ -50,6 +52,7 @@ MonoBehaviour:
       sel.
     miniPuzzle: 1
     localOffset: {x: 0, y: 0.95, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 3
     componentId: inverter
     componentName: Inverter
@@ -57,6 +60,7 @@ MonoBehaviour:
     educationText: Inverter mengubah listrik DC dari panel menjadi listrik AC.
     miniPuzzle: 2
     localOffset: {x: -1.35, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 919132149155446097, guid: 2191b98fac68ca84994353241ad34635, type: 3}
   - stepIndex: 4
     componentId: kabel
     componentName: Kabel distribusi
@@ -64,6 +68,7 @@ MonoBehaviour:
     educationText: Polaritas yang benar melindungi masukan inverter dari arus balik.
     miniPuzzle: 2
     localOffset: {x: -0.65, y: 0.08, z: -0.75}
+    componentPrefab: {fileID: 0}
   - stepIndex: 5
     componentId: baterai
     componentName: Baterai LFP
@@ -72,6 +77,7 @@ MonoBehaviour:
       matahari terbenam.
     miniPuzzle: 0
     localOffset: {x: 1.35, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 919132149155446097, guid: 56d94f841f01e5b4d8d419cbd9bb721e, type: 3}
   - stepIndex: 6
     componentId: saklar_uji
     componentName: Saklar uji
@@ -79,3 +85,4 @@ MonoBehaviour:
     educationText: Uji nyala memeriksa kesiapan sistem sebelum desa menerima listrik.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.45}
+    componentPrefab: {fileID: 0}

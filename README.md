@@ -21,13 +21,15 @@ Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot has
 
 ---
 
-## Fitur di repositori
+## Fitur di repositori (Fase A–F Lengkap)
 
-- Beranda menyediakan **Mulai Bermain**, petunjuk, pengaturan, dan cuaca Depok. Mode Demo aktif secara bawaan untuk presentasi 2–3 menit.
-- Lima pad menuntun pemain dari panel surya hingga penutupan PLTU. Pemain mengumpulkan EcoCoin, memperbaiki pembangkit yang terkena tornado atau gempa, lalu merayakan kemenangan dengan konfeti.
-- Data Open-Meteo mengatur produksi surya, angin, dan mikrohidro. Mode Demo memakai pengali 1× untuk mikrohidro. Saat offline, permainan memakai data tersimpan atau nilai bawaan.
-- Pemain mendapat XP dari orb, pembangunan, perakitan, dan perbaikan. Kerangka lima zona memeriksa level, saldo EcoCoin, dan persentase energi bersih ketika Mode Demo mati.
-- Lokasi rakit PLTS Silikon menyediakan tujuh langkah pemasangan, teka-teki kemiringan panel dan kabel, serta Uji Nyala. Panduan Rakit dan Codex Energi dapat dibuka saat bermain.
+- **Beranda & Mode Demo (`HomeScreenManager.cs`, `GameSettings.cs`):** Beranda dengan kamera orbit pulau, cuaca realtime, dan toggle **Mode Demo (2–3 Menit)** (aktif secara bawaan untuk presentasi UAS; seluruh gerbang zona, tapak rakit, 5 Pilot, 3 Endgame, dan bencana lanjutan otomatis aman/tersembunyi).
+- **Gameplay Inti, Cuaca & Bencana:** Lima tahap transisi menuju 100% energi bersih, integrasi Open-Meteo (pengali surya, angin, dan hujan 0,8–1,2× dengan fallback `CACHE/OFFLINE`), event **Tornado & Gempa** + perbaikan tahan `E`, **HUD Kompas**, dan selebrasi konfeti.
+- **Fase A — Level/XP & 5 Zona:** Kurva XP `150 × lv^1,35` dari orb, pembangunan, perakitan, upgrade, kuis, dan perbaikan; 5 zona berjenjang (`ZoneManager` + `ZoneGate`).
+- **Fase B & C — Perakitan Interaktif 4 Komersial & Codex Energi (`Tab`/`B`):** Perakitan interaktif komponen (`E`/`Q`) + mini-puzzle + Uji Nyala 1–3 bintang untuk PLTS (7 langkah), PLTB (10), PLTMH (10), dan PLTP Konvensional Zona 5 (9), dilengkapi 14 model 3D FBX Blender (termasuk 4 prop rakitan) serta **Codex Energi** 12 teknologi fakta terverifikasi Des 2026.
+- **Fase D — Interactive Tech Tree (`T`) & 5 Tapak Pilot:** 12 node (`Komersial 4`, `Pilot 5`, `Riset — Belum komersial 3`), dompet Research Points, kurva belajar **Danai Riset** 3 tingkat (`-8%` biaya & `-10%` risiko/tingkat), serta 5 tapak Pilot (Panel Tandem Perovskite, AWE SkyKite, Gelombang Laut, Osmotik, EGS).
+- **Fase E — Rebirth/Prestige (`P`) & 3 Tapak Riset Endgame:** Rebirth saat 100% energi bersih untuk memperoleh Kredit Karbon & Poin Riset, 6 perk permanen, skala Pulau Baru, serta 3 tapak riset endgame (`OTEC`, `SBSP`, `Fusi Nuklir/SMR`).
+- **Fase F — Retensi, Simulasi Jaringan & Kehidupan Desa:** Pelacak CO2 terhindar, 24 rumah teraliri, & 8 lencana; **Kuis Energi (`K`)** 10 soal fakta Des 2026; simpan/muat JSON (`F5`); **Power Grid** Supply vs Demand + Blackout (Mode Penuh); **Upgrade Pembangkit Lv 1–3 (`U`)**; **Village Growth** visual; **NPC Pak Kades (`E`)** dengan 5 misi desa; serta 4 bencana iklim tambahan (Banjir, Kekeringan, Petir, Badai) + **Toko Mitigasi (`M`)**.
 
 ## Quick Start (Untuk Tim Design & Dev)
 
@@ -38,9 +40,9 @@ Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot has
 
 Menu `Build Playable System Scene` membuat ulang prototipe dengan model placeholder. Jangan jalankan builder untuk membuka atau menguji scene utama yang sudah ada.
 
-### Penyiapan gerbang dan lokasi rakit
+### Penyiapan scene lengkap
 
-Pada scene `VillageTycoon` di commit `9d196c8`, XP dan Codex tersedia saat bermain. Untuk menguji gerbang fisik dan lokasi rakit, buka scene dalam Edit Mode. Dari menu `Tools > Energi Bersih Quest`, jalankan `Setup Fase A (Progression & Zone Gates)` dan `Spawn PLTS BuildSite Demo`. Simpan scene sebelum membuat build yang menyertakan keduanya.
+Scene `Assets/Scenes/VillageTycoon.unity` pada `main` sudah memuat penyiapan lengkap **Fase A–F** (gerbang 5 zona, 12 resep rakitan dengan prop Blender terpasang, 5 tapak Pilot, 3 tapak Endgame, Power Grid, NPC Pak Kades, dan Mitigasi Bencana). Jika ingin menjalankan ulang utilitas penyiapan secara manual di Edit Mode, gunakan submenu pada `Tools > Energi Bersih Quest` lalu simpan scene.
 
 ---
 
@@ -52,10 +54,16 @@ Pada scene `VillageTycoon` di commit `9d196c8`, XP dan Codex tersedia saat berma
 | `Left Shift` | Lari (*Sprint*) |
 | `Space` | Lompat |
 | Mouse / roda mouse | Putar kamera orang ketiga / atur jarak kamera |
-| `E` | Ambil atau pasang komponen dan jalankan Uji Nyala di lokasi rakit. Tahan di dekat pembangkit rusak untuk memperbaikinya |
+| `E` | Ambil/pasang komponen & Uji Nyala di lokasi rakit; tahan dekat pembangkit rusak untuk memperbaiki; bicara dengan **Pak Kades** untuk Misi Desa |
 | `Q` | Lepaskan komponen yang dibawa |
-| `Tab` atau `B` | Buka atau tutup Panduan Rakit & Codex Energi |
-| `Esc` | Buka menu jeda untuk melanjutkan, mengubah pengaturan, mengulang permainan, atau kembali ke beranda |
+| `U` | Upgrade pembangkit terdekat (Lv 1 → Lv 2 → Lv 3, +25% daya & pendapatan per level) |
+| `Tab` atau `B` | Buka atau tutup **Panduan Rakit & Codex Energi** |
+| `T` | Buka atau tutup **Pohon Teknologi Energi Bersih** (`Tech Tree` & `Danai Riset`) |
+| `P` | Buka atau tutup **Panel Rebirth & Prestige Pulau** (Kredit Karbon & 6 Perk) |
+| `K` | Buka atau tutup **Kuis Energi SDG 7** (10 soal fakta Des 2026) |
+| `M` | Buka atau tutup **Toko Mitigasi Bencana** (Penangkal Petir, Tanggul Banjir, Tangki Air) |
+| `F5` | Simpan progres cepat ke JSON (`energi_bersih_save.json`) |
+| `Esc` | Tutup overlay aktif atau buka menu jeda |
 
 ---
 
@@ -63,45 +71,25 @@ Pada scene `VillageTycoon` di commit `9d196c8`, XP dan Codex tersedia saat berma
 
 ```text
 Assets/
-├── Editor/
-│   ├── VillageTycoonSceneBuilder.cs   # Generator scene prototype & validator wiring
-│   ├── IslandTerrainBuilder.cs        # Terrain pulau, bukit, sungai + Terrain Layer
-│   ├── ModelIntegrator.cs             # Pasang model FBX Blender, dekorasi alam, lampu desa
-│   ├── HudStyler.cs                   # Bangun HUD, menu jeda, pengaturan, Victory
-│   ├── AudioWiring.cs                 # Pasang SFX, ambien, dan musik ke gameplay
-│   ├── ZoneFrameworkSetup.cs          # Pasang sistem progres dan gerbang zona
-│   ├── AssemblyCodexSetup.cs          # Buat resep dan tempatkan lokasi rakit PLTS
-│   └── SceneAutoUpgrader.cs           # Terapkan pembaruan v2 pada VillageTycoon
+├── Data/Recipes/                      # 12 aset ScriptableObject GeneratorRecipe (Komersial, Pilot, Riset)
+├── Editor/                            # 12 Editor Tools (SceneBuilder, Terrain, ModelIntegrator, HudStyler, AudioWiring, ZoneSetup, AssemblyCodexSetup, TechTreeSetup, PrestigeSetup, FaseFGridSetup, FaseFWorldSetup, SceneAutoUpgrader)
 ├── Audio/                             # SFX + musik hasil sintesis Tools/make_sfx.py
-├── Models/                            # Model FBX dari BlenderSources/
-│   └── Expansion/                     # Lima model tambahan dari EnergiBersih_Expansion.blend
+├── Models/                            # 5 model FBX awal + 9 model di Expansion/ (total 14 model FBX Blender)
+│   └── Expansion/                     # 5 model pembangkit ekspansi + 4 prop rakitan dari EnergiBersih_Expansion.blend
 ├── Materials/
-│   └── System/                        # Material dasar prototype
+│   └── System/                        # Material dasar & aset terintegrasi
 ├── Scenes/
 │   ├── SampleScene.unity              # Scene default Unity
-│   └── VillageTycoon.unity            # Scene utama siap dibuka
-└── Scripts/
-    ├── Assembly/                      # Resep, komponen, soket, teka-teki, dan Uji Nyala
-    ├── Codex/                         # Data teknologi energi dan panel Panduan Rakit
-    ├── HomeScreenManager.cs           # Beranda dan transisi ke permainan
-    ├── DisasterEventManager.cs        # Tornado dan gempa bumi
-    ├── PowerPlantController.cs        # Kerusakan, perbaikan, dan status pembangkit
-    ├── ConfettiCelebration.cs         # Konfeti saat perayaan
-    ├── StreetLampController.cs        # Kendali lampu jalan
-    ├── PlayerProgressionManager.cs    # Level dan perolehan XP
-    ├── ZoneManager.cs                 # Syarat membuka lima zona
-    ├── ZoneGate.cs                    # Pembatas fisik dan label syarat zona
-    ├── PlayerController.cs            # Gerak, kamera orang ketiga, interaksi perbaikan
-    ├── TycoonManager.cs               # Ekonomi EcoCoin, progres SDG 7, atmosfer, Victory
-    ├── WeatherService.cs              # Open-Meteo API Depok + multiplier (0.8x–1.2x) + fallback offline
-    ├── EnergyCollectorPad.cs          # Pad penampung EcoCoin pasif tiap 2 detik
-    ├── TycoonBuyPad.cs                # Pad beli progresif (hijau/merah, unlock bangunan/lampu/asap)
-    ├── EnergyOrbPickup.cs             # Orb bonus +25 EcoCoin untuk eksplorasi
-    ├── HUDManager.cs                  # HUD, panel cuaca, Toast edukasi, Victory tertunda + Jelajahi Desa
-    ├── PauseMenu.cs                   # Menu jeda Esc dan panel Pengaturan
-    ├── GameSettings.cs                # Pengaturan pemain tersimpan di PlayerPrefs
-    ├── Rotate.cs                      # Rotasi turbin angin (dinamis dgn angin) & kincir air
-    └── BillboardText.cs               # Teks 3D melayang yang selalu menghadap kamera
+│   └── VillageTycoon.unity            # Scene utama siap main (Fase A–F terpasang)
+└── Scripts/                           # 43 script runtime C#
+    ├── Assembly/                      # Resep 4 komersial, komponen, soket, mini-puzzle, Uji Nyala, Zona 5 PLTP
+    ├── Codex/                         # Data 12 teknologi Des 2026 & panel Panduan Rakit/Codex (Tab/B)
+    ├── TechTree/                      # TechTreeManager, TechTreeUI (T), 5 PilotSiteController
+    ├── Prestige/                      # PrestigeManager, PrestigeUI (P), 3 EndgameResearchSite
+    ├── Retention/                     # ImpactAndAchievementsManager, EnergyQuizUI (K), GameSaveManager (F5)
+    ├── GridAndUpgrades/               # PowerGridManager, PowerPlantUpgradeManager (U), VillageGrowthController
+    ├── WorldLife/                     # PakKadesNPC (E), ExtendedDisasterManager & Toko Mitigasi (M)
+    └── *.cs                           # Core Tycoon, PlayerController, WeatherService, HUD, HomeScreen, Pause, Zone, Progression, Disaster, Confetti
 ```
 
 ---

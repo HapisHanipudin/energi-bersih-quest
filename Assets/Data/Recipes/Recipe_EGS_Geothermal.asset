@@ -36,6 +36,7 @@ MonoBehaviour:
       terkontrol.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: pipa_reservoir
     componentName: Kontrol Tekanan Reservoir
@@ -44,6 +45,7 @@ MonoBehaviour:
       MW menuju target 500 MW.
     miniPuzzle: 6
     localOffset: {x: -0.8, y: 0.25, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 2
     componentId: penukar_panas
     componentName: Penukar Panas Biner
@@ -52,6 +54,7 @@ MonoBehaviour:
       secara tertutup.
     miniPuzzle: 0
     localOffset: {x: 0.6, y: 0.3, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 3
     componentId: saklar_uji
     componentName: Saklar Uji EGS
@@ -61,3 +64,4 @@ MonoBehaviour:
       zona vulkanik.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 0}

@@ -35,6 +35,7 @@ MonoBehaviour:
     educationText: Sumur produksi membawa fluida panas dari reservoir ke permukaan.
     miniPuzzle: 0
     localOffset: {x: -1.65, y: 0.08, z: 0.7}
+    componentPrefab: {fileID: 0}
   - stepIndex: 1
     componentId: pipa_produksi
     componentName: Pipa produksi
@@ -42,6 +43,7 @@ MonoBehaviour:
     educationText: Pipa berisolasi membatasi kehilangan panas sepanjang jalur produksi.
     miniPuzzle: 0
     localOffset: {x: -1.05, y: 0.35, z: 0.7}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 2
     componentId: separator_uap
     componentName: Separator uap
@@ -50,6 +52,7 @@ MonoBehaviour:
       bilah turbin.
     miniPuzzle: 6
     localOffset: {x: -0.4, y: 0.4, z: 0.65}
+    componentPrefab: {fileID: 919132149155446097, guid: e2ece479af9232044b20db09dcbabfcd, type: 3}
   - stepIndex: 3
     componentId: turbin_uap
     componentName: Turbin uap
@@ -57,6 +60,7 @@ MonoBehaviour:
     educationText: Uap mengembang melalui turbin dan menggerakkan poros.
     miniPuzzle: 0
     localOffset: {x: 0.35, y: 0.25, z: 0.65}
+    componentPrefab: {fileID: 0}
   - stepIndex: 4
     componentId: generator
     componentName: Generator
@@ -64,6 +68,7 @@ MonoBehaviour:
     educationText: Gerak poros rotor menghasilkan listrik melalui induksi elektromagnetik.
     miniPuzzle: 2
     localOffset: {x: 1.05, y: 0.25, z: 0.65}
+    componentPrefab: {fileID: 0}
   - stepIndex: 5
     componentId: kondensor
     componentName: Kondensor
@@ -72,6 +77,7 @@ MonoBehaviour:
       buang turbin tetap rendah.
     miniPuzzle: 0
     localOffset: {x: 0.45, y: 0.12, z: -0.1}
+    componentPrefab: {fileID: 0}
   - stepIndex: 6
     componentId: cooling_tower
     componentName: Menara pendingin
@@ -80,6 +86,7 @@ MonoBehaviour:
       ke kondensor.
     miniPuzzle: 6
     localOffset: {x: 0.4, y: 0.2, z: -0.9}
+    componentPrefab: {fileID: 0}
   - stepIndex: 7
     componentId: sumur_injeksi
     componentName: Sumur injeksi ulang
@@ -88,6 +95,7 @@ MonoBehaviour:
       tekanan reservoir.
     miniPuzzle: 0
     localOffset: {x: -1.25, y: 0.08, z: -0.85}
+    componentPrefab: {fileID: 0}
   - stepIndex: 8
     componentId: kabel_gardu
     componentName: Kabel ke gardu
@@ -96,3 +104,4 @@ MonoBehaviour:
       masuk jaringan.
     miniPuzzle: 2
     localOffset: {x: 1.45, y: 0.08, z: -0.6}
+    componentPrefab: {fileID: 0}

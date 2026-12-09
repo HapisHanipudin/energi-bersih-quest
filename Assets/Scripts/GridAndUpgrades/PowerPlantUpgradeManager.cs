@@ -244,7 +244,9 @@ public class PowerPlantUpgradeManager : MonoBehaviour
             || TechTreeUI.IsOpen
             || PrestigeUI.IsOpen
             || EnergyQuizUI.IsOpen
-            || AssemblyMiniPuzzleUI.IsOpen;
+            || AssemblyMiniPuzzleUI.IsOpen
+            || PakKadesNPC.IsOpen
+            || ExtendedDisasterManager.IsMitigationOpen;
     }
 
     PowerPlantController FindNearestUpgradeablePlant()

@@ -36,6 +36,7 @@ MonoBehaviour:
       malam.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: panel_rectenna
     componentName: Array Penerima Gelombang
@@ -44,6 +45,7 @@ MonoBehaviour:
       m) meneliti transmisi nirkabel ini.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.55, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: inverter
     componentName: Inverter Sinkronisasi Grid
@@ -52,6 +54,7 @@ MonoBehaviour:
       & keamanan pancaran lanjut."
     miniPuzzle: 2
     localOffset: {x: -1.1, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 919132149155446097, guid: 2191b98fac68ca84994353241ad34635, type: 3}
   - stepIndex: 3
     componentId: saklar_uji
     componentName: Saklar Uji Riset SBSP
@@ -61,3 +64,4 @@ MonoBehaviour:
       eksperimental.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 0}

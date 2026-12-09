@@ -21,10 +21,16 @@ Beranda menampilkan pulau dan cuaca Depok. Pilih **Tentang & Cara Main** untuk m
 | `Space` | Lompat |
 | Mouse | Putar kamera orang ketiga |
 | Roda mouse (scroll) | Dekatkan atau jauhkan kamera |
-| `E` | Di lokasi rakit, ambil komponen, pasang pada soket, atau jalankan Uji Nyala. Dekati pembangkit rusak dan tahan untuk memperbaikinya |
+| `E` | Ambil/pasang komponen & Uji Nyala di lokasi rakit; tahan dekat pembangkit rusak untuk memperbaiki; bicara dengan **Pak Kades** untuk Misi Desa |
 | `Q` | Lepaskan komponen yang sedang dibawa |
-| `Tab` atau `B` | Buka atau tutup Panduan Rakit & Codex Energi |
-| `Esc` | Buka menu jeda |
+| `U` | Upgrade pembangkit terdekat (Lv 1 → Lv 2 → Lv 3) |
+| `Tab` atau `B` | Buka atau tutup **Panduan Rakit & Codex Energi** |
+| `T` | Buka atau tutup **Pohon Teknologi Energi Bersih** (`Tech Tree`) |
+| `P` | Buka atau tutup **Panel Rebirth & Prestige Pulau** |
+| `K` | Buka atau tutup **Kuis Energi SDG 7** (10 soal) |
+| `M` | Buka atau tutup **Toko Mitigasi Bencana** |
+| `F5` | Simpan progres cepat ke JSON |
+| `Esc` | Tutup panel aktif atau buka menu jeda |
 
 ## Mode Demo (2–3 menit)
 
@@ -68,7 +74,15 @@ Tekan `Tab` atau `B` saat bermain. Buka **Panduan Rakit** untuk melihat urutan k
 
 Di lokasi rakit PLTS Silikon, ambil komponen dengan `E`, bawa ke soket hologram, lalu tekan `E` lagi. Pasang pondasi, rangka, panel, inverter, kabel, baterai, lalu saklar uji. Ikuti petunjuk untuk mengatur kemiringan panel dan mencocokkan warna kabel inverter. Setelah semua komponen terpasang, dekati lokasi rakit dan tekan `E` untuk Uji Nyala.
 
-Pada scene repositori per 9 Desember, tim perlu menempatkan gerbang dan lokasi rakit melalui Editor sebelum membuat build yang memuat keduanya. [Langkah penyiapan di README](README.md#penyiapan-gerbang-dan-lokasi-rakit)
+Pada rilis **`v2.1.0`**, seluruh sistem **Fase A–F** (gerbang 5 zona, 4 resep komersial, 5 tapak Pilot, 3 tapak Endgame, Tech Tree `[T]`, Prestige `[P]`, Kuis Energi `[K]`, Power Grid, Upgrade Pembangkit `[U]`, Pak Kades `[E]`, dan Mitigasi Bencana `[M]`) sudah terpasang langsung di scene utama.
+
+## Tech Tree, Prestige, Kuis & Kehidupan Desa (Fase D–F)
+
+- **Pohon Teknologi (`T`):** Lihat 12 node (`Komersial`, `Pilot`, `Riset — Belum komersial`), buka node memakai Level + Research Points, dan gunakan **Danai Riset** (3 tingkat) untuk menurunkan biaya bangun & risiko kerusakan.
+- **Rebirth / Prestige (`P`):** Setelah mencapai 100% energi bersih, lakukan Rebirth ke pulau baru untuk memperoleh **Kredit Karbon** & **Poin Riset** dan beli 6 perk permanen.
+- **Kuis Energi (`K`):** Jawab 10 soal pilihan ganda berbasis fakta Des 2026 untuk meraih +20 XP & +10 Poin Riset tiap jawaban benar.
+- **Pak Kades (`E`) & Mitigasi (`M`):** Temui Pak Kades di plaza desa untuk 5 misi berhadiah EcoCoin/XP/RP, dan beli item mitigasi (`Penangkal Petir`, `Tanggul Banjir`, `Tangki Cadangan Air`) untuk menahan bencana iklim tambahan di Mode Penuh.
+- **Upgrade Pembangkit (`U`) & Power Grid:** Dekati pembangkit aktif lalu tekan `U` untuk naik ke Lv 2–3 (+25% daya & pendapatan), pantau indikator **Grid** di kanan atas dan pelacak **CO2 / Rumah / Lencana** di kanan bawah, serta tekan `F5` untuk simpan cepat JSON.
 
 ## Event bencana dan perbaikan
 

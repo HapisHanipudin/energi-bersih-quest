@@ -36,6 +36,7 @@ MonoBehaviour:
       laut.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: intake_hangat
     componentName: Intake air hangat
@@ -43,6 +44,7 @@ MonoBehaviour:
     educationText: Air permukaan tropis menjadi sumber panas siklus OTEC.
     miniPuzzle: 0
     localOffset: {x: 1.2, y: 0.2, z: 0.4}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: pipa_dingin
     componentName: Pipa air laut dalam
@@ -51,6 +53,7 @@ MonoBehaviour:
       untuk siklus Rankine.
     miniPuzzle: 3
     localOffset: {x: -0.8, y: 0.35, z: 0.2}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 3
     componentId: evaporator
     componentName: Evaporator
@@ -58,6 +61,7 @@ MonoBehaviour:
     educationText: Evaporator mendidihkan fluida kerja memakai panas air permukaan.
     miniPuzzle: 0
     localOffset: {x: 0.4, y: 0.45, z: -0.6}
+    componentPrefab: {fileID: 0}
   - stepIndex: 4
     componentId: fluida_kerja
     componentName: Fluida kerja
@@ -65,6 +69,7 @@ MonoBehaviour:
     educationText: Fluida bertitik didih rendah menguap pada suhu air laut permukaan.
     miniPuzzle: 6
     localOffset: {x: -0.3, y: 0.4, z: -0.8}
+    componentPrefab: {fileID: 0}
   - stepIndex: 5
     componentId: turbin
     componentName: Turbin uap
@@ -72,6 +77,7 @@ MonoBehaviour:
     educationText: Uap memutar turbin. OTEC dapat memasok listrik dasar 24 jam.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.7, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 6
     componentId: generator
     componentName: Generator
@@ -79,6 +85,7 @@ MonoBehaviour:
     educationText: Generator mengubah putaran turbin menjadi listrik.
     miniPuzzle: 0
     localOffset: {x: 0.8, y: 0.55, z: 0.2}
+    componentPrefab: {fileID: 0}
   - stepIndex: 7
     componentId: kondensor
     componentName: Kondensor
@@ -87,6 +94,7 @@ MonoBehaviour:
       berulang.
     miniPuzzle: 0
     localOffset: {x: -1.1, y: 0.35, z: -0.4}
+    componentPrefab: {fileID: 0}
   - stepIndex: 8
     componentId: kabel
     componentName: Kabel ke pantai
@@ -95,6 +103,7 @@ MonoBehaviour:
       sekitar 57 GW, dengan pilot 5 MW di Bali Utara pada 2026.
     miniPuzzle: 2
     localOffset: {x: 1.3, y: 0.12, z: -0.8}
+    componentPrefab: {fileID: 0}
   - stepIndex: 9
     componentId: saklar_uji
     componentName: Saklar uji nyala
@@ -103,3 +112,4 @@ MonoBehaviour:
       daya.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.45}
+    componentPrefab: {fileID: 0}

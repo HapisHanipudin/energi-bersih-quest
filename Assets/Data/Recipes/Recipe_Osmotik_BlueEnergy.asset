@@ -36,6 +36,7 @@ MonoBehaviour:
       laut asin.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: membran_osmotik
     componentName: Susunan Membran PRO
@@ -44,6 +45,7 @@ MonoBehaviour:
       ke kompartemen air asin.
     miniPuzzle: 7
     localOffset: {x: 0, y: 0.4, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: kabel
     componentName: Generator Hidroturbin
@@ -52,6 +54,7 @@ MonoBehaviour:
       880.000 kWh/thn).
     miniPuzzle: 0
     localOffset: {x: 1.1, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 0}
   - stepIndex: 3
     componentId: saklar_uji
     componentName: Saklar Uji Osmotik
@@ -60,3 +63,4 @@ MonoBehaviour:
       angin.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 0}

@@ -78,14 +78,16 @@ public class TechTreeUI : MonoBehaviour
     void Update()
     {
         if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen
-            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen || Input.GetKeyDown(KeyCode.Escape)))
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen || Input.GetKeyDown(KeyCode.Escape)))
         {
             SetOpen(false);
             return;
         }
 
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
-            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
 
         if (Input.GetKeyDown(KeyCode.T))
@@ -97,7 +99,8 @@ public class TechTreeUI : MonoBehaviour
     public void Toggle()
     {
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
-            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
         SetOpen(!IsOpen);
     }

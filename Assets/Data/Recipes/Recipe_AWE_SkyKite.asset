@@ -36,6 +36,7 @@ MonoBehaviour:
       listrik.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: layang_awe
     componentName: Lintasan Layang Otonom
@@ -44,6 +45,7 @@ MonoBehaviour:
       pulau.'
     miniPuzzle: 8
     localOffset: {x: 0, y: 0.65, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: baterai
     componentName: Penyangga Daya (Buffer)
@@ -52,6 +54,7 @@ MonoBehaviour:
       fase penarikan.
     miniPuzzle: 0
     localOffset: {x: 1.1, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 919132149155446097, guid: 56d94f841f01e5b4d8d419cbd9bb721e, type: 3}
   - stepIndex: 3
     componentId: saklar_uji
     componentName: Saklar Uji AWE
@@ -59,3 +62,4 @@ MonoBehaviour:
     educationText: AWE menghemat material menara dibanding turbin angin konvensional.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 0}

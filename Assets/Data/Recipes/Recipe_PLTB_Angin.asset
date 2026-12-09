@@ -36,6 +36,7 @@ MonoBehaviour:
       pada turbin.
     miniPuzzle: 1
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: menara_1
     componentName: Segmen menara 1
@@ -43,6 +44,7 @@ MonoBehaviour:
     educationText: Angkur meneruskan gaya guling dari menara ke pondasi.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.35, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: menara_2
     componentName: Segmen menara 2
@@ -50,6 +52,7 @@ MonoBehaviour:
     educationText: Menara tegak membantu menjaga distribusi beban sesuai rancangan.
     miniPuzzle: 3
     localOffset: {x: 0, y: 0.95, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 3
     componentId: nacelle
     componentName: Nacelle
@@ -58,6 +61,7 @@ MonoBehaviour:
       angin.
     miniPuzzle: 0
     localOffset: {x: 0, y: 1.55, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 4
     componentId: generator
     componentName: Generator
@@ -65,6 +69,7 @@ MonoBehaviour:
     educationText: Generator mengubah daya mekanis pada poros menjadi daya listrik.
     miniPuzzle: 0
     localOffset: {x: 0, y: 1.65, z: 0.3}
+    componentPrefab: {fileID: 0}
   - stepIndex: 5
     componentId: hub
     componentName: Hub rotor
@@ -72,6 +77,7 @@ MonoBehaviour:
     educationText: Hub meneruskan torsi ketiga bilah ke poros utama.
     miniPuzzle: 0
     localOffset: {x: 0, y: 1.65, z: -0.45}
+    componentPrefab: {fileID: 0}
   - stepIndex: 6
     componentId: bilah_1
     componentName: Bilah 1
@@ -79,6 +85,7 @@ MonoBehaviour:
     educationText: Gaya angkat pada profil bilah menghasilkan torsi.
     miniPuzzle: 0
     localOffset: {x: 0, y: 2.15, z: -0.48}
+    componentPrefab: {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
   - stepIndex: 7
     componentId: bilah_2
     componentName: Bilah 2
@@ -86,6 +93,7 @@ MonoBehaviour:
     educationText: Dudukan rotor tiga bilah berjarak 120 derajat satu sama lain.
     miniPuzzle: 0
     localOffset: {x: -0.55, y: 1.35, z: -0.48}
+    componentPrefab: {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
   - stepIndex: 8
     componentId: bilah_3
     componentName: Bilah 3
@@ -93,6 +101,7 @@ MonoBehaviour:
     educationText: Pitch yang seragam mengurangi ketidakseimbangan gaya aerodinamis.
     miniPuzzle: 5
     localOffset: {x: 0.55, y: 1.35, z: -0.48}
+    componentPrefab: {fileID: 919132149155446097, guid: 8180688c000f5a143983ba44e5690440, type: 3}
   - stepIndex: 9
     componentId: kabel_gardu
     componentName: Kabel ke gardu
@@ -100,3 +109,4 @@ MonoBehaviour:
     educationText: Urutan fasa diperiksa sebelum generator dihubungkan ke jaringan.
     miniPuzzle: 2
     localOffset: {x: -1.35, y: 0.08, z: -0.4}
+    componentPrefab: {fileID: 0}

@@ -36,6 +36,7 @@ MonoBehaviour:
       aliran di hilir.
     miniPuzzle: 6
     localOffset: {x: -1.7, y: 0.65, z: 0.7}
+    componentPrefab: {fileID: 0}
   - stepIndex: 1
     componentId: bak_penenang
     componentName: Bak penenang
@@ -44,6 +45,7 @@ MonoBehaviour:
       pesat.
     miniPuzzle: 0
     localOffset: {x: -1.05, y: 0.6, z: 0.7}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: pipa_pesat_1
     componentName: Pipa pesat 1
@@ -51,6 +53,7 @@ MonoBehaviour:
     educationText: Pipa pesat membawa air bertekanan menuju turbin.
     miniPuzzle: 0
     localOffset: {x: -0.55, y: 0.55, z: 0.65}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 3
     componentId: pipa_pesat_2
     componentName: Pipa pesat 2
@@ -59,6 +62,7 @@ MonoBehaviour:
       rugi energi.
     miniPuzzle: 3
     localOffset: {x: 0, y: 0.4, z: 0.5}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 4
     componentId: pipa_pesat_3
     componentName: Pipa pesat 3
@@ -67,6 +71,7 @@ MonoBehaviour:
       mengurangi tinggi jatuh efektif.
     miniPuzzle: 3
     localOffset: {x: 0.55, y: 0.25, z: 0.35}
+    componentPrefab: {fileID: 919132149155446097, guid: ee90fd48583e29643961af584cf8205a, type: 3}
   - stepIndex: 5
     componentId: rumah_turbin
     componentName: Rumah turbin
@@ -74,6 +79,7 @@ MonoBehaviour:
     educationText: Rumah turbin melindungi peralatan dan menyediakan ruang perawatan.
     miniPuzzle: 0
     localOffset: {x: 1.05, y: 0.08, z: 0.1}
+    componentPrefab: {fileID: 0}
   - stepIndex: 6
     componentId: turbin_air
     componentName: Turbin air
@@ -81,6 +87,7 @@ MonoBehaviour:
     educationText: Aliran air memberikan torsi pada roda turbin.
     miniPuzzle: 0
     localOffset: {x: 0.95, y: 0.35, z: 0.05}
+    componentPrefab: {fileID: 0}
   - stepIndex: 7
     componentId: generator
     componentName: Generator
@@ -88,6 +95,7 @@ MonoBehaviour:
     educationText: Generator mengubah putaran turbin menjadi daya listrik AC.
     miniPuzzle: 2
     localOffset: {x: 1.45, y: 0.32, z: 0.05}
+    componentPrefab: {fileID: 0}
   - stepIndex: 8
     componentId: saluran_buang
     componentName: Saluran buang
@@ -95,6 +103,7 @@ MonoBehaviour:
     educationText: Saluran buang mengembalikan air yang telah melalui turbin ke sungai.
     miniPuzzle: 0
     localOffset: {x: 0.95, y: 0.05, z: -0.65}
+    componentPrefab: {fileID: 0}
   - stepIndex: 9
     componentId: kabel_desa
     componentName: Kabel ke desa
@@ -103,3 +112,4 @@ MonoBehaviour:
       ke desa.
     miniPuzzle: 2
     localOffset: {x: 1.6, y: 0.08, z: -0.9}
+    componentPrefab: {fileID: 0}

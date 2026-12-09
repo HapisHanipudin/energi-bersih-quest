@@ -36,6 +36,7 @@ MonoBehaviour:
       kelembapan.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.05, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: f5c21608022fe5c46825993cc35e7649, type: 3}
   - stepIndex: 1
     componentId: rangka
     componentName: Rangka Penyangga
@@ -44,6 +45,7 @@ MonoBehaviour:
       tetap rendah.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.28, z: 0}
+    componentPrefab: {fileID: 0}
   - stepIndex: 2
     componentId: panel_perovskite
     componentName: Tumpukan Sel Tandem
@@ -52,6 +54,7 @@ MonoBehaviour:
       2026) vs 22-24% silikon tunggal.
     miniPuzzle: 4
     localOffset: {x: 0, y: 0.95, z: 0}
+    componentPrefab: {fileID: 919132149155446097, guid: c78bddb8477b1c44eb6a4263683f008c, type: 3}
   - stepIndex: 3
     componentId: inverter
     componentName: Inverter Efisiensi Tinggi
@@ -60,6 +63,7 @@ MonoBehaviour:
       tandem.
     miniPuzzle: 2
     localOffset: {x: -1.2, y: 0.08, z: -0.3}
+    componentPrefab: {fileID: 919132149155446097, guid: 2191b98fac68ca84994353241ad34635, type: 3}
   - stepIndex: 4
     componentId: saklar_uji
     componentName: Saklar Uji Tandem
@@ -68,3 +72,4 @@ MonoBehaviour:
       lembap.
     miniPuzzle: 0
     localOffset: {x: 0, y: 0.08, z: -1.4}
+    componentPrefab: {fileID: 919132149155446097, guid: c78bddb8477b1c44eb6a4263683f008c, type: 3}

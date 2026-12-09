@@ -66,7 +66,8 @@ public class PrestigeUI : MonoBehaviour
     {
         bool blocked = HomeScreenManager.IsAtHome || PauseMenu.IsPaused
             || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen
-            || TechTreeUI.IsOpen || EnergyQuizUI.IsOpen;
+            || TechTreeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen;
         if (IsOpen && (blocked || Input.GetKeyDown(KeyCode.Escape)))
         {
             SetOpen(false);
@@ -83,7 +84,8 @@ public class PrestigeUI : MonoBehaviour
         if (IsOpen == open) return;
         if (open && (HomeScreenManager.IsAtHome || PauseMenu.IsPaused
             || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen
-            || TechTreeUI.IsOpen || EnergyQuizUI.IsOpen))
+            || TechTreeUI.IsOpen || EnergyQuizUI.IsOpen
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen))
             return;
 
         if (open)
