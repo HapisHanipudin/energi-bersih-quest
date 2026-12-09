@@ -1,7 +1,7 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using TMPro;
 
@@ -11,13 +11,13 @@ public class HUDManager : MonoBehaviour
     public TMP_Text coinsText;
     public TMP_Text incomeText;
     public TMP_Text energyPercentText;
-    public Slider energySlider;           // legacy single bar (optional)
-    public Image[] energySegments;        // one pill per build stage
+    public Slider energySlider;
+    public Image[] energySegments;
     public Color segmentOnColor = new Color(0.24f, 0.86f, 0.52f);
     public Color segmentOffColor = new Color(1f, 1f, 1f, 0.12f);
     public TMP_Text objectiveText;
 
-    [Header("Panel Cuaca Realtime (Open-Meteo)")]
+    [Header("Panel Cuaca & Waktu Realtime")]
     public TMP_Text weatherText;
 
     [Header("Toast Edukasi SDG 7")]
@@ -25,21 +25,207 @@ public class HUDManager : MonoBehaviour
     public TMP_Text toastText;
     public float toastDuration = 4.5f;
 
-    [Header("Layar Victory")]
+    [Header("UI Interaksi Perbaikan Pembangkit")]
+    public GameObject repairPromptPanel;
+    public TMP_Text repairPromptText;
+    public Image repairProgressFill;
+
+    [Header("Banner Peringatan Bencana")]
+    public GameObject disasterAlertPanel;
+    public TMP_Text disasterAlertText;
+
+    [Header("Layar Finish / Victory")]
     public GameObject victoryPanel;
     public TMP_Text victorySummaryText;
+    public float victoryDelay = 2.0f;
+    public GameObject completedBadge;
 
     private Coroutine toastRoutine;
+    private Coroutine disasterRoutine;
+    private int lastCoins = int.MinValue;
+    private Coroutine coinPunch;
+    private Vector2? toastHome;
 
     void Start()
     {
         if (toastPanel != null) toastPanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (completedBadge != null) completedBadge.SetActive(false);
+        if (repairPromptPanel != null) repairPromptPanel.SetActive(false);
+        if (disasterAlertPanel != null) disasterAlertPanel.SetActive(false);
+        EnsureDynamicHudPanels();
     }
 
-    private int lastCoins = int.MinValue;
-    private Coroutine coinPunch;
+    void EnsureDynamicHudPanels()
+    {
+        TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : TMP_Settings.defaultFontAsset;
+
+        // 1. Prompt Interaksi Perbaikan Pembangkit ([E] Perbaiki)
+        if (repairPromptPanel == null)
+        {
+            Transform existing = transform.Find("RepairPromptPanel");
+            if (existing != null)
+            {
+                repairPromptPanel = existing.gameObject;
+                Transform txtT = existing.Find("RepairPromptText");
+                if (txtT != null) repairPromptText = txtT.GetComponent<TMP_Text>();
+                Transform fillT = existing.Find("RepairBarBg/RepairBarFill");
+                if (fillT != null) repairProgressFill = fillT.GetComponent<Image>();
+            }
+            else
+            {
+                GameObject panel = new GameObject("RepairPromptPanel", typeof(RectTransform), typeof(Image));
+                RectTransform rt = panel.GetComponent<RectTransform>();
+                rt.SetParent(transform, false);
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(0f, 240f);
+                rt.sizeDelta = new Vector2(540f, 96f);
+
+                Image bg = panel.GetComponent<Image>();
+                bg.color = new Color(0.14f, 0.06f, 0.08f, 0.94f);
+                bg.raycastTarget = true;
+
+                // Tombol tahan via mouse juga didukung selain tombol keyboard E
+                EventTrigger trigger = panel.AddComponent<EventTrigger>();
+                var downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+                downEntry.callback.AddListener(_ => { var p = FindObjectOfType<PlayerController>(); if (p != null) p.SetUiRepairHeld(true); });
+                var upEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+                upEntry.callback.AddListener(_ => { var p = FindObjectOfType<PlayerController>(); if (p != null) p.SetUiRepairHeld(false); });
+                trigger.triggers.Add(downEntry);
+                trigger.triggers.Add(upEntry);
+
+                GameObject txtGo = new GameObject("RepairPromptText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                RectTransform txtRt = txtGo.GetComponent<RectTransform>();
+                txtRt.SetParent(rt, false);
+                txtRt.anchorMin = txtRt.anchorMax = txtRt.pivot = new Vector2(0.5f, 1f);
+                txtRt.anchoredPosition = new Vector2(0f, -14f);
+                txtRt.sizeDelta = new Vector2(500f, 38f);
+                TextMeshProUGUI tmp = txtGo.GetComponent<TextMeshProUGUI>();
+                if (sharedFont != null) tmp.font = sharedFont;
+                tmp.fontSize = 20f;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.color = Color.white;
+                tmp.raycastTarget = false;
+                repairPromptText = tmp;
+
+                GameObject barBg = new GameObject("RepairBarBg", typeof(RectTransform), typeof(Image));
+                RectTransform barBgRt = barBg.GetComponent<RectTransform>();
+                barBgRt.SetParent(rt, false);
+                barBgRt.anchorMin = barBgRt.anchorMax = barBgRt.pivot = new Vector2(0.5f, 0f);
+                barBgRt.anchoredPosition = new Vector2(0f, 18f);
+                barBgRt.sizeDelta = new Vector2(460f, 18f);
+                barBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.16f);
+
+                GameObject barFill = new GameObject("RepairBarFill", typeof(RectTransform), typeof(Image));
+                RectTransform fillRt = barFill.GetComponent<RectTransform>();
+                fillRt.SetParent(barBgRt, false);
+                fillRt.anchorMin = Vector2.zero;
+                fillRt.anchorMax = new Vector2(0f, 1f);
+                fillRt.pivot = new Vector2(0f, 0.5f);
+                fillRt.sizeDelta = Vector2.zero;
+                Image fillImg = barFill.GetComponent<Image>();
+                fillImg.color = new Color(0.24f, 0.90f, 0.52f);
+                repairProgressFill = fillImg;
+
+                repairPromptPanel = panel;
+                repairPromptPanel.SetActive(false);
+            }
+        }
+
+        // 2. Banner Peringatan Bencana (Tornado / Gempa Bumi)
+        if (disasterAlertPanel == null)
+        {
+            Transform existing = transform.Find("DisasterAlertPanel");
+            if (existing != null)
+            {
+                disasterAlertPanel = existing.gameObject;
+                Transform txtT = existing.Find("DisasterAlertText");
+                if (txtT != null) disasterAlertText = txtT.GetComponent<TMP_Text>();
+            }
+            else
+            {
+                GameObject panel = new GameObject("DisasterAlertPanel", typeof(RectTransform), typeof(Image));
+                RectTransform rt = panel.GetComponent<RectTransform>();
+                rt.SetParent(transform, false);
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -216f);
+                rt.sizeDelta = new Vector2(820f, 64f);
+                Image bg = panel.GetComponent<Image>();
+                bg.color = new Color(0.58f, 0.10f, 0.10f, 0.94f);
+                bg.raycastTarget = false;
+
+                GameObject txtGo = new GameObject("DisasterAlertText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                RectTransform txtRt = txtGo.GetComponent<RectTransform>();
+                txtRt.SetParent(rt, false);
+                txtRt.anchorMin = Vector2.zero;
+                txtRt.anchorMax = Vector2.one;
+                txtRt.offsetMin = new Vector2(20f, 6f);
+                txtRt.offsetMax = new Vector2(-20f, -6f);
+                TextMeshProUGUI tmp = txtGo.GetComponent<TextMeshProUGUI>();
+                if (sharedFont != null) tmp.font = sharedFont;
+                tmp.fontSize = 19f;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.color = new Color(1f, 0.95f, 0.92f);
+                tmp.raycastTarget = false;
+                disasterAlertText = tmp;
+
+                disasterAlertPanel = panel;
+                disasterAlertPanel.SetActive(false);
+            }
+        }
+    }
+
+    public void UpdateRepairPrompt(bool visible, string plantName, float progress01)
+    {
+        EnsureDynamicHudPanels();
+        if (repairPromptPanel == null) return;
+
+        if (repairPromptPanel.activeSelf != visible)
+            repairPromptPanel.SetActive(visible);
+
+        if (!visible) return;
+
+        if (repairPromptText != null)
+        {
+            int pct = Mathf.RoundToInt(progress01 * 100f);
+            repairPromptText.text = progress01 > 0.01f
+                ? $"🔧 Memperbaiki <b><color=#FFE066>{plantName}</color></b>... ({pct}%)"
+                : $"🔧 Tahan <b><color=#80FFAA>[E]</color></b> untuk Memperbaiki <b><color=#FF9999>{plantName}</color></b>";
+        }
+
+        if (repairProgressFill != null)
+        {
+            RectTransform fillRt = repairProgressFill.rectTransform;
+            fillRt.anchorMax = new Vector2(Mathf.Clamp01(progress01), 1f);
+        }
+    }
+
+    public void ShowDisasterAlert(string message, float duration = 6.5f)
+    {
+        EnsureDynamicHudPanels();
+        if (disasterAlertPanel == null || disasterAlertText == null || !isActiveAndEnabled) return;
+        if (disasterRoutine != null) StopCoroutine(disasterRoutine);
+        disasterRoutine = StartCoroutine(DisasterBannerCoroutine(message, duration));
+    }
+
+    IEnumerator DisasterBannerCoroutine(string message, float duration)
+    {
+        disasterAlertText.text = message;
+        disasterAlertPanel.SetActive(true);
+        Image bg = disasterAlertPanel.GetComponent<Image>();
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            if (bg != null)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 7f);
+                bg.color = Color.Lerp(new Color(0.45f, 0.07f, 0.08f, 0.92f), new Color(0.78f, 0.14f, 0.12f, 0.96f), pulse);
+            }
+            yield return null;
+        }
+        disasterAlertPanel.SetActive(false);
+        disasterRoutine = null;
+    }
 
     public void RefreshAll(int coins, int incomePerTick, float cleanPercent, int built, int total)
     {
@@ -94,22 +280,32 @@ public class HUDManager : MonoBehaviour
 
     public void UpdateWeatherDisplay(
         string location, float windMs, float radWm2, float cloudPercent,
-        float solarMult, float windMult, bool isOnline)
+        float solarMult, float windMult, bool isOnline,
+        float tempC = 28f, string conditionLabel = "Cerah Berawan", string timeLabel = "", bool isNight = false)
     {
         if (weatherText == null) return;
 
+        if (string.IsNullOrEmpty(timeLabel))
+        {
+            timeLabel = System.DateTime.Now.ToString("HH:mm") + (isNight ? " • Malam" : " • Siang");
+        }
+
         string status = isOnline
             ? "<color=#3DDC84>● LIVE</color>"
-            : "<color=#FFC93C>● OFFLINE</color>";
+            : "<color=#FFC93C>● CACHE/OFFLINE</color>";
+
+        string timeIcon = isNight ? "🌙" : "☀️";
+        weatherText.enableAutoSizing = true;
+        weatherText.fontSizeMin = 13f;
+        weatherText.fontSizeMax = 18.5f;
+
         weatherText.text =
-            $"<size=70%><color=#A9BCC4>CUACA {location.ToUpperInvariant()}</color>   {status}</size>\n" +
-            $"Radiasi <b>{radWm2:F0}</b> W/m²   Angin <b>{windMs:F1}</b> m/s   Awan <b>{cloudPercent:F0}</b>%\n" +
-            $"<size=80%><color=#A9BCC4>Efisiensi</color>  Surya <color={MultColor(solarMult)}>{solarMult:F2}x</color>   Angin <color={MultColor(windMult)}>{windMult:F2}x</color></size>";
+            $"<size=78%><color=#A9BCC4>📍 {location.ToUpperInvariant()}</color>  {status}  <color=#FFE082>{timeIcon} {timeLabel}</color></size>\n" +
+            $"<b>{conditionLabel}</b> ({tempC:F0}°C)  •  Radiasi <b>{radWm2:F0}</b> W/m²  •  Angin <b>{windMs:F1}</b> m/s\n" +
+            $"<size=82%><color=#A9BCC4>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>{solarMult:F2}x</color>  Angin <color={MultColor(windMult)}>{windMult:F2}x</color></size>";
     }
 
     static string MultColor(float m) => m >= 1.0f ? "#3DDC84" : (m >= 0.9f ? "#FFC93C" : "#FF6B5B");
-
-    private Vector2? toastHome; // resting position, cached once so interrupted fades can't drift it
 
     public void ShowEducationToast(string message)
     {
@@ -142,7 +338,6 @@ public class HUDManager : MonoBehaviour
         toastRoutine = null;
     }
 
-    // Slide up 24px while fading; works without a CanvasGroup (just pops).
     IEnumerator Fade(CanvasGroup group, RectTransform rt, Vector2 home, float from, float to)
     {
         if (group == null) yield break;
@@ -157,10 +352,6 @@ public class HUDManager : MonoBehaviour
         rt.anchoredPosition = home;
     }
 
-    [Header("Victory")]
-    public float victoryDelay = 3f;          // let the player watch the smoke stop first
-    public GameObject completedBadge;        // small "SDG 7 tercapai" chip shown while exploring
-
     public void ShowVictoryPanel(int finalCoins, int finalIncome, float elapsedSeconds = 0f)
     {
         if (victoryPanel == null) return;
@@ -171,29 +362,58 @@ public class HUDManager : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(victoryDelay);
         while (PauseMenu.IsPaused) yield return null;
+
         var player = FindObjectOfType<PlayerController>();
         if (player != null) player.SetInputEnabled(false);
+
+        if (repairPromptPanel != null) repairPromptPanel.SetActive(false);
+        if (disasterAlertPanel != null) disasterAlertPanel.SetActive(false);
+
         victoryPanel.SetActive(true);
+        victoryPanel.transform.SetAsLastSibling();
+
+        ConfettiCelebration confetti = FindObjectOfType<ConfettiCelebration>();
+        if (confetti != null)
+        {
+            confetti.PlayCelebration();
+        }
+
+        // Animasi pop-in halus kartu Finish UI
+        Transform card = victoryPanel.transform.Find("VictoryCard");
+        if (card != null)
+        {
+            for (float t = 0f; t < 0.28f; t += Time.unscaledDeltaTime)
+            {
+                float s = Mathf.SmoothStep(0.82f, 1f, t / 0.28f);
+                card.localScale = Vector3.one * s;
+                yield return null;
+            }
+            card.localScale = Vector3.one;
+        }
 
         if (victorySummaryText != null)
         {
             int mins = Mathf.FloorToInt(elapsedSeconds / 60f);
             int secs = Mathf.FloorToInt(elapsedSeconds % 60f);
             string duration = elapsedSeconds > 0f ? $"{mins:00}:{secs:00}" : "-";
+            string loc = WeatherService.Instance != null ? WeatherService.Instance.locationName : "Desa";
 
             victorySummaryText.text =
-                $"<color=#A9BCC4>Durasi transisi</color><pos=55%><b>{duration}</b>\n" +
-                $"<color=#A9BCC4>Pendapatan hijau</color><pos=55%><b><color=#3DDC84>+{finalIncome}</color></b> / 2 dtk\n" +
-                $"<color=#A9BCC4>Sisa saldo</color><pos=55%><b>{finalCoins}</b> EcoCoin\n\n" +
-                "<size=85%>PLTU batu bara sudah padam. Listrik desa kini dari surya, angin, dan mikrohidro.</size>";
+                $"<color=#80FFAA><b>🎉 GOAL TUNTAS — TRANSISI ENERGI BERHASIL!</b></color>\n\n" +
+                $"<color=#A9BCC4>Waktu penyelesaian</color><pos=56%><b>{duration}</b>\n" +
+                $"<color=#A9BCC4>Lokasi & Cuaca Live</color><pos=56%><b>{loc}</b>\n" +
+                $"<color=#A9BCC4>Pendapatan hijau</color><pos=56%><b><color=#3DDC84>+{finalIncome}</color></b> / 2 dtk\n" +
+                $"<color=#A9BCC4>Sisa saldo EcoCoin</color><pos=56%><b>{finalCoins}</b> EcoCoin\n\n" +
+                "<size=84%>PLTU batu bara resmi dipadamkan. Seluruh desa kini 100% ditenagai PLTS Surya, PLTB Angin, PLTMH Mikrohidro, dan Gardu Pintar (SDG 7)!</size>";
         }
     }
 
-    // "Jelajahi Desa": close the summary and keep walking around the clean village.
     public void ContinueExploring()
     {
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (completedBadge != null) completedBadge.SetActive(true);
+        ConfettiCelebration confetti = FindObjectOfType<ConfettiCelebration>();
+        if (confetti != null) confetti.SetUiConfettiVisible(false);
         var player = FindObjectOfType<PlayerController>();
         if (player != null) player.SetInputEnabled(true);
     }

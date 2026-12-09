@@ -71,15 +71,15 @@ public static class HudStyler
         hud.objectiveText.enableAutoSizing = true;
         hud.objectiveText.fontSizeMin = 14; hud.objectiveText.fontSizeMax = 19;
 
-        // --- Top right: live weather ---
-        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(500, 112), Panel);
-        hud.weatherText = Label("WeatherText", weather, "Memuat cuaca Depok...", 19, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(460, 84));
-        hud.weatherText.lineSpacing = 12;
+        // --- Top right: live location, time & weather ---
+        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(540, 126), Panel);
+        hud.weatherText = Label("WeatherText", weather, "Mendeteksi lokasi & cuaca live...", 18, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -14), new Vector2(496, 98));
+        hud.weatherText.lineSpacing = 8;
 
         // --- Crosshair & controls ---
-        Img("Crosshair", root, circle, new Color(1, 1, 1, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
-        var hint = Box("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(470, 40), new Color(0.06f, 0.11f, 0.14f, 0.6f));
-        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>Esc</b> menu", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450, 34));
+        Img("Crosshair", root, circle, new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7));
+        var hint = Box("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(580, 42), new Color(0.06f, 0.11f, 0.14f, 0.65f));
+        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>E</b> perbaiki   <b>Esc</b> menu", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 34));
 
         // --- Toast: energy fact ---
         var toast = Box("ToastPanel", root, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(860, 118), PanelSolid);
@@ -92,17 +92,17 @@ public static class HudStyler
         hud.toastPanel = toast.gameObject;
         toast.gameObject.SetActive(false);
 
-        // --- Victory overlay ---
-        var overlay = Box("VictoryPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.6f), useSprite: false);
+        // --- Finish / Victory overlay ---
+        var overlay = Box("VictoryPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.66f), useSprite: false);
         overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
-        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 520), PanelSolid);
-        Img("VictoryBadge", card, circle, Green, new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(84, 84)).rectTransform.pivot = new Vector2(0.5f, 1);
-        Label("VictoryBadgeText", card.Find("VictoryBadge"), "7", 44, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
-        Label("VictoryKicker", card, "MISI SDG 7 SELESAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(600, 22)).characterSpacing = 8;
-        Label("VictoryTitle", card, "Desa 100% Energi Bersih", 40, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(660, 54));
-        hud.victorySummaryText = Label("VictorySummaryText", card, "", 21, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(560, 150));
-        Btn("ExploreButton", card, "Jelajahi Desa", new Vector2(0.5f, 0), new Vector2(-160, 36), new Vector2(290, 60), false, hud.ContinueExploring);
-        Btn("RestartButton", card, "Main Lagi", new Vector2(0.5f, 0), new Vector2(160, 36), new Vector2(290, 60), true, hud.RestartGame);
+        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740, 540), PanelSolid);
+        Img("VictoryBadge", card, circle, Gold, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(86, 86)).rectTransform.pivot = new Vector2(0.5f, 1);
+        Label("VictoryBadgeText", card.Find("VictoryBadge"), "★", 46, FontStyles.Bold, new Color(0.25f, 0.16f, 0.02f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86, 86));
+        Label("VictoryKicker", card, "GOAL TUNTAS 100%  ·  SDG 7 TERCAPAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -130), new Vector2(640, 22)).characterSpacing = 7;
+        Label("VictoryTitle", card, "Selamat! Misi Selesai!", 40, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -156), new Vector2(680, 54));
+        hud.victorySummaryText = Label("VictorySummaryText", card, "", 20, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 1), new Vector2(0, -224), new Vector2(580, 190));
+        Btn("ExploreButton", card, "Jelajahi Desa", new Vector2(0.5f, 0), new Vector2(-160, 34), new Vector2(290, 60), false, hud.ContinueExploring);
+        Btn("RestartButton", card, "Main Lagi", new Vector2(0.5f, 0), new Vector2(160, 34), new Vector2(290, 60), true, hud.RestartGame);
         hud.victoryPanel = overlay.gameObject;
         overlay.gameObject.SetActive(false);
 
@@ -287,11 +287,20 @@ public static class HudStyler
         {
             if (t is TextMeshProUGUI) continue;
             bool collector = t.name == "CollectorLabel";
-            if (!collector && t.name != "PadLabel") continue;
+            bool padLabel = t.name == "PadLabel";
+            bool plantLabel = t.name == "PlantNameLabel";
+            if (!collector && !padLabel && !plantLabel) continue;
             if (fontBold != null) { t.font = fontBold; t.fontSharedMaterial = outlined; }
-            t.fontSize = collector ? 3.2f : 3.6f;
-            var p = t.transform.localPosition;
-            t.transform.localPosition = new Vector3(p.x, collector ? 1.5f : 3.6f, p.z);
+            if (plantLabel)
+            {
+                t.fontSize = 4.0f;
+            }
+            else
+            {
+                t.fontSize = collector ? 3.2f : 3.5f;
+                var p = t.transform.localPosition;
+                t.transform.localPosition = new Vector3(p.x, collector ? 1.5f : 3.4f, p.z);
+            }
             EditorUtility.SetDirty(t);
         }
     }

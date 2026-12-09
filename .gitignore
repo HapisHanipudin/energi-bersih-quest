@@ -116,3 +116,10 @@ InitTestScene*.unity*
 
 # Player builds
 [Bb]uilds/
+
+# IDE & raw asset archives (extracted FBX/textures are already tracked)
+.vsconfig
+[Aa]ssets/**/source/*.zip
+[Aa]ssets/**/source/*.zip.meta
+[Aa]ssets/**/source/*.rar
+[Aa]ssets/**/source/*.rar.meta
