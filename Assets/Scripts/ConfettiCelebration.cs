@@ -16,10 +16,14 @@ public class ConfettiCelebration : MonoBehaviour
         public float flipSpeed;
     }
 
+    [SerializeField] private float celebrationDurationSeconds = 10f;
+
     private readonly List<UiPiece> uiPieces = new List<UiPiece>();
     private GameObject uiConfettiRoot;
     private readonly List<GameObject> worldEmitters = new List<GameObject>();
+    private readonly List<Material> worldMaterials = new List<Material>();
     private bool isCelebrating = false;
+    private Coroutine stopCelebrationRoutine;
     private ParticleSystem levelUpBurst;
     private Material levelUpMaterial;
 
@@ -35,17 +39,48 @@ public class ConfettiCelebration : MonoBehaviour
 
     public void PlayCelebration()
     {
+        if (stopCelebrationRoutine != null)
+        {
+            StopCoroutine(stopCelebrationRoutine);
+            stopCelebrationRoutine = null;
+        }
+
         isCelebrating = true;
         SpawnWorldConfettiBursts();
         EnsureUiConfettiOverlay();
+        ResetUiConfettiPositions();
         if (uiConfettiRoot != null)
             uiConfettiRoot.SetActive(true);
+
+        stopCelebrationRoutine = StartCoroutine(StopCelebrationAfterDuration(celebrationDurationSeconds));
+    }
+
+    public void StopCelebration()
+    {
+        if (stopCelebrationRoutine != null)
+        {
+            StopCoroutine(stopCelebrationRoutine);
+            stopCelebrationRoutine = null;
+        }
+
+        isCelebrating = false;
+        ClearWorldEmitters();
+
+        if (uiConfettiRoot != null)
+            uiConfettiRoot.SetActive(false);
     }
 
     public void SetUiConfettiVisible(bool visible)
     {
         if (uiConfettiRoot != null)
-            uiConfettiRoot.SetActive(visible);
+            uiConfettiRoot.SetActive(visible && isCelebrating);
+    }
+
+    IEnumerator StopCelebrationAfterDuration(float durationSeconds)
+    {
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, durationSeconds));
+        stopCelebrationRoutine = null;
+        StopCelebration();
     }
 
     public void PlayLevelUpBurst(Transform player)
@@ -66,6 +101,7 @@ public class ConfettiCelebration : MonoBehaviour
 
     void OnDestroy()
     {
+        ClearWorldEmitters();
         if (levelUpMaterial != null) Destroy(levelUpMaterial);
     }
 
@@ -96,13 +132,35 @@ public class ConfettiCelebration : MonoBehaviour
         }
     }
 
-    void SpawnWorldConfettiBursts()
+    void ClearWorldEmitters()
     {
         for (int i = 0; i < worldEmitters.Count; i++)
         {
             if (worldEmitters[i] != null) Destroy(worldEmitters[i]);
         }
         worldEmitters.Clear();
+
+        for (int i = 0; i < worldMaterials.Count; i++)
+        {
+            if (worldMaterials[i] != null) Destroy(worldMaterials[i]);
+        }
+        worldMaterials.Clear();
+    }
+
+    void ResetUiConfettiPositions()
+    {
+        for (int i = 0; i < uiPieces.Count; i++)
+        {
+            UiPiece p = uiPieces[i];
+            if (p.rt == null) continue;
+            p.pos = new Vector2(Random.Range(-960f, 960f), Random.Range(220f, 1150f));
+            p.rt.anchoredPosition = p.pos;
+        }
+    }
+
+    void SpawnWorldConfettiBursts()
+    {
+        ClearWorldEmitters();
 
         PlayerController player = FindObjectOfType<PlayerController>();
         if (player != null)
@@ -180,6 +238,7 @@ public class ConfettiCelebration : MonoBehaviour
             m.color = Color.white;
             psr.sharedMaterial = m;
             if (!loop) levelUpMaterial = m;
+            else worldMaterials.Add(m);
         }
 
         if (!loop) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

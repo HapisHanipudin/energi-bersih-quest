@@ -178,8 +178,8 @@ public class FeatureUIManager : MonoBehaviour
         if (loadingOverlay != null && loadingOverlay.activeSelf) return;
         if (IsPhaseOverlayOpen) return;
 
-        // Global modal Esc handling
-        if (Input.GetKeyDown(KeyCode.Escape))
+        // Global modal Esc / PS4 Circle handling
+        if (Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown())
         {
             if (confirmModal != null && confirmModal.activeSelf)
             {

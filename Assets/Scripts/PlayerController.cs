@@ -230,6 +230,7 @@ public class PlayerController : MonoBehaviour
         {
             HandleOrbitMouseInput();
         }
+        HandleOrbitGamepadInput();
 
         HandleMovementAndCharacterAnimation();
         HandleRepairInteraction();
@@ -262,6 +263,18 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    void HandleOrbitGamepadInput()
+    {
+        Vector2 look = GamepadInput.GetLookStick();
+        if (look.sqrMagnitude <= 0.0001f) return;
+
+        float sens = GameSettings.MouseSensitivity;
+        float speed = 95f * Mathf.Clamp(sens * 0.55f, 0.5f, 2.5f);
+        camYaw += look.x * speed * Time.deltaTime;
+        float invert = GameSettings.InvertY ? -1f : 1f;
+        camPitch = Mathf.Clamp(camPitch - look.y * speed * 0.8f * invert * Time.deltaTime, -8f, 58f);
+    }
+
     void HandleMovementAndCharacterAnimation()
     {
         bool grounded = controller.isGrounded;
@@ -279,18 +292,28 @@ public class PlayerController : MonoBehaviour
             if (Input.GetKey(GameSettings.KeyLeft) || Input.GetKey(KeyCode.LeftArrow)) moveX -= 1f;
             if (Input.GetKey(GameSettings.KeyForward) || Input.GetKey(KeyCode.UpArrow)) moveZ += 1f;
             if (Input.GetKey(GameSettings.KeyBack) || Input.GetKey(KeyCode.DownArrow)) moveZ -= 1f;
+        }
 
-            if (grounded && Input.GetKeyDown(GameSettings.KeyJump))
-            {
-                float jumpMultiplier = progress != null ? progress.GetJumpMultiplier() : 1f;
-                verticalVelocity = Mathf.Sqrt(jumpHeight * jumpMultiplier * -2f * gravity);
-            }
+        // Dukungan analog kiri & tombol lompat controller PS4 / XInput
+        Vector2 padMove = GamepadInput.GetMoveStick();
+        if (padMove.sqrMagnitude > 0.01f)
+        {
+            moveX = Mathf.Clamp(moveX + padMove.x, -1f, 1f);
+            moveZ = Mathf.Clamp(moveZ + padMove.y, -1f, 1f);
+        }
+
+        bool jumpPressed = ((Cursor.lockState == CursorLockMode.Locked || uiRepairButtonHeld) && Input.GetKeyDown(GameSettings.KeyJump))
+            || GamepadInput.GetJumpDown();
+        if (grounded && jumpPressed)
+        {
+            float jumpMultiplier = progress != null ? progress.GetJumpMultiplier() : 1f;
+            verticalVelocity = Mathf.Sqrt(jumpHeight * jumpMultiplier * -2f * gravity);
         }
 
         verticalVelocity += gravity * Time.deltaTime;
 
         float speedMult = progress != null ? progress.GetMoveSpeedMultiplier() : 1f;
-        bool sprinting = Input.GetKey(GameSettings.KeySprint);
+        bool sprinting = Input.GetKey(GameSettings.KeySprint) || GamepadInput.GetSprintHeld();
         float currentSpeed = (sprinting ? sprintSpeed : moveSpeed) * speedMult;
 
         // Arah gerak relatif terhadap arah pandang kamera dari belakang
@@ -393,7 +416,7 @@ public class PlayerController : MonoBehaviour
             repairProgress = 0f;
         }
 
-        bool holdingRepair = Input.GetKey(interactKey) || uiRepairButtonHeld;
+        bool holdingRepair = Input.GetKey(interactKey) || GamepadInput.GetInteractHeld() || uiRepairButtonHeld;
         if (holdingRepair)
         {
             repairProgress += Time.deltaTime / Mathf.Max(0.4f, repairDuration);

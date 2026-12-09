@@ -169,13 +169,13 @@ public class AssemblyComponentItem : MonoBehaviour
         {
             UpdateCarriedTransform();
 
-            if (!disasterPaused && Input.GetKeyDown(KeyCode.Q))
+            if (!disasterPaused && (Input.GetKeyDown(KeyCode.Q) || GamepadInput.GetCancelDown()))
             {
                 DropSafely();
                 return;
             }
 
-            if (!disasterPaused && Input.GetKeyDown(KeyCode.E))
+            if (!disasterPaused && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
             {
                 if (ownerSite != null)
                 {
@@ -220,7 +220,7 @@ public class AssemblyComponentItem : MonoBehaviour
         ApplyEmissionHighlight(canPick);
         RefreshLabel(canPick);
 
-        if (canPick && Input.GetKeyDown(KeyCode.E))
+        if (canPick && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
         {
             PickUp();
         }
