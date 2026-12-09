@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Utilitas Editor untuk membuat aset ScriptableObject GeneratorRecipe (Komersial, Pilot, Riset)
@@ -19,40 +21,16 @@ public static class AssemblyCodexSetup
         EnsureFolder("Assets/Data");
         EnsureFolder(RecipesFolder);
 
-        int createdOrUpdated = 0;
-
-        // 1. Komersial: PLTS Silikon (7 langkah lengkap sesuai BuildSiteController)
-        GeneratorRecipe plts = BuildSiteController.CreatePltsSilikonRecipe();
-        SaveOrReplaceRecipeAsset(plts, PltsRecipeAssetPath);
-        createdOrUpdated++;
-
-        // 2. Komersial: PLTB Turbin Angin
-        createdOrUpdated += SaveRecipe(
-            "Recipe_PLTB_Angin.asset",
-            "pltb_angin", "PLTB Turbin Angin", 1, EnergyType.Wind, MaturityTier.Komersial, false,
-            1, 140, 0, 30, 20f, 90,
-            new List<AssemblyStepData>
-            {
-                Step(0, "pondasi", "Pondasi Tiang Angin", "Pasang pondasi beton dalam untuk menahan momen gaya menara turbin.", "Pondasi bertulang mencegah menara turbin miring akibat hembusan angin kencang.", MiniPuzzleType.None, new Vector3(0f, 0.05f, 0f)),
-                Step(1, "rangka", "Menara Tubular", "Dirikan segmen menara baja di atas pondasi.", "Menara tinggi menjangkau kecepatan angin yang lebih stabil di atas permukaan tanah.", MiniPuzzleType.None, new Vector3(0f, 0.45f, 0f)),
-                Step(2, "blade_rotor", "Nacelle & Bilah Rotor", "Pasang generator nacelle serta 3 bilah dan seimbangkan sudutnya (BladeBalance).", "Bilah aerodinamis yang seimbang memaksimalkan energi angin tanpa getaran berlebih.", MiniPuzzleType.BladeBalance, new Vector3(0f, 1.35f, 0f)),
-                Step(3, "kabel", "Kabel Transmisi Menara", "Hubungkan kabel daya dari generator menara ke gardu.", "Penyaluran kabel berisolasi menjaga pasokan listrik dari puncak menara ke jaringan.", MiniPuzzleType.None, new Vector3(-1.1f, 0.08f, -0.4f)),
-                Step(4, "saklar_uji", "Saklar Uji PLTB", "Pasang saklar komisioning lalu tekan [E] untuk uji putaran turbin.", "Uji sinkronisasi memastikan frekuensi listrik turbin aman disambungkan ke desa.", MiniPuzzleType.None, new Vector3(0f, 0.08f, -1.4f))
-            });
-
-        // 3. Komersial: PLTMH Mikrohidro
-        createdOrUpdated += SaveRecipe(
-            "Recipe_PLTMH_Mikrohidro.asset",
-            "pltmh_mikrohidro", "PLTMH Mikrohidro", 2, EnergyType.Hydro, MaturityTier.Komersial, false,
-            2, 220, 0, 40, 20f, 100,
-            new List<AssemblyStepData>
-            {
-                Step(0, "pondasi", "Rumah Turbin", "Pasang struktur dasar rumah turbin di tepi aliran sungai.", "Rumah turbin melindungi generator dari kelembapan dan banjir lokal.", MiniPuzzleType.None, new Vector3(0f, 0.05f, 0f)),
-                Step(1, "pipa_pesat", "Pipa Pesat (Penstock)", "Pasang pipa pesat dan atur kemiringan aliran air (PipeSlope).", "Kemiringan penstock yang tepat menghasilkan tekanan air optimal menuju kincir.", MiniPuzzleType.PipeSlope, new Vector3(-0.9f, 0.35f, 0f)),
-                Step(2, "turbin_air", "Kincir & Generator", "Pasang roda kincir mikrohidro ke poros generator.", "Energi potensial dan kinetik air sungai memutar kincir menjadi listrik 24 jam.", MiniPuzzleType.None, new Vector3(0f, 0.45f, 0f)),
-                Step(3, "kabel", "Kabel Panel Kontrol", "Sambungkan kabel keluaran generator ke panel beban kontrol.", "Electronic Load Controller menjaga tegangan mikrohidro tetap stabil saat beban berubah.", MiniPuzzleType.None, new Vector3(1.0f, 0.08f, -0.4f)),
-                Step(4, "saklar_uji", "Saklar Uji PLTMH", "Pasang saklar uji lalu tekan [E] untuk menyalakan mikrohidro.", "PLTMH menyediakan listrik baseload desa sepanjang debit sungai terjaga.", MiniPuzzleType.None, new Vector3(0f, 0.08f, -1.4f))
-            });
+        GeneratorRecipe[] commercial =
+        {
+            CommercialRecipesFactory.CreatePltsSilikonRecipe(),
+            CommercialRecipesFactory.CreatePltbAnginRecipe(),
+            CommercialRecipesFactory.CreatePltmhMikrohidroRecipe(),
+            CommercialRecipesFactory.CreatePltpKonvensionalRecipe()
+        };
+        foreach (GeneratorRecipe recipe in commercial)
+            SaveOrReplaceRecipeAsset(recipe, $"{RecipesFolder}/{recipe.name}.asset");
+        int createdOrUpdated = commercial.Length;
 
         // 4. Pilot: Panel Tandem Perovskite
         createdOrUpdated += SaveRecipe(
@@ -136,6 +114,87 @@ public static class AssemblyCodexSetup
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log($"[Energi Bersih Quest] Berhasil membuat/memperbarui {createdOrUpdated} aset GeneratorRecipe di '{RecipesFolder}'.");
+    }
+
+    private const string SetupMenu = "Tools/Energi Bersih Quest/Setup Fase B & C (Wire BuyPads, Recipes & Zona 5 PLTP)";
+
+    [MenuItem(SetupMenu, true)]
+    private static bool CanSetup() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+    [MenuItem(SetupMenu)]
+    public static void SetupFaseBC()
+    {
+        if (!CanSetup()) return;
+        var scene = SceneManager.GetActiveScene();
+        GameObject[] roots = scene.GetRootGameObjects();
+        var tycoon = roots.Select(root => root.GetComponentInChildren<TycoonManager>(true))
+            .FirstOrDefault(manager => manager != null);
+        if (tycoon == null)
+        {
+            Debug.LogError("Buka scene desa yang memiliki TycoonManager untuk menyiapkan Fase B dan C.");
+            return;
+        }
+        const string modelPath = "Assets/Models/Expansion/GeothermalPlant.fbx";
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (model == null)
+        {
+            Debug.LogError($"Model untuk Zona 5 tidak ditemukan di {modelPath}.");
+            return;
+        }
+
+        CreateDefaultGeneratorRecipes();
+        Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+        const string action = "Siapkan Perakitan Desa";
+        Undo.SetCurrentGroupName(action);
+        var pads = roots.SelectMany(root => root.GetComponentsInChildren<TycoonBuyPad>(true)).ToArray();
+        WirePad(pads, "Pad_1_PanelSurya", "Recipe_PLTS_Silikon");
+        WirePad(pads, "Pad_2_TurbinAngin", "Recipe_PLTB_Angin");
+        WirePad(pads, "Pad_3_Mikrohidro", "Recipe_PLTMH_Mikrohidro");
+
+        if (!roots.Any(root => root.GetComponentInChildren<ZoneManager>(true) != null))
+            Undo.AddComponent<ZoneManager>(tycoon.gameObject);
+
+        const string siteName = "Zone5_PLTP_Konvensional";
+        GameObject site = roots.FirstOrDefault(root => root.name == siteName);
+        if (site == null)
+        {
+            site = new GameObject(siteName);
+            Undo.RegisterCreatedObjectUndo(site, action);
+        }
+        Undo.RecordObject(site.transform, action);
+        site.transform.position = new Vector3(32f, 0f, -24f);
+        var geothermal = site.GetComponent<Zone5GeothermalSite>();
+        if (geothermal == null) geothermal = Undo.AddComponent<Zone5GeothermalSite>(site);
+        Undo.RecordObject(geothermal, action);
+        geothermal.geothermalModel = model;
+        geothermal.recipe = LoadRecipe("Recipe_PLTP_Konvensional");
+        EditorUtility.SetDirty(geothermal);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Undo.CollapseUndoOperations(group);
+        Debug.Log("Tapak PLTP Zona 5 siap. Simpan scene untuk menyimpan perubahan.");
+    }
+
+    private static GeneratorRecipe LoadRecipe(string name) =>
+        AssetDatabase.LoadAssetAtPath<GeneratorRecipe>($"{RecipesFolder}/{name}.asset");
+
+    private static void WirePad(TycoonBuyPad[] pads, string padName, string recipeName)
+    {
+        var pad = System.Array.Find(pads, item => item.name == padName);
+        if (pad == null)
+        {
+            Debug.LogWarning($"Pad {padName} tidak ditemukan di scene aktif.");
+            return;
+        }
+        var so = new SerializedObject(pad);
+        var property = so.FindProperty("assemblyRecipe");
+        if (property == null)
+        {
+            Debug.LogWarning($"Pasang Fase B lalu ulangi penyiapan untuk menghubungkan {padName}.", pad);
+            return;
+        }
+        property.objectReferenceValue = LoadRecipe(recipeName);
+        so.ApplyModifiedProperties();
     }
 
     [MenuItem("Tools/Energi Bersih Quest/Spawn PLTS BuildSite Demo")]
@@ -240,6 +299,7 @@ public static class AssemblyCodexSetup
 
     private static void SaveOrReplaceRecipeAsset(GeneratorRecipe source, string assetPath)
     {
+        source.name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         GeneratorRecipe existing = AssetDatabase.LoadAssetAtPath<GeneratorRecipe>(assetPath);
         if (existing != null)
         {
