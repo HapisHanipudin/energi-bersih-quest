@@ -86,7 +86,10 @@ public class PlayerController : MonoBehaviour
             Camera cam = cameraTransform.GetComponent<Camera>();
             if (cam != null) cam.fieldOfView = GameSettings.FieldOfView;
         }
-        SetCursorLocked(true);
+        if (HomeScreenManager.IsAtHome)
+            SetInputEnabled(false);
+        else
+            SetCursorLocked(true);
     }
 
     public void EnsureCharacterVisualModel()
@@ -236,6 +239,7 @@ public class PlayerController : MonoBehaviour
 
     void LateUpdate()
     {
+        if (HomeScreenManager.IsAtHome) return;
         UpdateThirdPersonCamera();
     }
 

@@ -421,6 +421,7 @@ public class HUDManager : MonoBehaviour
     public void RestartGame()
     {
         Time.timeScale = 1f;
+        HomeScreenManager.SkipHomeOnNextLoad();
         Scene activeScene = SceneManager.GetActiveScene();
         if (activeScene.buildIndex >= 0)
         {

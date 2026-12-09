@@ -66,6 +66,8 @@ public class EnergyCollectorPad : MonoBehaviour
 
     void Update()
     {
+        if (HomeScreenManager.IsAtHome) return;
+
         if (storedCoins > 0)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);

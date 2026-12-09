@@ -115,7 +115,7 @@ public class TycoonManager : MonoBehaviour
 
     void Update()
     {
-        if (!isCompleted)
+        if (!isCompleted && !HomeScreenManager.IsAtHome)
         {
             elapsedSeconds += Time.deltaTime;
         }

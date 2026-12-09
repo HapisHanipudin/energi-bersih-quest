@@ -36,6 +36,7 @@ public class DisasterEventManager : MonoBehaviour
 
     void Update()
     {
+        if (HomeScreenManager.IsAtHome) return;
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         if (PauseMenu.IsPaused) return;
 
