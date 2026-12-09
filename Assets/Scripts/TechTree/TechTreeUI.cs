@@ -77,13 +77,15 @@ public class TechTreeUI : MonoBehaviour
 
     void Update()
     {
-        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen))
+        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen || Input.GetKeyDown(KeyCode.Escape)))
         {
             SetOpen(false);
             return;
         }
 
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
             return;
 
         if (Input.GetKeyDown(KeyCode.T))
@@ -94,7 +96,8 @@ public class TechTreeUI : MonoBehaviour
 
     public void Toggle()
     {
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
+            || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
             return;
         SetOpen(!IsOpen);
     }

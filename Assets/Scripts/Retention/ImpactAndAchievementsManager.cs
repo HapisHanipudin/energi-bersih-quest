@@ -154,7 +154,7 @@ public class ImpactAndAchievementsManager : MonoBehaviour
         UnlockedCount = 0;
         for (int i = 0; i < Ids.Length; i++) if (IsUnlocked(Ids[i])) UnlockedCount++;
         if (readout != null)
-            readout.text = $"CO2 Dihindari: {CO2AvoidedKg:0} kg • Rumah Teraliri: {PoweredHomesCount}/{TotalHomes} • Lencana: {UnlockedCount}/{Ids.Length}";
+            readout.text = $"CO2 Dihindari: {CO2AvoidedKg:0} kg  |  Rumah Teraliri: {PoweredHomesCount}/{TotalHomes}  |  Lencana: {UnlockedCount}/{Ids.Length}";
     }
 
     void BuildReadout()

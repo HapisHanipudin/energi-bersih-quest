@@ -61,6 +61,7 @@ public class TechTreeManager : MonoBehaviour
     private readonly Dictionary<string, TechNodeDefinition> nodeMap = new Dictionary<string, TechNodeDefinition>(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> unlockedMap = new Dictionary<string, bool>(StringComparer.Ordinal);
     private readonly Dictionary<string, int> fundingTierMap = new Dictionary<string, int>(StringComparer.Ordinal);
+    private PrestigeManager boundPrestige;
 
     public IReadOnlyList<TechNodeDefinition> AllNodes => nodes;
 
@@ -113,10 +114,38 @@ public class TechTreeManager : MonoBehaviour
         Instance = this;
         BuildCatalog();
         LoadStateFromPrefs();
+        EnergyQuizUI.OnQuizResearchPointsAwarded += HandleExternalResearchPoints;
+        BindPrestigeBridge();
+    }
+
+    void Update()
+    {
+        if (boundPrestige == null && PrestigeManager.Instance != null)
+            BindPrestigeBridge();
+    }
+
+    void BindPrestigeBridge()
+    {
+        if (PrestigeManager.Instance == null || boundPrestige == PrestigeManager.Instance) return;
+        if (boundPrestige != null)
+            boundPrestige.OnResearchPointsEarned -= HandleExternalResearchPoints;
+        boundPrestige = PrestigeManager.Instance;
+        boundPrestige.OnResearchPointsEarned += HandleExternalResearchPoints;
+    }
+
+    void HandleExternalResearchPoints(int amount)
+    {
+        AddResearchPoints(amount);
     }
 
     void OnDestroy()
     {
+        EnergyQuizUI.OnQuizResearchPointsAwarded -= HandleExternalResearchPoints;
+        if (boundPrestige != null)
+        {
+            boundPrestige.OnResearchPointsEarned -= HandleExternalResearchPoints;
+            boundPrestige = null;
+        }
         if (Instance == this) Instance = null;
     }
 

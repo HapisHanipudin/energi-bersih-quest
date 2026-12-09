@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_OTEC_Ocean
+  m_EditorClassIdentifier: 
+  recipeId: otec_ocean
+  displayName: OTEC Panas Laut
+  zoneIndex: 4
+  energyType: 6
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 5
+  coinCost: 2600
+  researchPointCost: 40
+  baseOutput: 48
+  cleanEnergyPercent: 12
+  assemblyXP: 150
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Pondasi anjungan
+    instruction: Pasang pondasi anjungan di perairan tenang.
+    educationText: Anjungan menahan pipa air dingin dan modul penukar panas di atas
+      laut.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: intake_hangat
+    componentName: Intake air hangat
+    instruction: Pasang intake air laut permukaan yang hangat.
+    educationText: Air permukaan tropis menjadi sumber panas siklus OTEC.
+    miniPuzzle: 0
+    localOffset: {x: 1.2, y: 0.2, z: 0.4}
+  - stepIndex: 2
+    componentId: pipa_dingin
+    componentName: Pipa air laut dalam
+    instruction: Pasang pipa air dingin dan atur kemiringannya.
+    educationText: Pipa mencapai air laut dalam yang dingin agar selisih suhu cukup
+      untuk siklus Rankine.
+    miniPuzzle: 3
+    localOffset: {x: -0.8, y: 0.35, z: 0.2}
+  - stepIndex: 3
+    componentId: evaporator
+    componentName: Evaporator
+    instruction: Pasang evaporator pada jalur air hangat.
+    educationText: Evaporator mendidihkan fluida kerja memakai panas air permukaan.
+    miniPuzzle: 0
+    localOffset: {x: 0.4, y: 0.45, z: -0.6}
+  - stepIndex: 4
+    componentId: fluida_kerja
+    componentName: Fluida kerja
+    instruction: Isi fluida kerja dan atur tekanannya.
+    educationText: Fluida bertitik didih rendah menguap pada suhu air laut permukaan.
+    miniPuzzle: 6
+    localOffset: {x: -0.3, y: 0.4, z: -0.8}
+  - stepIndex: 5
+    componentId: turbin
+    componentName: Turbin uap
+    instruction: Dudukkan turbin pada jalur uap fluida kerja.
+    educationText: Uap memutar turbin. OTEC dapat memasok listrik dasar 24 jam.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.7, z: 0}
+  - stepIndex: 6
+    componentId: generator
+    componentName: Generator
+    instruction: Sambungkan generator pada poros turbin.
+    educationText: Generator mengubah putaran turbin menjadi listrik.
+    miniPuzzle: 0
+    localOffset: {x: 0.8, y: 0.55, z: 0.2}
+  - stepIndex: 7
+    componentId: kondensor
+    componentName: Kondensor
+    instruction: Pasang kondensor yang didinginkan air laut dalam.
+    educationText: Air laut dalam mengembunkan fluida kerja supaya siklus tertutup
+      berulang.
+    miniPuzzle: 0
+    localOffset: {x: -1.1, y: 0.35, z: -0.4}
+  - stepIndex: 8
+    componentId: kabel
+    componentName: Kabel ke pantai
+    instruction: Cocokkan kabel daya dari anjungan ke pantai.
+    educationText: Listrik OTEC dikirim ke gardu pantai. Potensi OTEC Indonesia ditaksir
+      sekitar 57 GW, dengan pilot 5 MW di Bali Utara pada 2026.
+    miniPuzzle: 2
+    localOffset: {x: 1.3, y: 0.12, z: -0.8}
+  - stepIndex: 9
+    componentId: saklar_uji
+    componentName: Saklar uji nyala
+    instruction: Pasang saklar uji lalu tekan [E] untuk uji nyala OTEC.
+    educationText: Uji nyala memastikan siklus hangat-dingin siap sebelum desa menerima
+      daya.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.45}

@@ -142,6 +142,7 @@ public class PauseMenu : MonoBehaviour
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (settingsPanel.activeSelf) { CloseSettings(); return; }
         if (HomeScreenManager.IsAtHome) return;
+        if (!IsPaused && (EnergyCodexUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)) return;
         if (IsPaused) Resume(); else Pause();
     }
 

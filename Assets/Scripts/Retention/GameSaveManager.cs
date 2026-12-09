@@ -67,11 +67,12 @@ public class GameSaveManager : MonoBehaviour
             if (t != null) { t.OnStateChanged += OnState; lastBuilds = t.completedBuilds; }
         }
 
-        // Muat setelah game dimulai (keluar dari Homescreen), sekali saja.
+        // Muat otomatis hanya pada Mode Penuh agar Mode Demo selalu mulai bersih.
         if (!loaded && t != null && !HomeScreenManager.IsAtHome && PlayerProgressionManager.Instance != null)
         {
             loaded = true;
-            LoadIfExists();
+            if (!GameSettings.DemoMode)
+                LoadIfExists();
         }
 
         if (Input.GetKeyDown(KeyCode.F5) && !HomeScreenManager.IsAtHome && !PauseMenu.IsPaused)
@@ -122,7 +123,7 @@ public class GameSaveManager : MonoBehaviour
 
     /// <summary>
     /// Pulihkan koin, XP/level, CO2, kesulitan + bonus offline (hanya Mode Penuh, maks 150 koin).
-    /// ponytail: bangunan/persen bersih tidak dipulihkan (objek scene); tambahkan bila perlu.
+    /// Catatan: bangunan/persen bersih berbasis objek scene sehingga tidak ditimpa otomatis.
     /// </summary>
     public bool LoadIfExists()
     {

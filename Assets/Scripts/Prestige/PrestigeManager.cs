@@ -54,7 +54,12 @@ public class PrestigeManager : MonoBehaviour
 
     public int RebirthCount { get; private set; }
     public int CarbonCredits { get; private set; }
-    public int PrestigeResearchPoints { get; private set; }
+    int fallbackResearchPoints;
+    public int PrestigeResearchPoints
+    {
+        get => TechTreeManager.Instance != null ? TechTreeManager.Instance.ResearchPoints : fallbackResearchPoints;
+        private set => fallbackResearchPoints = Mathf.Max(0, value);
+    }
     public float TotalCO2AvoidedKg { get; private set; }
     public int IslandNumber => RebirthCount + 1;
     public int LastBrokenPlantCount { get; private set; }
@@ -210,15 +215,25 @@ public class PrestigeManager : MonoBehaviour
     public int ScaleCoinCost(int baseCost)
     {
         if (baseCost <= 0) return 0;
+        if (GameSettings.DemoMode) return baseCost;
         float scaled = baseCost * PriceScale * BuildCostMultiplier;
         return Mathf.Max(1, Mathf.RoundToInt(scaled));
     }
 
     public bool TrySpendResearchPoints(int cost)
     {
-        if (cost < 0 || PrestigeResearchPoints < cost) return false;
+        if (cost < 0) return false;
         if (cost == 0) return true;
-        PrestigeResearchPoints -= cost;
+        if (TechTreeManager.Instance != null)
+        {
+            if (!TechTreeManager.Instance.TrySpendResearchPoints(cost)) return false;
+            fallbackResearchPoints = TechTreeManager.Instance.ResearchPoints;
+            Save();
+            OnPrestigeChanged?.Invoke();
+            return true;
+        }
+        if (fallbackResearchPoints < cost) return false;
+        fallbackResearchPoints -= cost;
         Save();
         OnPrestigeChanged?.Invoke();
         return true;
@@ -227,7 +242,15 @@ public class PrestigeManager : MonoBehaviour
     public void RefundResearchPoints(int amount)
     {
         if (amount <= 0) return;
-        PrestigeResearchPoints += amount;
+        if (TechTreeManager.Instance != null)
+        {
+            TechTreeManager.Instance.AddResearchPoints(amount);
+            fallbackResearchPoints = TechTreeManager.Instance.ResearchPoints;
+        }
+        else
+        {
+            fallbackResearchPoints += amount;
+        }
         Save();
         OnPrestigeChanged?.Invoke();
     }
@@ -287,13 +310,16 @@ public class PrestigeManager : MonoBehaviour
         int broken = CountBrokenPlants();
 
         CarbonCredits += credits;
-        PrestigeResearchPoints += points;
+        if (TechTreeManager.Instance == null)
+            fallbackResearchPoints += points;
         LastBrokenPlantCount = broken;
         RebirthCount++;
         ignoreStarterOnThisInstance = 1;
         PlayerPrefs.SetInt(KeyStarterPending, 1);
-        SaveSnapshot(broken);
         OnResearchPointsEarned?.Invoke(points);
+        if (TechTreeManager.Instance != null)
+            fallbackResearchPoints = TechTreeManager.Instance.ResearchPoints;
+        SaveSnapshot(broken);
         OnPrestigeChanged?.Invoke();
 
         ConfettiCelebration confetti = FindObjectOfType<ConfettiCelebration>();
@@ -391,7 +417,7 @@ public class PrestigeManager : MonoBehaviour
             disasterFirstBase = disaster.firstEventDelaySeconds;
         }
 
-        float scale = Mathf.Max(1f, DisasterFrequencyScale);
+        float scale = GameSettings.DemoMode ? 1f : Mathf.Max(1f, DisasterFrequencyScale);
         disaster.minIntervalSeconds = Mathf.Max(12f, disasterMinBase / scale);
         disaster.maxIntervalSeconds = Mathf.Max(disaster.minIntervalSeconds + 6f, disasterMaxBase / scale);
         disaster.firstEventDelaySeconds = Mathf.Max(4f, disasterFirstBase / scale);

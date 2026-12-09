@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_Gelombang_Laut
+  m_EditorClassIdentifier: 
+  recipeId: gelombang_laut
+  displayName: Pembangkit Gelombang Laut
+  zoneIndex: 3
+  energyType: 5
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 9
+  coinCost: 320
+  researchPointCost: 25
+  baseOutput: 42
+  cleanEnergyPercent: 10
+  assemblyXP: 125
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Jangkar Dasar Laut
+    instruction: Pasang jangkar penambat dasar laut di titik tengah tapak pesisir.
+    educationText: Jangkar menahan pelampung konverter agar stabil menghadapi arus
+      gelombang Samudra Hindia.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: pelampung_utama
+    componentName: Pelampung Osilasi (WaveBuoy)
+    instruction: Pasang pelampung penangkap gelombang yang bergerak naik-turun bersama
+      ombak.
+    educationText: Proyek uji pra-komersial MARMOK-A-5 di BiMEP (2026) & PacWave
+      South (Agu 2026) menguji konverter pelampung.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.45, z: 0}
+  - stepIndex: 2
+    componentId: pipa_hidrolik
+    componentName: Silinder Piston Hidrolik
+    instruction: Pasang silinder hidrolik dan atur tekanan kerja fluida (PressureControl).
+    educationText: Gerak naik-turun pelampung memompa fluida bertekanan tinggi menuju
+      akumulator.
+    miniPuzzle: 6
+    localOffset: {x: -0.75, y: 0.35, z: 0}
+  - stepIndex: 3
+    componentId: akumulator
+    componentName: Tangki Akumulator Tekanan
+    instruction: Pasang tangki akumulator untuk meratakan fluktuasi tenaga antar
+      puncak gelombang.
+    educationText: Akumulator menjaga putaran turbin tetap halus meski periode ombak
+      berubah-ubah.
+    miniPuzzle: 0
+    localOffset: {x: 0.75, y: 0.35, z: 0}
+  - stepIndex: 4
+    componentId: turbin_laut
+    componentName: Turbin & Generator Kedap Air
+    instruction: Pasang modul turbin hidrolik dan generator laut bersegel anti-korosi.
+    educationText: Fluida bertekanan memutar turbin untuk membangkitkan listrik bersih
+      pesisir.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.95, z: 0}
+  - stepIndex: 5
+    componentId: inverter
+    componentName: Inverter Sinkronisasi Pesisir
+    instruction: Pasang inverter dan cocokkan warna terminal kabel daya (WireColor).
+    educationText: Inverter menyelaraskan tegangan dan frekuensi keluaran sebelum
+      masuk jaringan desa.
+    miniPuzzle: 2
+    localOffset: {x: -1.2, y: 0.08, z: -0.35}
+  - stepIndex: 6
+    componentId: kabel_bawah_laut
+    componentName: Kabel Bawah Laut Berpelindung
+    instruction: Sambungkan kabel berlapis baja pelindung dari generator menuju gardu
+      pantai.
+    educationText: Kabel bawah laut tahan abrasi pasir dan salinitas tinggi di pantai
+      selatan Indonesia.
+    miniPuzzle: 0
+    localOffset: {x: 1.1, y: 0.08, z: -0.35}
+  - stepIndex: 7
+    componentId: saklar_uji
+    componentName: Saklar Uji Gelombang Laut
+    instruction: Pasang saklar uji di depan tapak lalu tekan [E] untuk uji nyala
+      pembangkit gelombang.
+    educationText: Pembangkit gelombang laut berada di tahap Pilot dengan potensi
+      besar di pantai selatan Jawa.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.45}

@@ -84,13 +84,14 @@ public class EnergyCodexUI : MonoBehaviour
     void Update()
     {
         // Tutup otomatis jika user masuk PauseMenu atau HomeScreen
-        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome))
+        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || Input.GetKeyDown(KeyCode.Escape)))
         {
             SetOpen(false);
             return;
         }
 
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen)
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
+            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen)
             return;
 
         if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B))
@@ -101,7 +102,8 @@ public class EnergyCodexUI : MonoBehaviour
 
     public void Toggle()
     {
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen) return;
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
+            || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen) return;
         SetOpen(!IsOpen);
     }
 
