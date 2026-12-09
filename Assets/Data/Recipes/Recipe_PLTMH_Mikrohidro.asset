@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_PLTMH_Mikrohidro
+  m_EditorClassIdentifier: 
+  recipeId: pltmh_mikrohidro
+  displayName: PLTMH Mikrohidro
+  zoneIndex: 2
+  energyType: 3
+  maturityTier: 0
+  isNonRenewableClean: 0
+  requiredLevel: 2
+  coinCost: 220
+  researchPointCost: 0
+  baseOutput: 40
+  cleanEnergyPercent: 20
+  assemblyXP: 100
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Rumah Turbin
+    instruction: Pasang struktur dasar rumah turbin di tepi aliran sungai.
+    educationText: Rumah turbin melindungi generator dari kelembapan dan banjir lokal.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: pipa_pesat
+    componentName: Pipa Pesat (Penstock)
+    instruction: Pasang pipa pesat dan atur kemiringan aliran air (PipeSlope).
+    educationText: Kemiringan penstock yang tepat menghasilkan tekanan air optimal
+      menuju kincir.
+    miniPuzzle: 3
+    localOffset: {x: -0.9, y: 0.35, z: 0}
+  - stepIndex: 2
+    componentId: turbin_air
+    componentName: Kincir & Generator
+    instruction: Pasang roda kincir mikrohidro ke poros generator.
+    educationText: Energi potensial dan kinetik air sungai memutar kincir menjadi
+      listrik 24 jam.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.45, z: 0}
+  - stepIndex: 3
+    componentId: kabel
+    componentName: Kabel Panel Kontrol
+    instruction: Sambungkan kabel keluaran generator ke panel beban kontrol.
+    educationText: Electronic Load Controller menjaga tegangan mikrohidro tetap stabil
+      saat beban berubah.
+    miniPuzzle: 0
+    localOffset: {x: 1, y: 0.08, z: -0.4}
+  - stepIndex: 4
+    componentId: saklar_uji
+    componentName: Saklar Uji PLTMH
+    instruction: Pasang saklar uji lalu tekan [E] untuk menyalakan mikrohidro.
+    educationText: PLTMH menyediakan listrik baseload desa sepanjang debit sungai
+      terjaga.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

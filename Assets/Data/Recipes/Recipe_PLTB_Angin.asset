@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_PLTB_Angin
+  m_EditorClassIdentifier: 
+  recipeId: pltb_angin
+  displayName: PLTB Turbin Angin
+  zoneIndex: 1
+  energyType: 2
+  maturityTier: 0
+  isNonRenewableClean: 0
+  requiredLevel: 1
+  coinCost: 140
+  researchPointCost: 0
+  baseOutput: 30
+  cleanEnergyPercent: 20
+  assemblyXP: 90
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Pondasi Tiang Angin
+    instruction: Pasang pondasi beton dalam untuk menahan momen gaya menara turbin.
+    educationText: Pondasi bertulang mencegah menara turbin miring akibat hembusan
+      angin kencang.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: rangka
+    componentName: Menara Tubular
+    instruction: Dirikan segmen menara baja di atas pondasi.
+    educationText: Menara tinggi menjangkau kecepatan angin yang lebih stabil di
+      atas permukaan tanah.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.45, z: 0}
+  - stepIndex: 2
+    componentId: blade_rotor
+    componentName: Nacelle & Bilah Rotor
+    instruction: Pasang generator nacelle serta 3 bilah dan seimbangkan sudutnya
+      (BladeBalance).
+    educationText: Bilah aerodinamis yang seimbang memaksimalkan energi angin tanpa
+      getaran berlebih.
+    miniPuzzle: 5
+    localOffset: {x: 0, y: 1.35, z: 0}
+  - stepIndex: 3
+    componentId: kabel
+    componentName: Kabel Transmisi Menara
+    instruction: Hubungkan kabel daya dari generator menara ke gardu.
+    educationText: Penyaluran kabel berisolasi menjaga pasokan listrik dari puncak
+      menara ke jaringan.
+    miniPuzzle: 0
+    localOffset: {x: -1.1, y: 0.08, z: -0.4}
+  - stepIndex: 4
+    componentId: saklar_uji
+    componentName: Saklar Uji PLTB
+    instruction: Pasang saklar komisioning lalu tekan [E] untuk uji putaran turbin.
+    educationText: Uji sinkronisasi memastikan frekuensi listrik turbin aman disambungkan
+      ke desa.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

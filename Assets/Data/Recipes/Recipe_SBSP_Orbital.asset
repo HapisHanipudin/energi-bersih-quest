@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_SBSP_Orbital
+  m_EditorClassIdentifier: 
+  recipeId: sbsp_orbital
+  displayName: SBSP Antena Penerima (Riset)
+  zoneIndex: 5
+  energyType: 1
+  maturityTier: 2
+  isNonRenewableClean: 0
+  requiredLevel: 4
+  coinCost: 480
+  researchPointCost: 120
+  baseOutput: 70
+  cleanEnergyPercent: 15
+  assemblyXP: 160
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Landasan Rectenna Bumi
+    instruction: Pasang landasan penerima gelombang mikro (rectenna) di Bumi.
+    educationText: SBSP menangkap sinar matahari di orbit tanpa gangguan awan maupun
+      malam.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: panel_rectenna
+    componentName: Array Penerima Gelombang
+    instruction: Pasang elemen antena penyearah (rectenna) pengubah RF ke DC.
+    educationText: Caltech MAPLE dan uji di China (efisiensi 20,8% pada jarak 100
+      m) meneliti transmisi nirkabel ini.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.55, z: 0}
+  - stepIndex: 2
+    componentId: inverter
+    componentName: Inverter Sinkronisasi Grid
+    instruction: Pasang inverter & cocokkan kabel distribusi daya (WireColor).
+    educationText: "Status Riset \u2014 Belum komersial; memerlukan teknologi peluncuran
+      & keamanan pancaran lanjut."
+    miniPuzzle: 2
+    localOffset: {x: -1.1, y: 0.08, z: -0.3}
+  - stepIndex: 3
+    componentId: saklar_uji
+    componentName: Saklar Uji Riset SBSP
+    instruction: Pasang saklar uji lalu tekan [E] untuk simulasi penerimaan daya
+      orbital.
+    educationText: Data per Desember 2026, teknologi SBSP masih dalam tahap riset
+      eksperimental.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

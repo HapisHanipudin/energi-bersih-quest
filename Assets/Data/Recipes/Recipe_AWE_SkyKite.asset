@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_AWE_SkyKite
+  m_EditorClassIdentifier: 
+  recipeId: awe_skykite
+  displayName: AWE Layang-Layang Angin
+  zoneIndex: 4
+  energyType: 2
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 3
+  coinCost: 260
+  researchPointCost: 45
+  baseOutput: 35
+  cleanEnergyPercent: 10
+  assemblyXP: 110
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Stasiun Tambat Darat
+    instruction: Pasang stasiun winch tambat layang-layang di darat.
+    educationText: Stasiun darat mengubah tarikan kabel layang-layang menjadi energi
+      listrik.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: layang_awe
+    componentName: Lintasan Layang Otonom
+    instruction: Kalibrasi ketinggian lintasan angin atas (KitePath).
+    educationText: 'Contoh nyata AWE: SkySails di Mauritius (2021) untuk suplai listrik
+      pulau.'
+    miniPuzzle: 8
+    localOffset: {x: 0, y: 0.65, z: 0}
+  - stepIndex: 2
+    componentId: baterai
+    componentName: Penyangga Daya (Buffer)
+    instruction: Pasang baterai penyangga untuk meratakan siklus tarik-gulung kabel.
+    educationText: Baterai LFP menjaga suplai daya ke grid tetap halus di antara
+      fase penarikan.
+    miniPuzzle: 0
+    localOffset: {x: 1.1, y: 0.08, z: -0.3}
+  - stepIndex: 3
+    componentId: saklar_uji
+    componentName: Saklar Uji AWE
+    instruction: Pasang saklar uji lalu tekan [E] untuk menerbangkan sistem AWE.
+    educationText: AWE menghemat material menara dibanding turbin angin konvensional.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

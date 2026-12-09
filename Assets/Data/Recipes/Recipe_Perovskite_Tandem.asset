@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_Perovskite_Tandem
+  m_EditorClassIdentifier: 
+  recipeId: perovskite_tandem
+  displayName: Panel Tandem Perovskite
+  zoneIndex: 3
+  energyType: 1
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 3
+  coinCost: 280
+  researchPointCost: 40
+  baseOutput: 48
+  cleanEnergyPercent: 15
+  assemblyXP: 120
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Pondasi Presisi
+    instruction: Pasang pondasi datar untuk modul tandem generasi baru.
+    educationText: Modul tandem membutuhkan rangka bebas puntir untuk menjaga segel
+      kelembapan.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: rangka
+    componentName: Rangka Penyangga
+    instruction: Pasang rangka aluminium penopang array tandem.
+    educationText: Rangka menjaga sirkulasi udara di bawah modul agar suhu kerja
+      tetap rendah.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.28, z: 0}
+  - stepIndex: 2
+    componentId: panel_perovskite
+    componentName: Tumpukan Sel Tandem
+    instruction: Susun lapisan sel Perovskite dan Silikon dengan urutan tepat (LayerStack).
+    educationText: Sel tandem perovskite-silikon mencapai efisiensi lab 35,5% (LONGi,
+      2026) vs 22-24% silikon tunggal.
+    miniPuzzle: 4
+    localOffset: {x: 0, y: 0.95, z: 0}
+  - stepIndex: 3
+    componentId: inverter
+    componentName: Inverter Efisiensi Tinggi
+    instruction: Pasang inverter dan hubungkan terminal kabel (WireColor).
+    educationText: Inverter MPPT memaksimalkan keluaran tegangan tinggi dari modul
+      tandem.
+    miniPuzzle: 2
+    localOffset: {x: -1.2, y: 0.08, z: -0.3}
+  - stepIndex: 4
+    componentId: saklar_uji
+    componentName: Saklar Uji Tandem
+    instruction: Pasang saklar uji lalu tekan [E] untuk uji nyala modul pilot.
+    educationText: Tahap pilot memantau ketahanan modul perovskite di iklim tropis
+      lembap.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

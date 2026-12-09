@@ -102,8 +102,6 @@ public class HUDManager : MonoBehaviour
         }
         statusText = CreateProgressionLabel("ToastStatus", parent, new Vector2(-22f, top - 63f), new Vector2(340f, 36f), anchor);
         statusText.color = new Color(0.91f, 1f, 0.78f);
-        statusText.outlineWidth = 0.22f;
-        statusText.outlineColor = new Color32(13, 26, 32, 255);
         statusText.gameObject.SetActive(false);
     }
 

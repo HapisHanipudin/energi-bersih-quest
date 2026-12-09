@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_Fusi_SMR
+  m_EditorClassIdentifier: 
+  recipeId: fusi_smr
+  displayName: Fusi Nuklir / SMR (Riset)
+  zoneIndex: 5
+  energyType: 0
+  maturityTier: 2
+  isNonRenewableClean: 1
+  requiredLevel: 4
+  coinCost: 520
+  researchPointCost: 150
+  baseOutput: 85
+  cleanEnergyPercent: 15
+  assemblyXP: 180
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Perisai Kontainmen Modular
+    instruction: Pasang struktur perisai kontainmen berstandar keselamatan tinggi.
+    educationText: Teknologi nuklir generasi baru dirancang sebagai sistem kompak
+      rendah emisi karbon.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: inti_reaktor
+    componentName: Kontrol Tekanan & Plasma
+    instruction: Kalibrasi parameter operasi inti energi bersih (PressureControl).
+    educationText: Helion menargetkan fusi 2028; SMR Linglong One menuju operasi
+      akhir 2026.
+    miniPuzzle: 6
+    localOffset: {x: 0, y: 0.5, z: 0}
+  - stepIndex: 2
+    componentId: kabel
+    componentName: Sistem Penyaluran Daya
+    instruction: Pasang jalur daya berkapasitas tinggi ke gardu induk.
+    educationText: 'Catatan penting: Fusi/SMR berstatus "Bersih, bukan terbarukan"
+      karena memakai bahan bakar isotop.'
+    miniPuzzle: 0
+    localOffset: {x: 1.1, y: 0.08, z: -0.3}
+  - stepIndex: 3
+    componentId: saklar_uji
+    componentName: Saklar Uji Simulasi Fusi/SMR
+    instruction: Pasang saklar uji lalu tekan [E] untuk uji pembangkit riset.
+    educationText: Data per Desember 2026, fusi masih tahap riset (belum komersial).
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

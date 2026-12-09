@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_Osmotik_BlueEnergy
+  m_EditorClassIdentifier: 
+  recipeId: osmotik
+  displayName: Pembangkit Osmotik
+  zoneIndex: 4
+  energyType: 3
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 3
+  coinCost: 300
+  researchPointCost: 50
+  baseOutput: 38
+  cleanEnergyPercent: 10
+  assemblyXP: 115
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Bak Penampung Muara
+    instruction: Pasang bak pemisah saluran air tawar dan air laut.
+    educationText: Pembangkit osmotik beroperasi di pertemuan air sungai tawar dan
+      laut asin.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: membran_osmotik
+    componentName: Susunan Membran PRO
+    instruction: Susun kompartemen air tawar, membran, dan air laut (MembraneOrder).
+    educationText: Tekanan osmotik muncul saat air tawar berdifusi menembus membran
+      ke kompartemen air asin.
+    miniPuzzle: 7
+    localOffset: {x: 0, y: 0.4, z: 0}
+  - stepIndex: 2
+    componentId: kabel
+    componentName: Generator Hidroturbin
+    instruction: Pasang sambungan daya dari hidroturbin tekanan osmotik.
+    educationText: Fasilitas osmotik di Denmark (2023) & Fukuoka Jepang (Agu 2025,
+      880.000 kWh/thn).
+    miniPuzzle: 0
+    localOffset: {x: 1.1, y: 0.08, z: -0.3}
+  - stepIndex: 3
+    componentId: saklar_uji
+    componentName: Saklar Uji Osmotik
+    instruction: Pasang saklar uji lalu tekan [E] untuk uji nyala osmotik.
+    educationText: Menghasilkan listrik kontinu tanpa tergantung cuaca matahari maupun
+      angin.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}

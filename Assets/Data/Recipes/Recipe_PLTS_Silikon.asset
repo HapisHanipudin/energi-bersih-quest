@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_PLTS_Silikon
+  m_EditorClassIdentifier: 
+  recipeId: plts_silikon
+  displayName: PLTS Silikon
+  zoneIndex: 0
+  energyType: 1
+  maturityTier: 0
+  isNonRenewableClean: 0
+  requiredLevel: 1
+  coinCost: 100
+  researchPointCost: 0
+  baseOutput: 20
+  cleanEnergyPercent: 15
+  assemblyXP: 75
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Pondasi Beton
+    instruction: Ambil Pondasi Beton [E] dan pasang di titik tengah platform agar
+      struktur PLTS kokoh.
+    educationText: Pondasi beton bertulang menjaga struktur panel surya tetap stabil
+      terhadap terpaan angin.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: rangka
+    componentName: Rangka Penyangga
+    instruction: Pasang Rangka Penyangga aluminium/baja galvanis di atas pondasi.
+    educationText: Rangka penyangga anti-korosi menopang modul surya dengan sudut
+      miring ideal selama 25+ tahun.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.28, z: 0}
+  - stepIndex: 2
+    componentId: panel_surya
+    componentName: Panel Surya Silikon
+    instruction: Pasang Panel Surya Silikon ke rangka lalu atur sudut kemiringan
+      (TiltAngle).
+    educationText: Sel surya silikon monokristalin komersial menghasilkan efisiensi
+      22-24% saat diarahkan optimal ke matahari.
+    miniPuzzle: 1
+    localOffset: {x: 0, y: 0.95, z: 0}
+  - stepIndex: 3
+    componentId: inverter
+    componentName: Inverter DC-AC
+    instruction: Pasang Inverter di sisi kiri platform dan sambungkan warna kabel
+      dengan benar (WireColor).
+    educationText: Inverter mengubah arus searah (DC) dari panel surya menjadi arus
+      bolak-balik (AC) untuk jaringan desa.
+    miniPuzzle: 2
+    localOffset: {x: -1.35, y: 0.08, z: -0.3}
+  - stepIndex: 4
+    componentId: kabel
+    componentName: Kabel Distribusi
+    instruction: Pasang Kabel Distribusi tahan UV penghubung panel, inverter, dan
+      baterai.
+    educationText: Kabel surya berisolasi ganda tahan UV meminimalkan rugi daya (losses)
+      serta mencegah korsleting.
+    miniPuzzle: 0
+    localOffset: {x: -0.65, y: 0.08, z: -0.75}
+  - stepIndex: 5
+    componentId: baterai
+    componentName: Baterai LFP
+    instruction: Pasang unit Baterai LFP di sisi kanan untuk menyimpan energi cadangan
+      malam hari.
+    educationText: Baterai Lithium Iron Phosphate (LFP) menyimpan kelebihan listrik
+      siang hari agar desa tetap terang saat malam.
+    miniPuzzle: 0
+    localOffset: {x: 1.35, y: 0.08, z: -0.3}
+  - stepIndex: 6
+    componentId: saklar_uji
+    componentName: Saklar Uji Nyala
+    instruction: Pasang Saklar Uji di depan gardu lalu tekan [E] untuk melakukan
+      Uji Nyala!
+    educationText: Uji komisioning memastikan tegangan, sinkronisasi inverter, dan
+      proteksi aman sebelum menyalurkan daya.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.45}

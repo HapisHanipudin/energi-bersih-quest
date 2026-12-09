@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0dbb625c371ff43abd6b67a517da2e, type: 3}
+  m_Name: Recipe_EGS_Geothermal
+  m_EditorClassIdentifier: 
+  recipeId: egs_geothermal
+  displayName: EGS Panas Bumi Lanjut
+  zoneIndex: 4
+  energyType: 0
+  maturityTier: 1
+  isNonRenewableClean: 0
+  requiredLevel: 3
+  coinCost: 340
+  researchPointCost: 60
+  baseOutput: 55
+  cleanEnergyPercent: 15
+  assemblyXP: 130
+  star1Factor: 0.8
+  star2Factor: 1
+  star3Factor: 1.15
+  steps:
+  - stepIndex: 0
+    componentId: pondasi
+    componentName: Kepala Sumur Injeksi
+    instruction: Pasang pondasi kepala sumur untuk sirkulasi fluida bawah tanah.
+    educationText: EGS mengebor batuan panas kering dalam dan merekahkannya secara
+      terkontrol.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.05, z: 0}
+  - stepIndex: 1
+    componentId: pipa_reservoir
+    componentName: Kontrol Tekanan Reservoir
+    instruction: Pasang katup sirkulasi dan atur tekanan injeksi (PressureControl).
+    educationText: Fervo Energy Cape Station Utah (Sept 2026) mengoperasikan 100
+      MW menuju target 500 MW.
+    miniPuzzle: 6
+    localOffset: {x: -0.8, y: 0.25, z: 0}
+  - stepIndex: 2
+    componentId: penukar_panas
+    componentName: Penukar Panas Biner
+    instruction: Pasang modul penukar panas siklus biner.
+    educationText: Panas bumi memanaskan fluida kerja sekunder untuk memutar turbin
+      secara tertutup.
+    miniPuzzle: 0
+    localOffset: {x: 0.6, y: 0.3, z: 0}
+  - stepIndex: 3
+    componentId: saklar_uji
+    componentName: Saklar Uji EGS
+    instruction: Pasang saklar uji lalu tekan [E] untuk mengaktifkan pembangkit pilot
+      EGS.
+    educationText: EGS berpotensi menghasilkan listrik bersih baseload 24/7 di luar
+      zona vulkanik.
+    miniPuzzle: 0
+    localOffset: {x: 0, y: 0.08, z: -1.4}
