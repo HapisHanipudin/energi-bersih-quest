@@ -312,8 +312,9 @@ public class TycoonBuyPad : MonoBehaviour
 
     GeneratorRecipe CreateFallbackRecipeForPad()
     {
-        if (energyType == EnergyType.Solar)
-            return BuildSiteController.CreatePltsSilikonRecipe();
+        GeneratorRecipe commercial = CommercialRecipesFactory.GetRecipeForEnergyType(energyType);
+        if (commercial != null)
+            return commercial;
 
         GeneratorRecipe recipe = ScriptableObject.CreateInstance<GeneratorRecipe>();
         recipe.recipeId = name;

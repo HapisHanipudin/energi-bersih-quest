@@ -1,7 +1,10 @@
 # Progress Checkpoint — Energi Bersih Quest (UAS SE.1)
 
-**Terakhir diperbarui:** 2026-12-09 16:19 WIB  
-**Status:** ✅ **Wave 1 & Wave 2 SELESAI 100%** — Siap finalisasi NIM/URL & submit PDF sebelum 23:59 WIB, serta demo live besok (10 Des)!  
+**Terakhir diperbarui:** 2026-12-09 16:30 WIB  
+**Status:** 🔄 **Wave 3 berjalan — Mengejar Fase B (100%) + Fase C (100%) + Kompas HUD (Codex heavy + Grok Blender)**  
+- W3-1 Codex (`gpt-6.2-sol`, worktree): ✅ Done (`40a2fec`, 0 err/0 warn) — Wiring `TycoonBuyPad` -> `BuildSiteController`, disaster pause hook, terrain-aligned staging, Kompas HUD & status Collector 100% pasca-menang.
+- W3-2 Codex (`gpt-6.2-astra`, worktree): Resep komersial lengkap Fase C (`PLTB` 10 langkah, `PLTMH` 10 langkah, `PLTP Konvensional` 9 langkah), polish mini-puzzle (`TiltAngle`, `WireColor`, `PipeSlope`, `BladeBalance`, `PressureControl`), Zona 5 PLTP site & Editor setup.
+- W3-3 Grok (`grok-4.7`, Blender MCP): 4 prop rakitan low-poly (`SolarFoundation`, `TurbineBlade`, `PenstockPipe`, `SteamSeparator`).
 **Google Docs Laporan (`Coolyeah`):** https://docs.google.com/document/d/1rkR2LAvveKsxA4ywLWVz4o3f12JSIXDZf5-bV4BpG_g/edit  
 **GitHub Repo:** https://github.com/HapisHanipudin/energi-bersih-quest  
 **GitHub Release v2.0.0 (Windows siap main):** https://github.com/HapisHanipudin/energi-bersih-quest/releases/tag/v2.0.0  
