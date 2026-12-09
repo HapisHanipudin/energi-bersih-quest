@@ -139,6 +139,26 @@ public static class HudStyler
         Debug.Log("[Energi Bersih Quest] Home screen built.");
     }
 
+    public static void RestyleAndBuildWindows()
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/VillageTycoon.unity");
+        Restyle();
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/VillageTycoon.unity" },
+            locationPathName = "Builds/Windows/EnergiBersihQuest.exe",
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        };
+        var report = BuildPipeline.BuildPlayer(opts);
+        Debug.Log($"[BATCH_BUILD] Result={report.summary.result} Errors={report.summary.totalErrors} Warnings={report.summary.totalWarnings} SizeMB={(report.summary.totalSize / (1024f * 1024f)):0.00} TimeSec={report.summary.totalTime.TotalSeconds:0.0}");
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            EditorApplication.Exit(1);
+    }
+
     static void BuildHomeScreen(GameObject canvasGo)
     {
         var homeMgr = canvasGo.GetComponent<HomeScreenManager>();
