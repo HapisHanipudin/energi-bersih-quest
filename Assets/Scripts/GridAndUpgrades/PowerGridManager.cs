@@ -37,10 +37,9 @@ public class PowerGridManager : MonoBehaviour
     private string lastHudText;
     private bool lastHudVisible;
 
-    static readonly Color GlassColor = new Color(0.06f, 0.11f, 0.14f, 0.88f);
-    static readonly Color GreenColor = new Color(0.24f, 0.86f, 0.52f, 1f);
-    static readonly Color AmberColor = new Color(1.0f, 0.79f, 0.24f, 1f);
-    static readonly Color RedColor = new Color(1.0f, 0.36f, 0.36f, 1f);
+    static readonly Color GreenColor = new Color(0.32f, 0.78f, 0.30f, 1f);
+    static readonly Color AmberColor = new Color(0.96f, 0.68f, 0.10f, 1f);
+    static readonly Color RedColor = new Color(0.92f, 0.34f, 0.25f, 1f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void RegisterBootstrap()
@@ -261,49 +260,22 @@ public class PowerGridManager : MonoBehaviour
         Canvas canvas = hud != null ? hud.GetComponent<Canvas>() : FindObjectOfType<Canvas>();
         if (canvas == null) return;
 
-        hudPillRoot = new GameObject("PowerGridStatusPill", typeof(RectTransform), typeof(Image));
-        RectTransform rt = hudPillRoot.GetComponent<RectTransform>();
-        rt.SetParent(canvas.transform, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
-        rt.sizeDelta = new Vector2(276f, 36f);
-        rt.anchoredPosition = ResolvePillAnchoredPosition(canvas.transform);
+        ThemeUI.EnsureAssets();
+        RectTransform rt = ThemeUI.CreateCard("PowerGridStatusPill", canvas.transform, new Vector2(1f, 1f),
+            ResolvePillAnchoredPosition(canvas.transform), new Vector2(296f, 44f), false);
+        rt.pivot = new Vector2(1f, 1f);
+        hudPillRoot = rt.gameObject;
 
-        Image bg = hudPillRoot.GetComponent<Image>();
-        bg.color = GlassColor;
-        bg.raycastTarget = false;
+        statusAccentImage = ThemeUI.CreateCircleBadge("GridIconBadge", rt, GreenColor,
+            new Vector2(0f, 0.5f), new Vector2(10f, 0f), 28f);
+        statusAccentImage.rectTransform.pivot = new Vector2(0f, 0.5f);
+        ThemeUI.CreateIcon("BoltIcon", statusAccentImage.transform, ThemeIcons.IconKind.Bolt,
+            ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(16f, 16f));
 
-        GameObject accentGo = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
-        RectTransform accentRt = accentGo.GetComponent<RectTransform>();
-        accentRt.SetParent(rt, false);
-        accentRt.anchorMin = new Vector2(0f, 0f);
-        accentRt.anchorMax = new Vector2(0f, 1f);
-        accentRt.pivot = new Vector2(0f, 0.5f);
-        accentRt.anchoredPosition = Vector2.zero;
-        accentRt.sizeDelta = new Vector2(5f, 0f);
-        statusAccentImage = accentGo.GetComponent<Image>();
-        statusAccentImage.color = GreenColor;
-        statusAccentImage.raycastTarget = false;
-
-        GameObject labelGo = new GameObject("GridText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform labelRt = labelGo.GetComponent<RectTransform>();
-        labelRt.SetParent(rt, false);
-        labelRt.anchorMin = Vector2.zero;
-        labelRt.anchorMax = Vector2.one;
-        labelRt.offsetMin = new Vector2(14f, 4f);
-        labelRt.offsetMax = new Vector2(-12f, -4f);
-
-        TextMeshProUGUI tmp = labelGo.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset font = hud != null && hud.coinsText != null
-            ? hud.coinsText.font
-            : AssemblyVisualBuilder.ResolveProjectFont();
-        if (font != null) tmp.font = font;
-        tmp.fontSize = 15.5f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.alignment = TextAlignmentOptions.MidlineRight;
-        tmp.color = new Color(0.95f, 0.97f, 0.96f, 1f);
-        tmp.enableWordWrapping = false;
-        tmp.raycastTarget = false;
-        statusLabel = tmp;
+        statusLabel = ThemeUI.CreateLabel("GridText", rt, "", 14.5f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(238f, 32f));
+        statusLabel.rectTransform.pivot = new Vector2(1f, 0.5f);
+        statusLabel.enableWordWrapping = false;
 
         lastHudVisible = !HomeScreenManager.IsAtHome;
         hudPillRoot.SetActive(lastHudVisible);
@@ -364,19 +336,19 @@ public class PowerGridManager : MonoBehaviour
         if (IsBlackout)
         {
             stateLabel = "BLACKOUT";
-            stateHex = "#FF5B5B";
+            stateHex = "#B8281E";
             accent = RedColor;
         }
         else if (!GameSettings.DemoMode && hasBuiltPlant && SupplyKW < DemandKW)
         {
             stateLabel = "DEFISIT";
-            stateHex = "#FFC93C";
+            stateHex = "#945905";
             accent = AmberColor;
         }
         else
         {
             stateLabel = "STABIL";
-            stateHex = "#3DDC84";
+            stateHex = "#1C4F12";
             accent = GreenColor;
         }
 

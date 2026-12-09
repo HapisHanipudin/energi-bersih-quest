@@ -46,9 +46,11 @@ public class ExtendedDisasterManager : MonoBehaviour
         public string itemName;
         public string detail;
         public int cost;
+        public ThemeIcons.IconKind icon;
+        public Color iconBg;
+        public Image cardBg;
         public TMP_Text status;
         public Button buy;
-        public Image buyImage;
         public TMP_Text buyLabel;
         public System.Func<bool> owned;
         public System.Action purchase;
@@ -70,7 +72,6 @@ public class ExtendedDisasterManager : MonoBehaviour
     GameObject activeVfx;
     TMP_Text walletText;
     TMP_Text shopFeedback;
-    TMP_FontAsset uiFont;
     PlayerController cachedPlayer;
     Coroutine activeRoutine;
     bool wasCursorLocked;
@@ -887,8 +888,10 @@ public class ExtendedDisasterManager : MonoBehaviour
         if (walletText != null)
         {
             int coins = TycoonManager.Instance != null ? TycoonManager.Instance.ecoCoins : 0;
-            string mode = GameSettings.DemoMode ? "Mode Demo (bencana lanjutan nonaktif)" : "Mode Penuh";
-            walletText.text = "EcoCoin " + coins + " | " + mode;
+            string mode = GameSettings.DemoMode
+                ? "<color=#945905>Mode Demo (bencana lanjutan nonaktif)</color>"
+                : "<color=#1C4F12>Mode Penuh (bencana aktif)</color>";
+            walletText.text = $"<b>EcoCoin: {coins}</b>   •   {mode}";
         }
 
         for (int i = 0; i < shopRows.Length; i++)
@@ -896,18 +899,15 @@ public class ExtendedDisasterManager : MonoBehaviour
             ShopRow row = shopRows[i];
             if (row == null || row.status == null || row.buy == null) continue;
             bool owned = row.owned != null && row.owned();
-            row.status.text = owned ? "Status: dimiliki, melindungi desa secara permanen." : "Status: belum dibeli.";
+            row.status.text = owned
+                ? "<color=#1C4F12><b>Status: Dimiliki — melindungi desa secara permanen.</b></color>"
+                : "<color=#755E38>Status: Belum dibeli.</color>";
+            if (row.cardBg != null)
+                row.cardBg.color = owned ? new Color(0.89f, 0.94f, 0.78f, 1f) : ThemeUI.Colors.CreamRow;
             row.buy.interactable = !owned;
             if (row.buyLabel != null)
-                row.buyLabel.text = owned ? "Dimiliki" : "Beli " + row.cost;
-            if (row.buyImage != null)
-            {
-                row.buyImage.color = owned
-                    ? new Color(0.12f, 0.32f, 0.24f, 0.9f)
-                    : new Color(0.24f, 0.86f, 0.52f, 0.95f);
-            }
-            if (row.buyLabel != null)
-                row.buyLabel.color = owned ? new Color(0.82f, 0.90f, 0.88f) : new Color(0.04f, 0.16f, 0.10f);
+                row.buyLabel.text = owned ? "DIMILIKI" : "BELI " + row.cost;
+            ThemeUI.ApplyGlossyButtonRole(row.buy, owned ? ThemeUI.ButtonRole.Secondary : ThemeUI.ButtonRole.Primary, !owned);
         }
     }
 
@@ -921,10 +921,10 @@ public class ExtendedDisasterManager : MonoBehaviour
             es.AddComponent<StandaloneInputModule>();
         }
 
-        uiFont = AssemblyVisualBuilder.ResolveProjectFont();
-        shopRows[0] = MakeShopSpec("Penangkal Petir", "Menangkal serangan Petir dan mengurangi dampak Badai Angin.", CostPenangkalPetir, KeyPetir, () => HasPenangkalPetir);
-        shopRows[1] = MakeShopSpec("Tanggul Banjir", "Melindungi desa dan pembangkit dari Banjir. Juga meredam Badai Angin.", CostTanggulBanjir, KeyTanggul, () => HasTanggulBanjir);
-        shopRows[2] = MakeShopSpec("Tangki Cadangan Air", "Menjaga operasi PLTMH saat Kekeringan.", CostTangkiAir, KeyTangki, () => HasTangkiAir);
+        ThemeUI.EnsureAssets();
+        shopRows[0] = MakeShopSpec("Penangkal Petir", "Menangkal serangan Petir dan mengurangi dampak Badai Angin.", CostPenangkalPetir, KeyPetir, ThemeIcons.IconKind.Bolt, ThemeUI.Colors.SolarGold, () => HasPenangkalPetir);
+        shopRows[1] = MakeShopSpec("Tanggul Banjir", "Melindungi desa dan pembangkit dari Banjir. Juga meredam Badai Angin.", CostTanggulBanjir, KeyTanggul, ThemeIcons.IconKind.Warning, ThemeUI.Colors.BtnDangerNormal, () => HasTanggulBanjir);
+        shopRows[2] = MakeShopSpec("Tangki Cadangan Air", "Menjaga operasi PLTMH saat Kekeringan.", CostTangkiAir, KeyTangki, ThemeIcons.IconKind.Drop, ThemeUI.Colors.HydroBlue, () => HasTangkiAir);
 
         GameObject canvasGo = new GameObject("MitigationCanvas");
         canvasGo.transform.SetParent(transform, false);
@@ -937,48 +937,39 @@ public class ExtendedDisasterManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        panelRoot = new GameObject("MitigationOverlay", typeof(RectTransform), typeof(Image));
-        RectTransform overlay = panelRoot.GetComponent<RectTransform>();
-        overlay.SetParent(canvasGo.transform, false);
-        overlay.anchorMin = Vector2.zero;
-        overlay.anchorMax = Vector2.one;
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
-        panelRoot.GetComponent<Image>().color = new Color(0.02f, 0.05f, 0.07f, 0.78f);
+        RectTransform overlay = ThemeUI.CreateOverlay("MitigationOverlay", canvasGo.transform, ThemeUI.Colors.OverlayDim, true);
+        panelRoot = overlay.gameObject;
 
-        GameObject window = new GameObject("MitigationWindow", typeof(RectTransform), typeof(Image));
-        RectTransform windowRt = window.GetComponent<RectTransform>();
-        windowRt.SetParent(overlay, false);
-        windowRt.anchorMin = windowRt.anchorMax = windowRt.pivot = new Vector2(0.5f, 0.5f);
-        windowRt.sizeDelta = new Vector2(860f, 640f);
-        window.GetComponent<Image>().color = new Color(0.06f, 0.11f, 0.14f, 0.97f);
+        RectTransform windowRt = ThemeUI.CreateRibbonCard("MitigationWindow", overlay, "TOKO MITIGASI BENCANA",
+            new Vector2(920f, 650f), 430f, () => SetShopOpen(false, true));
 
-        CreateText(windowRt, "Title", "MITIGASI BENCANA", 28f, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(32f, -24f), new Vector2(560f, 40f));
-        CreateText(windowRt, "Subtitle", "Beli sekali. Berlaku permanen untuk pulau ini. [M] atau Esc menutup.", 16f, FontStyles.Normal,
-            new Color(0.74f, 0.86f, 0.88f), TextAlignmentOptions.TopLeft, new Vector2(0f, 1f),
-            new Vector2(32f, -64f), new Vector2(620f, 28f));
-        walletText = CreateText(windowRt, "Wallet", "", 16f, FontStyles.Normal, new Color(0.84f, 0.93f, 0.90f),
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(32f, -96f), new Vector2(620f, 28f));
+        var sub = ThemeUI.CreateLabel("Subtitle", windowRt, "Beli sekali, berlaku permanen untuk pulau ini. Tekan <b>[M]</b> atau <b>[Esc]</b> untuk menutup.",
+            15f, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(840f, 26f));
+        sub.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-        Button closeBtn = CreateButton(windowRt, "CloseBtn", "Tutup [M]",
-            new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(160f, 44f),
-            new Color(1f, 1f, 1f, 0.14f), Color.white);
-        closeBtn.onClick.AddListener(() => SetShopOpen(false, true));
+        RectTransform walletBox = ThemeUI.CreateCard("WalletBox", windowRt, new Vector2(0.5f, 1f), new Vector2(0f, -88f),
+            new Vector2(856f, 44f), true);
+        walletBox.pivot = new Vector2(0.5f, 1f);
+        walletText = ThemeUI.CreateLabel("Wallet", walletBox, "", 16f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 34f));
 
         for (int i = 0; i < shopRows.Length; i++)
-            BuildShopRow(windowRt, shopRows[i], -150f - i * 120f);
+            BuildShopRow(windowRt, shopRows[i], -150f - i * 136f);
 
-        shopFeedback = CreateText(windowRt, "Feedback", "", 15f, FontStyles.Italic, new Color(0.70f, 0.86f, 0.78f),
-            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(32f, 18f), new Vector2(790f, 32f));
+        shopFeedback = ThemeUI.CreateLabel("Feedback", windowRt, "", 14.5f, FontStyles.Italic, ThemeUI.Colors.GreenDark,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(34f, 18f), new Vector2(850f, 30f));
+        shopFeedback.rectTransform.pivot = new Vector2(0f, 0f);
     }
 
-    ShopRow MakeShopSpec(string itemName, string detail, int cost, string key, System.Func<bool> owned)
+    ShopRow MakeShopSpec(string itemName, string detail, int cost, string key, ThemeIcons.IconKind icon, Color iconBg, System.Func<bool> owned)
     {
         ShopRow row = new ShopRow();
         row.itemName = itemName;
         row.detail = detail;
         row.cost = cost;
+        row.icon = icon;
+        row.iconBg = iconBg;
         row.owned = owned;
         string capturedKey = key;
         string capturedName = itemName;
@@ -989,84 +980,33 @@ public class ExtendedDisasterManager : MonoBehaviour
 
     void BuildShopRow(RectTransform parent, ShopRow row, float y)
     {
-        GameObject card = new GameObject(row.itemName, typeof(RectTransform), typeof(Image));
-        RectTransform rt = card.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+        RectTransform rt = ThemeUI.CreateCard(row.itemName, parent, new Vector2(0.5f, 1f), new Vector2(0f, y),
+            new Vector2(856f, 122f), true);
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, y);
-        rt.sizeDelta = new Vector2(796f, 108f);
-        card.GetComponent<Image>().color = new Color(0.04f, 0.09f, 0.11f, 0.94f);
+        row.cardBg = rt.GetComponent<Image>();
+        row.cardBg.color = ThemeUI.Colors.CreamRow;
 
-        CreateText(rt, "Name", row.itemName + "  -  " + row.cost + " EcoCoin", 20f, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(18f, -12f), new Vector2(520f, 30f));
-        CreateText(rt, "Detail", row.detail, 15f, FontStyles.Normal, new Color(0.78f, 0.88f, 0.86f),
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(18f, -44f), new Vector2(520f, 28f));
-        row.status = CreateText(rt, "Status", "", 14f, FontStyles.Normal, new Color(0.55f, 0.86f, 0.74f),
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(18f, -72f), new Vector2(520f, 24f));
+        var badge = ThemeUI.CreateCircleBadge("IconBadge", rt, row.iconBg, new Vector2(0f, 0.5f), new Vector2(20f, 0f), 62f);
+        badge.rectTransform.pivot = new Vector2(0f, 0.5f);
+        ThemeUI.CreateIcon("Icon", badge.transform, row.icon, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 34f));
 
-        GameObject buttonGo = new GameObject("Buy", typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform buttonRt = buttonGo.GetComponent<RectTransform>();
-        buttonRt.SetParent(rt, false);
-        buttonRt.anchorMin = buttonRt.anchorMax = new Vector2(1f, 0.5f);
-        buttonRt.pivot = new Vector2(1f, 0.5f);
-        buttonRt.anchoredPosition = new Vector2(-16f, 0f);
-        buttonRt.sizeDelta = new Vector2(168f, 46f);
-        row.buyImage = buttonGo.GetComponent<Image>();
-        row.buy = buttonGo.GetComponent<Button>();
-        row.buy.targetGraphic = row.buyImage;
-        Navigation nav = row.buy.navigation;
-        nav.mode = Navigation.Mode.None;
-        row.buy.navigation = nav;
+        var nameLbl = ThemeUI.CreateLabel("Name", rt, $"{row.itemName}  <color=#945905>•  {row.cost} EcoCoin</color>",
+            19.5f, FontStyles.Bold, ThemeUI.ActiveTextColor, TextAlignmentOptions.TopLeft,
+            new Vector2(0f, 1f), new Vector2(98f, -14f), new Vector2(540f, 30f));
+        nameLbl.rectTransform.pivot = new Vector2(0f, 1f);
+
+        var detailLbl = ThemeUI.CreateLabel("Detail", rt, row.detail, 14.5f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(98f, -48f), new Vector2(540f, 36f));
+        detailLbl.rectTransform.pivot = new Vector2(0f, 1f);
+
+        row.status = ThemeUI.CreateLabel("Status", rt, "", 13.5f, FontStyles.Normal, ThemeUI.Colors.GreenDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(98f, -86f), new Vector2(540f, 24f));
+        row.status.rectTransform.pivot = new Vector2(0f, 1f);
+
         System.Action purchase = row.purchase;
-        row.buy.onClick.AddListener(() =>
-        {
-            if (purchase != null) purchase();
-        });
-        row.buyLabel = CreateText(buttonRt, "Label", "Beli", 16f, FontStyles.Bold, new Color(0.04f, 0.16f, 0.10f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(156f, 40f));
-    }
-
-    TMP_Text CreateText(
-        RectTransform parent, string name, string text, float size, FontStyles style, Color color,
-        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 box)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = box;
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) tmp.font = uiFont;
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.fontStyle = style;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.enableWordWrapping = true;
-        tmp.raycastTarget = false;
-        return tmp;
-    }
-
-    Button CreateButton(
-        RectTransform parent, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color textColor)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        Image image = go.GetComponent<Image>();
-        image.color = bg;
-        Button button = go.GetComponent<Button>();
-        button.targetGraphic = image;
-        Navigation nav = button.navigation;
-        nav.mode = Navigation.Mode.None;
-        button.navigation = nav;
-        CreateText(rt, "Label", label, 16f, FontStyles.Bold, textColor,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
-        return button;
+        row.buy = ThemeUI.CreateGlossyButton("Buy", rt, "BELI", new Vector2(1f, 0.5f), new Vector2(-20f, 0f),
+            new Vector2(174f, 48f), ThemeUI.ButtonRole.Primary, () => purchase?.Invoke(), 16f);
+        row.buy.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
+        row.buyLabel = row.buy.GetComponentInChildren<TMP_Text>();
     }
 }

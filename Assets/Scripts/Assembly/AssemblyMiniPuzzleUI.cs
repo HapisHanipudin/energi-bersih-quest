@@ -144,6 +144,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
     private Slider calibrationSlider;
     private TMP_Text calibrationReadoutText;
     private RectTransform targetBand;
+    private GameObject noticePill;
     private TMP_Text noticeText;
 
     private readonly Button[] seqButtons = new Button[3];
@@ -214,14 +215,14 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
 
         if (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen)
         {
-            noticeText.enabled = false;
+            SetNoticeVisible(false);
             return;
         }
 
         PuzzleRun retry = FindNearbyPuzzle();
         if (retry != null)
         {
-            noticeText.enabled = true;
+            SetNoticeVisible(true);
             noticeText.text = $"[R] Lanjutkan kalibrasi: {retry.stepName}";
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -229,7 +230,15 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
                 ShowPuzzle(retry);
             }
         }
-        else noticeText.enabled = Time.unscaledTime < noticeUntil;
+        else SetNoticeVisible(Time.unscaledTime < noticeUntil);
+    }
+
+    void SetNoticeVisible(bool visible)
+    {
+        if (noticePill != null && noticePill.activeSelf != visible)
+            noticePill.SetActive(visible);
+        if (noticeText != null)
+            noticeText.enabled = visible;
     }
 
     PuzzleRun FindNearbyPuzzle()
@@ -298,7 +307,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         Cursor.visible = true;
         IsOpen = true;
         overlayRoot.SetActive(true);
-        noticeText.enabled = false;
+        SetNoticeVisible(false);
         feedbackText.text = $"{run.stepName}   |   [Esc] Jeda, [R] lanjutkan di tapak";
         CalibrationSpec cal = run.calibration;
         calibrationGroup.SetActive(cal != null);
@@ -363,17 +372,14 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         if (cal == null) return;
         active.value = value;
         float distance = Mathf.Max(0f, cal.low - value, value - cal.high);
-        string status = distance == 0 ? "[OK] Sesuai" : value < cal.low ? "[!] Terlalu rendah" : "[!] Terlalu tinggi";
-        Color tint = distance == 0 ? Good : distance <= (cal.max - cal.min) * .15f ? Near : Far;
+        string status = distance == 0 ? "[OK] Sesuai Target!" : value < cal.low ? "[!] Terlalu rendah" : "[!] Terlalu tinggi";
+        Color tint = distance == 0 ? ThemeUI.Colors.BtnNormal : distance <= (cal.max - cal.min) * .15f ? ThemeUI.Colors.GoldBanner : ThemeUI.Colors.BtnDangerNormal;
+        string textHex = distance == 0 ? "#1C4F12" : distance <= (cal.max - cal.min) * .15f ? "#945905" : "#B8281E";
         calibrationSlider.targetGraphic.color = tint;
         string range = cal.low == cal.high ? cal.low.ToString() : $"{cal.low} - {cal.high}";
-        calibrationReadoutText.text = $"<b>{value:0}{cal.unit}</b>   |   Target {range}{cal.unit}\n" +
-            $"<color=#{ColorUtility.ToHtmlStringRGB(tint)}>{status}</color>";
+        calibrationReadoutText.text = $"<b>{value:0}{cal.unit}</b>   |   Target <b>{range}{cal.unit}</b>\n" +
+            $"<color={textHex}><b>{status}</b></color>";
     }
-
-    static readonly Color Good = new Color(.36f, .91f, .63f);
-    static readonly Color Near = new Color(1f, .82f, .32f);
-    static readonly Color Far = new Color(1f, .52f, .48f);
 
     void OnCycleSequence(int slot)
     {
@@ -387,7 +393,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         int choice = active.choices[slot];
         bool match = choice == slot;
         seqValueTexts[slot].text = (match ? "[OK] " : "[X] ") + active.sequence.choices[choice];
-        seqButtons[slot].image.color = match ? new Color(.12f, .43f, .28f) : new Color(.48f, .20f, .17f);
+        ThemeUI.ApplyGlossyButtonRole(seqButtons[slot], match ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Danger, true);
     }
 
     void OnConfirmClicked()
@@ -400,7 +406,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         if (!correct)
         {
             string message = cal != null ? "Geser penanda ke zona hijau." : "Klik pilihan bertanda [X] sampai semua sesuai.";
-            feedbackText.text = $"<color=#FFAC99>[!] {message}</color>";
+            feedbackText.text = $"<color=#B8281E><b>[!] {message}</b></color>";
             active.error?.Invoke(message);
             return;
         }
@@ -408,13 +414,14 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         noticeText.text = "[OK] " + (cal != null ? cal.lesson : active.sequence.lesson);
         noticeUntil = Time.unscaledTime + 5f;
         CloseAndRestoreCursor();
-        noticeText.enabled = true;
+        SetNoticeVisible(true);
         success?.Invoke();
     }
 
     void BuildUi()
     {
         EnsureEventSystem();
+        ThemeUI.EnsureAssets();
 
         GameObject canvasGo = new GameObject("MiniPuzzleCanvas");
         canvasGo.transform.SetParent(transform, false);
@@ -428,122 +435,83 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        TMP_FontAsset font = AssemblyVisualBuilder.ResolveProjectFont();
+        RectTransform noticeCard = ThemeUI.CreateCard("PemberitahuanCard", canvasGo.transform, new Vector2(0.5f, 1f),
+            new Vector2(0f, -142f), new Vector2(760f, 62f), false);
+        noticeCard.pivot = new Vector2(0.5f, 1f);
+        noticePill = noticeCard.gameObject;
+        noticeText = ThemeUI.CreateLabel("Pemberitahuan", noticeCard, "", 16.5f, FontStyles.Bold,
+            ThemeUI.Colors.GreenDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(724f, 48f));
+        SetNoticeVisible(false);
 
-        overlayRoot = new GameObject("MiniPuzzleOverlay", typeof(RectTransform), typeof(Image));
-        RectTransform ort = overlayRoot.GetComponent<RectTransform>();
-        ort.SetParent(canvasGo.transform, false);
-        ort.anchorMin = Vector2.zero;
-        ort.anchorMax = Vector2.one;
-        ort.offsetMin = Vector2.zero;
-        ort.offsetMax = Vector2.zero;
-        overlayRoot.GetComponent<Image>().color = new Color(0.02f, 0.05f, 0.07f, 0.72f);
+        RectTransform ort = ThemeUI.CreateOverlay("MiniPuzzleOverlay", canvasGo.transform, ThemeUI.Colors.OverlayDim, true);
+        overlayRoot = ort.gameObject;
 
-        noticeText = CreateText("Pemberitahuan", canvasGo.GetComponent<RectTransform>(), font, 20f, FontStyles.Bold,
-            Color.white, TextAlignmentOptions.Center, new Vector2(.5f, 1f), new Vector2(0f, -76f), new Vector2(720f, 70f));
-        noticeText.enabled = false;
+        RectTransform crt = ThemeUI.CreateRibbonCard("PuzzleCard", ort, "KALIBRASI PERAKITAN",
+            new Vector2(740f, 540f), 380f, SuspendPuzzle);
 
-        GameObject card = new GameObject("PuzzleCard", typeof(RectTransform), typeof(Image));
-        RectTransform crt = card.GetComponent<RectTransform>();
-        crt.SetParent(ort, false);
-        crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
-        crt.sizeDelta = new Vector2(680f, 490f);
-        card.GetComponent<Image>().color = new Color(0.06f, 0.11f, 0.14f, 0.96f);
+        titleText = ThemeUI.CreateLabel("Title", crt, "", 24f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -56f), new Vector2(676f, 36f));
+        titleText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-        titleText = CreateText("Title", crt, font, 26f, FontStyles.Bold, Color.white, TextAlignmentOptions.TopLeft,
-            new Vector2(0f, 1f), new Vector2(32f, -28f), new Vector2(616f, 40f));
-        subtitleText = CreateText("Subtitle", crt, font, 18f, FontStyles.Normal, new Color(0.76f, 0.84f, 0.87f), TextAlignmentOptions.TopLeft,
-            new Vector2(0f, 1f), new Vector2(32f, -72f), new Vector2(616f, 52f));
+        subtitleText = ThemeUI.CreateLabel("Subtitle", crt, "", 15.5f, FontStyles.Normal, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(676f, 48f));
+        subtitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
+
+        // Kotak kerja inset krem di tengah kartu
+        RectTransform workBox = ThemeUI.CreateCard("WorkBox", crt, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f),
+            new Vector2(676f, 232f), true);
 
         // Calibration group
         calibrationGroup = new GameObject("CalibrationGroup", typeof(RectTransform));
         RectTransform calRt = calibrationGroup.GetComponent<RectTransform>();
-        calRt.SetParent(crt, false);
-        calRt.anchorMin = calRt.anchorMax = calRt.pivot = new Vector2(0.5f, 0.5f);
-        calRt.anchoredPosition = new Vector2(0f, -10f);
-        calRt.sizeDelta = new Vector2(600f, 200f);
+        calRt.SetParent(workBox, false);
+        calRt.anchorMin = Vector2.zero;
+        calRt.anchorMax = Vector2.one;
+        calRt.offsetMin = Vector2.zero;
+        calRt.offsetMax = Vector2.zero;
 
-        calibrationReadoutText = CreateText("Readout", calRt, font, 20f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center,
-            new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(580f, 64f));
+        calibrationReadoutText = ThemeUI.CreateLabel("Readout", calRt, "", 20f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(620f, 68f));
+        calibrationReadoutText.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-        calibrationSlider = CreateSlider(calRt, new Vector2(0f, -100f), new Vector2(540f, 48f), out targetBand);
+        calibrationSlider = CreateSlider(calRt, new Vector2(0f, -122f), new Vector2(560f, 48f), out targetBand);
         calibrationSlider.onValueChanged.AddListener(UpdateCalibrationVisual);
 
         // Sequence / WireColor group
         sequenceGroup = new GameObject("SequenceGroup", typeof(RectTransform));
         RectTransform seqRt = sequenceGroup.GetComponent<RectTransform>();
-        seqRt.SetParent(crt, false);
-        seqRt.anchorMin = seqRt.anchorMax = seqRt.pivot = new Vector2(0.5f, 0.5f);
-        seqRt.anchoredPosition = new Vector2(0f, -10f);
-        seqRt.sizeDelta = new Vector2(616f, 210f);
+        seqRt.SetParent(workBox, false);
+        seqRt.anchorMin = Vector2.zero;
+        seqRt.anchorMax = Vector2.one;
+        seqRt.offsetMin = new Vector2(18f, 14f);
+        seqRt.offsetMax = new Vector2(-18f, -14f);
 
         for (int i = 0; i < 3; i++)
         {
             int idx = i;
-            float y = -22f - i * 64f;
-            seqLabelTexts[i] = CreateText("SlotLabel_" + i, seqRt, font, 18f, FontStyles.Bold, Color.white, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0f, 1f), new Vector2(10f, y), new Vector2(280f, 48f));
+            float y = -12f - i * 64f;
+            seqLabelTexts[i] = ThemeUI.CreateLabel("SlotLabel_" + i, seqRt, "", 18f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+                TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(8f, y), new Vector2(300f, 48f));
+            seqLabelTexts[i].rectTransform.pivot = new Vector2(0f, 1f);
 
-            GameObject btnGo = new GameObject("SlotBtn_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
-            RectTransform brt = btnGo.GetComponent<RectTransform>();
-            brt.SetParent(seqRt, false);
-            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-10f, y);
-            brt.sizeDelta = new Vector2(290f, 48f);
-            btnGo.GetComponent<Image>().color = new Color(0.14f, 0.24f, 0.30f, 0.92f);
-
-            Button b = btnGo.GetComponent<Button>();
-            b.targetGraphic = btnGo.GetComponent<Image>();
-            b.onClick.AddListener(() => OnCycleSequence(idx));
+            Button b = ThemeUI.CreateGlossyButton("SlotBtn_" + i, seqRt, "", new Vector2(1f, 1f), new Vector2(-8f, y),
+                new Vector2(304f, 48f), ThemeUI.ButtonRole.Danger, () => OnCycleSequence(idx), 17f);
+            b.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
             seqButtons[i] = b;
-
-            seqValueTexts[i] = CreateText("Value", brt, font, 18f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(270f, 42f));
+            seqValueTexts[i] = b.GetComponentInChildren<TMP_Text>();
         }
 
-        feedbackText = CreateText("Feedback", crt, font, 17f, FontStyles.Normal, new Color(0.80f, 0.88f, 0.90f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(600f, 36f));
+        feedbackText = ThemeUI.CreateLabel("Feedback", crt, "", 15.5f, FontStyles.Normal, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(660f, 34f));
+        feedbackText.rectTransform.pivot = new Vector2(0.5f, 0f);
 
-        CreateActionButton(crt, font, "Tunda", -145f, new Color(.20f, .29f, .32f), Color.white, SuspendPuzzle);
-        CreateActionButton(crt, font, "Kunci & Pasang", 145f, Good, new Color(.03f, .18f, .10f), OnConfirmClicked);
-    }
+        var deferBtn = ThemeUI.CreateGlossyButton("Tunda", crt, "TUNDA [Esc]", new Vector2(0.5f, 0f),
+            new Vector2(-152f, 26f), new Vector2(268f, 52f), ThemeUI.ButtonRole.Secondary, SuspendPuzzle, 18f);
+        deferBtn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
 
-    static void CreateActionButton(RectTransform parent, TMP_FontAsset font, string caption, float x, Color bg,
-        Color fg, UnityEngine.Events.UnityAction action)
-    {
-        var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, 0f);
-        rt.anchoredPosition = new Vector2(x, 28f);
-        rt.sizeDelta = new Vector2(260f, 52f);
-        var image = go.GetComponent<Image>();
-        image.color = bg;
-        var button = go.GetComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(action);
-        CreateText("Teks", rt, font, 20f, FontStyles.Bold, fg, TextAlignmentOptions.Center,
-            new Vector2(.5f, .5f), Vector2.zero, new Vector2(250f, 48f)).text = caption;
-    }
-
-    static TMP_Text CreateText(
-        string name, RectTransform parent, TMP_FontAsset font, float size, FontStyles style,
-        Color color, TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 sizeDelta)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = sizeDelta;
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) tmp.font = font;
-        tmp.fontSize = size;
-        tmp.fontStyle = style;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.raycastTarget = false;
-        return tmp;
+        var okBtn = ThemeUI.CreateGlossyButton("Kunci & Pasang", crt, "KUNCI & PASANG", new Vector2(0.5f, 0f),
+            new Vector2(152f, 26f), new Vector2(268f, 52f), ThemeUI.ButtonRole.Primary, OnConfirmClicked, 18f);
+        okBtn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
     }
 
     static Slider CreateSlider(RectTransform parent, Vector2 pos, Vector2 size, out RectTransform target)
@@ -556,42 +524,33 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
 
-        GameObject bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
-        RectTransform bgrt = bg.GetComponent<RectTransform>();
-        bgrt.SetParent(rt, false);
-        bgrt.anchorMin = new Vector2(0f, 0.3f);
-        bgrt.anchorMax = new Vector2(1f, 0.7f);
-        bgrt.offsetMin = Vector2.zero;
-        bgrt.offsetMax = Vector2.zero;
-        bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
+        RectTransform bg = ThemeUI.CreateSlicedBox("Background", rt, ThemeUI.InsetSprite, ThemeUI.Colors.CreamDeep,
+            new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        bg.anchorMin = new Vector2(0f, 0.28f);
+        bg.anchorMax = new Vector2(1f, 0.72f);
+        bg.offsetMin = Vector2.zero;
+        bg.offsetMax = Vector2.zero;
 
         GameObject handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
         RectTransform hart = handleArea.GetComponent<RectTransform>();
         hart.SetParent(rt, false);
         hart.anchorMin = Vector2.zero;
         hart.anchorMax = Vector2.one;
-        hart.offsetMin = new Vector2(10f, 0f);
-        hart.offsetMax = new Vector2(-10f, 0f);
+        hart.offsetMin = new Vector2(14f, 0f);
+        hart.offsetMax = new Vector2(-14f, 0f);
 
-        var band = new GameObject("Zona optimal", typeof(RectTransform), typeof(Image));
-        target = band.GetComponent<RectTransform>();
-        target.SetParent(hart, false);
-        target.sizeDelta = Vector2.zero;
-        target.anchoredPosition = Vector2.zero;
-        band.GetComponent<Image>().color = Good;
-        band.GetComponent<Image>().raycastTarget = false;
+        RectTransform band = ThemeUI.CreateSlicedBox("Zona optimal", hart, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon,
+            Vector2.zero, Vector2.zero, Vector2.zero);
+        target = band;
 
-        GameObject handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-        RectTransform hrt = handle.GetComponent<RectTransform>();
-        hrt.SetParent(hart, false);
-        hrt.sizeDelta = new Vector2(26f, 34f);
-        Image handleImg = handle.GetComponent<Image>();
-        handleImg.color = Color.white;
+        Image handleImg = ThemeUI.CreateCircleBadge("Handle", hart, ThemeUI.Colors.GoldBanner,
+            new Vector2(0.5f, 0.5f), Vector2.zero, 36f);
+        handleImg.raycastTarget = true;
 
         Slider slider = root.GetComponent<Slider>();
         slider.wholeNumbers = true;
         slider.transition = Selectable.Transition.None;
-        slider.handleRect = hrt;
+        slider.handleRect = handleImg.rectTransform;
         slider.targetGraphic = handleImg;
         return slider;
     }

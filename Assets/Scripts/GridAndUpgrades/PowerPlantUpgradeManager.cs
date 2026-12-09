@@ -41,7 +41,6 @@ public class PowerPlantUpgradeManager : MonoBehaviour
     private Mesh cachedRingMesh;
     private string lastPromptText;
 
-    static readonly Color PromptGlass = new Color(0.06f, 0.11f, 0.14f, 0.92f);
     static readonly Color Lv2RingColor = new Color(0.22f, 0.88f, 0.65f, 0.55f);
     static readonly Color Lv3RingColor = new Color(1.00f, 0.80f, 0.24f, 0.65f);
 
@@ -457,37 +456,22 @@ public class PowerPlantUpgradeManager : MonoBehaviour
         Canvas canvas = hud != null ? hud.GetComponent<Canvas>() : FindObjectOfType<Canvas>();
         if (canvas == null) return;
 
-        promptRoot = new GameObject("PlantUpgradePromptPill", typeof(RectTransform), typeof(Image));
-        RectTransform rt = promptRoot.GetComponent<RectTransform>();
-        rt.SetParent(canvas.transform, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0f, 46f);
-        rt.sizeDelta = new Vector2(680f, 44f);
+        ThemeUI.EnsureAssets();
+        // Ditempatkan di y=90 agar tidak bertabrakan dengan QuickActionsBar (y=24..78)
+        RectTransform rt = ThemeUI.CreateCard("PlantUpgradePromptPill", canvas.transform, new Vector2(0.5f, 0f),
+            new Vector2(0f, 90f), new Vector2(700f, 48f), false);
+        rt.pivot = new Vector2(0.5f, 0f);
+        promptRoot = rt.gameObject;
 
-        Image bg = promptRoot.GetComponent<Image>();
-        bg.color = PromptGlass;
-        bg.raycastTarget = false;
+        var badge = ThemeUI.CreateCircleBadge("UpgradeIconBadge", rt, ThemeUI.Colors.BtnNormal,
+            new Vector2(0f, 0.5f), new Vector2(12f, 0f), 30f);
+        badge.rectTransform.pivot = new Vector2(0f, 0.5f);
+        ThemeUI.CreateIcon("BoltIcon", badge.transform, ThemeIcons.IconKind.Bolt, ThemeUI.Colors.TextWhite,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 18f));
 
-        GameObject txtGo = new GameObject("PromptText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform txtRt = txtGo.GetComponent<RectTransform>();
-        txtRt.SetParent(rt, false);
-        txtRt.anchorMin = Vector2.zero;
-        txtRt.anchorMax = Vector2.one;
-        txtRt.offsetMin = new Vector2(18f, 4f);
-        txtRt.offsetMax = new Vector2(-18f, -4f);
-
-        TextMeshProUGUI tmp = txtGo.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset font = hud != null && hud.coinsText != null
-            ? hud.coinsText.font
-            : AssemblyVisualBuilder.ResolveProjectFont();
-        if (font != null) tmp.font = font;
-        tmp.fontSize = 16.5f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = new Color(0.95f, 0.97f, 0.96f, 1f);
-        tmp.enableWordWrapping = false;
-        tmp.raycastTarget = false;
-        promptLabel = tmp;
+        promptLabel = ThemeUI.CreateLabel("PromptText", rt, "", 15.5f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(14f, 0f), new Vector2(636f, 36f));
+        promptLabel.enableWordWrapping = false;
     }
 
     void ShowUpgradePrompt(PowerPlantController plant, int nextLevel, int cost)
@@ -496,10 +480,10 @@ public class PowerPlantUpgradeManager : MonoBehaviour
         if (promptRoot == null || promptLabel == null) return;
 
         bool canAfford = TycoonManager.Instance != null && TycoonManager.Instance.ecoCoins >= cost;
-        string costColor = canAfford ? "#80FFAA" : "#FFC93C";
+        string costColor = canAfford ? "#1C4F12" : "#B8281E";
         string text =
-            $"<color=#7CE8FF>[{GameSettings.KeyUpgrades}]</color> Upgrade {plant.plantDisplayName} ke Lv {nextLevel} " +
-            $"(<color={costColor}>{cost} EcoCoin</color>) | +25% Daya & Income";
+            $"<color=#1A5C8F><b>[{GameSettings.KeyUpgrades}]</b></color> Upgrade <b>{plant.plantDisplayName}</b> ke Lv {nextLevel} " +
+            $"(<color={costColor}><b>{cost} EcoCoin</b></color>)  •  +25% Daya & Income";
 
         if (text != lastPromptText)
         {
