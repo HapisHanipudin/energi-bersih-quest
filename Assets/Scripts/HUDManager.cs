@@ -20,6 +20,10 @@ public class HUDManager : MonoBehaviour
     [Header("Panel Cuaca & Waktu Realtime")]
     public TMP_Text weatherText;
 
+    [Header("Level & XP")]
+    public TMP_Text levelText;
+    public RectTransform xpFill;
+
     [Header("Toast Edukasi SDG 7")]
     public GameObject toastPanel;
     public TMP_Text toastText;
@@ -45,6 +49,11 @@ public class HUDManager : MonoBehaviour
     private int lastCoins = int.MinValue;
     private Coroutine coinPunch;
     private Vector2? toastHome;
+    private PlayerProgressionManager progression;
+    private TMP_Text statusText;
+    private Coroutine statusRoutine;
+    private bool hasWeatherSnapshot;
+    private Vector3 lastWeatherMultipliers;
 
     void Start()
     {
@@ -54,6 +63,96 @@ public class HUDManager : MonoBehaviour
         if (repairPromptPanel != null) repairPromptPanel.SetActive(false);
         if (disasterAlertPanel != null) disasterAlertPanel.SetActive(false);
         EnsureDynamicHudPanels();
+        EnsureProgressionHud();
+        progression = PlayerProgressionManager.Instance;
+        if (progression != null)
+        {
+            progression.OnProgressionChanged += RefreshProgression;
+            progression.OnLevelUp += ShowLevelUp;
+            RefreshProgression();
+        }
+    }
+
+    void EnsureProgressionHud()
+    {
+        Transform parent = weatherText != null ? weatherText.transform.parent : transform;
+        Vector2 anchor = parent == transform ? Vector2.one : new Vector2(1f, 0f);
+        float top = parent == transform ? -145f : -8f;
+
+        if (levelText == null || xpFill == null)
+        {
+            var card = CreateProgressionRect("LevelCard", parent, anchor, new Vector2(-22f, top), new Vector2(238f, 55f));
+            var background = card.gameObject.AddComponent<Image>();
+            background.color = new Color(0.06f, 0.11f, 0.14f, 0.94f);
+            background.raycastTarget = false;
+            levelText = CreateProgressionLabel("LevelText", card, new Vector2(-14f, -5f), new Vector2(210f, 29f));
+            var track = CreateProgressionRect("XPTrack", card, Vector2.one, new Vector2(-14f, -38f), new Vector2(210f, 6f));
+            var trackImage = track.gameObject.AddComponent<Image>();
+            trackImage.color = new Color(1f, 1f, 1f, 0.18f);
+            trackImage.raycastTarget = false;
+
+            var fill = new GameObject("XPFill", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            fill.rectTransform.SetParent(track, false);
+            fill.rectTransform.anchorMin = Vector2.zero;
+            fill.rectTransform.anchorMax = Vector2.one;
+            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            fill.color = segmentOnColor;
+            fill.raycastTarget = false;
+            xpFill = fill.rectTransform;
+        }
+        statusText = CreateProgressionLabel("ToastStatus", parent, new Vector2(-22f, top - 63f), new Vector2(340f, 36f), anchor);
+        statusText.color = new Color(0.91f, 1f, 0.78f);
+        statusText.outlineWidth = 0.22f;
+        statusText.outlineColor = new Color32(13, 26, 32, 255);
+        statusText.gameObject.SetActive(false);
+    }
+
+    static RectTransform CreateProgressionRect(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = Vector2.one;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    TMP_Text CreateProgressionLabel(string name, Transform parent, Vector2 position, Vector2 size, Vector2? anchor = null)
+    {
+        var rect = CreateProgressionRect(name, parent, anchor ?? Vector2.one, position, size);
+        var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        if (coinsText != null) label.font = coinsText.font;
+        label.fontSize = 17f;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.MidlineRight;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    void RefreshProgression()
+    {
+        int requiredXP = progression.RequiredXP;
+        levelText.text = $"Level {progression.Level}   •   {progression.CurrentXP}/{requiredXP} XP";
+        xpFill.anchorMax = new Vector2(Mathf.Clamp01((float)progression.CurrentXP / requiredXP), 1f);
+    }
+
+    void ShowLevelUp(int level) => ShowStatusToast($"Naik ke Level {level}!", 2.5f);
+
+    void ShowStatusToast(string message, float duration)
+    {
+        if (!isActiveAndEnabled || HomeScreenManager.IsAtHome || statusText == null) return;
+        if (statusRoutine != null) StopCoroutine(statusRoutine);
+        statusRoutine = StartCoroutine(StatusToastCoroutine(message, duration));
+    }
+
+    IEnumerator StatusToastCoroutine(string message, float duration)
+    {
+        statusText.text = message;
+        statusText.gameObject.SetActive(true);
+        yield return new WaitForSecondsRealtime(duration);
+        statusText.gameObject.SetActive(false);
+        statusRoutine = null;
     }
 
     void EnsureDynamicHudPanels()
@@ -283,7 +382,25 @@ public class HUDManager : MonoBehaviour
         float solarMult, float windMult, bool isOnline,
         float tempC = 28f, string conditionLabel = "Cerah Berawan", string timeLabel = "", bool isNight = false)
     {
+        UpdateWeatherDisplay(location, windMs, radWm2, cloudPercent, solarMult, windMult, 1f,
+            isOnline, tempC, conditionLabel, timeLabel, isNight);
+    }
+
+    public void UpdateWeatherDisplay(
+        string location, float windMs, float radWm2, float cloudPercent,
+        float solarMult, float windMult, float rainMult, bool isOnline,
+        float tempC = 28f, string conditionLabel = "Cerah Berawan", string timeLabel = "", bool isNight = false)
+    {
         if (weatherText == null) return;
+
+        if (hasWeatherSnapshot && (Mathf.Abs(solarMult - lastWeatherMultipliers.x) >= 0.08f ||
+            Mathf.Abs(windMult - lastWeatherMultipliers.y) >= 0.08f ||
+            Mathf.Abs(rainMult - lastWeatherMultipliers.z) >= 0.08f))
+        {
+            ShowStatusToast("Pengali cuaca berubah.", 2f);
+        }
+        hasWeatherSnapshot = true;
+        lastWeatherMultipliers = new Vector3(solarMult, windMult, rainMult);
 
         if (string.IsNullOrEmpty(timeLabel))
         {
@@ -302,7 +419,7 @@ public class HUDManager : MonoBehaviour
         weatherText.text =
             $"<size=78%><color=#A9BCC4>📍 {location.ToUpperInvariant()}</color>  {status}  <color=#FFE082>{timeIcon} {timeLabel}</color></size>\n" +
             $"<b>{conditionLabel}</b> ({tempC:F0}°C)  •  Radiasi <b>{radWm2:F0}</b> W/m²  •  Angin <b>{windMs:F1}</b> m/s\n" +
-            $"<size=82%><color=#A9BCC4>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>{solarMult:F2}x</color>  Angin <color={MultColor(windMult)}>{windMult:F2}x</color></size>";
+            $"<size=82%><color=#A9BCC4>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>x{solarMult:F2}</color> • Angin <color={MultColor(windMult)}>x{windMult:F2}</color> • Hujan <color={MultColor(rainMult)}>x{rainMult:F2}</color></size>";
     }
 
     static string MultColor(float m) => m >= 1.0f ? "#3DDC84" : (m >= 0.9f ? "#FFC93C" : "#FF6B5B");
@@ -316,10 +433,20 @@ public class HUDManager : MonoBehaviour
 
     void OnDisable()
     {
+        if (statusRoutine != null) StopCoroutine(statusRoutine);
+        statusRoutine = null;
+        if (statusText != null) statusText.gameObject.SetActive(false);
         toastRoutine = null;
         if (toastPanel == null) return;
         if (toastHome.HasValue) ((RectTransform)toastPanel.transform).anchoredPosition = toastHome.Value;
         toastPanel.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if (progression == null) return;
+        progression.OnProgressionChanged -= RefreshProgression;
+        progression.OnLevelUp -= ShowLevelUp;
     }
 
     IEnumerator ToastCoroutine(string message)

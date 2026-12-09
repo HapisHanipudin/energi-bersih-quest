@@ -8,7 +8,13 @@ public enum EnergyType
     General,
     Solar,
     Wind,
-    Hydro
+    Hydro,
+    Geothermal,
+    Wave,
+    Ocean,
+    Osmotic,
+    Airborne,
+    Future
 }
 
 public class TycoonManager : MonoBehaviour
@@ -24,6 +30,7 @@ public class TycoonManager : MonoBehaviour
     [Header("Multiplier Cuaca Realtime (0.8 - 1.2)")]
     [Range(0.8f, 1.2f)] public float solarMultiplier = 1f;
     [Range(0.8f, 1.2f)] public float windMultiplier = 1f;
+    [Range(0.8f, 1.2f)] public float rainMultiplier = 1f;
 
     [Header("Progres SDG 7 (Energi Bersih)")]
     [Range(0, 100)]
@@ -66,11 +73,16 @@ public class TycoonManager : MonoBehaviour
 
     private int solarBaseIncome = 0;
     private int windBaseIncome = 0;
+    private int hydroBaseIncome = 0;
     private int otherBaseIncome = 0;
 
     private int brokenSolarPenalty = 0;
     private int brokenWindPenalty = 0;
+    private int brokenHydroPenalty = 0;
     private int brokenOtherPenalty = 0;
+
+    private PlayerProgressionManager progression;
+    private ConfettiCelebration confetti;
 
     private bool isCompleted = false;
     private float elapsedSeconds = 0f;
@@ -84,6 +96,18 @@ public class TycoonManager : MonoBehaviour
             return;
         }
         Instance = this;
+        progression = PlayerProgressionManager.Instance;
+        if (progression == null) progression = gameObject.AddComponent<PlayerProgressionManager>();
+        progression.OnLevelUp += CelebrateLevelUp;
+        GameSettings.DemoModeChanged += RefreshIncome;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance != this) return;
+        if (progression != null) progression.OnLevelUp -= CelebrateLevelUp;
+        GameSettings.DemoModeChanged -= RefreshIncome;
+        Instance = null;
     }
 
     void Start()
@@ -106,10 +130,10 @@ public class TycoonManager : MonoBehaviour
         {
             gameObject.AddComponent<DisasterEventManager>();
         }
-        if (GetComponent<ConfettiCelebration>() == null && FindObjectOfType<ConfettiCelebration>() == null)
-        {
-            gameObject.AddComponent<ConfettiCelebration>();
-        }
+        confetti = GetComponent<ConfettiCelebration>();
+        if (confetti == null) confetti = FindObjectOfType<ConfettiCelebration>();
+        if (confetti == null) confetti = gameObject.AddComponent<ConfettiCelebration>();
+        if (playerController == null) playerController = FindObjectOfType<PlayerController>();
         PowerPlantController.EnsureAllStructuresInitialized();
     }
 
@@ -133,17 +157,26 @@ public class TycoonManager : MonoBehaviour
         string location, float windMs, float radWm2, float cloudPercent, bool isOnline,
         float tempC = 28f, string conditionLabel = "Cerah Berawan", string timeLabel = "", bool isNight = false)
     {
+        ApplyWeatherMultipliers(solarMult, windMult, 1f, location, windMs, radWm2, cloudPercent,
+            isOnline, tempC, conditionLabel, timeLabel, isNight);
+    }
+
+    public void ApplyWeatherMultipliers(
+        float solarMult, float windMult, float rainMult,
+        string location, float windMs, float radWm2, float cloudPercent, bool isOnline,
+        float tempC = 28f, string conditionLabel = "Cerah Berawan", string timeLabel = "", bool isNight = false)
+    {
         solarMultiplier = Mathf.Clamp(solarMult, 0.8f, 1.2f);
         windMultiplier = Mathf.Clamp(windMult, 0.8f, 1.2f);
+        rainMultiplier = WeatherService.ClampRainMultiplier(rainMult);
         UpdateAtmosphere();
-        RecalculateEffectiveIncome();
-        NotifyStateChanged();
+        RefreshIncome();
 
         if (hudManager != null)
         {
             hudManager.UpdateWeatherDisplay(
                 location, windMs, radWm2, cloudPercent,
-                solarMultiplier, windMultiplier, isOnline,
+                solarMultiplier, windMultiplier, rainMultiplier, isOnline,
                 tempC, conditionLabel, timeLabel, isNight);
         }
     }
@@ -174,6 +207,9 @@ public class TycoonManager : MonoBehaviour
             case EnergyType.Wind:
                 brokenWindPenalty = Mathf.Max(0, brokenWindPenalty + delta);
                 break;
+            case EnergyType.Hydro:
+                brokenHydroPenalty = Mathf.Max(0, brokenHydroPenalty + delta);
+                break;
             default:
                 brokenOtherPenalty = Mathf.Max(0, brokenOtherPenalty + delta);
                 break;
@@ -202,6 +238,9 @@ public class TycoonManager : MonoBehaviour
                 break;
             case EnergyType.Wind:
                 windBaseIncome += addedIncome;
+                break;
+            case EnergyType.Hydro:
+                hydroBaseIncome += addedIncome;
                 break;
             default:
                 otherBaseIncome += addedIncome;
@@ -236,18 +275,38 @@ public class TycoonManager : MonoBehaviour
                 TriggerVictory();
             }
         }
+
+        progression.AddXP(100, "Pembangunan");
     }
 
     void RecalculateEffectiveIncome()
     {
         int activeSolar = Mathf.Max(0, solarBaseIncome - brokenSolarPenalty);
         int activeWind = Mathf.Max(0, windBaseIncome - brokenWindPenalty);
+        int activeHydro = Mathf.Max(0, hydroBaseIncome - brokenHydroPenalty);
         int activeOther = Mathf.Max(0, otherBaseIncome - brokenOtherPenalty);
+
+        float incomeHydro = activeHydro * (GameSettings.DemoMode ? 1f : WeatherService.ClampRainMultiplier(rainMultiplier));
 
         float effective = (activeSolar * solarMultiplier)
                         + (activeWind * windMultiplier)
+                        + incomeHydro
                         + activeOther;
         incomePerTick = Mathf.RoundToInt(effective);
+    }
+
+    void RefreshIncome()
+    {
+        RecalculateEffectiveIncome();
+        NotifyStateChanged();
+    }
+
+    void CelebrateLevelUp(int level)
+    {
+        if (isCompleted) return;
+        PlaySfx(victoryClip);
+        if (confetti != null && playerController != null)
+            confetti.PlayLevelUpBurst(playerController.transform);
     }
 
     public void UpdateAtmosphere()
@@ -362,7 +421,6 @@ public class TycoonManager : MonoBehaviour
         if (sfxSource != null && victoryClip != null)
             sfxSource.PlayOneShot(victoryClip);
 
-        ConfettiCelebration confetti = FindObjectOfType<ConfettiCelebration>();
         if (confetti != null)
             confetti.PlayCelebration();
 

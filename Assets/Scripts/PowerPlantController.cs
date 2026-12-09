@@ -309,6 +309,7 @@ public class PowerPlantController : MonoBehaviour
                 }
             }
         }
+        PlayerProgressionManager.Instance?.AddXP(60, "Perbaikan pembangkit");
     }
 
     public void EmitRepairSparks(int count = 3)

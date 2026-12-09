@@ -18,6 +18,7 @@ public class PauseMenu : MonoBehaviour
     public Slider fovSlider;
     public Toggle invertToggle;
     public Toggle fullscreenToggle;
+    public Toggle demoModeToggle;
     public TMP_Text qualityLabel;
     public TMP_Text sensitivityValue;
     public TMP_Text fovValue;
@@ -45,8 +46,66 @@ public class PauseMenu : MonoBehaviour
         Bind(fovSlider, GameSettings.FieldOfView, v => { GameSettings.FieldOfView = v; RefreshLabels(); });
         if (invertToggle != null) { invertToggle.isOn = GameSettings.InvertY; invertToggle.onValueChanged.AddListener(v => { GameSettings.InvertY = v; Click(); }); }
         if (fullscreenToggle != null) { fullscreenToggle.isOn = Screen.fullScreen; fullscreenToggle.onValueChanged.AddListener(v => { GameSettings.Fullscreen = v; Click(); }); }
+        if (demoModeToggle == null) demoModeToggle = CreateDemoModeToggle();
+        if (demoModeToggle != null)
+        {
+            RefreshDemoModeToggle();
+            demoModeToggle.onValueChanged.AddListener(value => { GameSettings.DemoMode = value; Click(); });
+            GameSettings.DemoModeChanged += RefreshDemoModeToggle;
+        }
         RefreshLabels();
     }
+
+    Toggle CreateDemoModeToggle()
+    {
+        if (settingsPanel == null) return null;
+        var card = settingsPanel.transform.Find("SettingsCard") as RectTransform;
+        if (card == null) return null;
+        card.sizeDelta += new Vector2(0f, 48f);
+
+        var row = new GameObject("DemoModeToggle", typeof(RectTransform), typeof(Image), typeof(Toggle));
+        var rect = (RectTransform)row.transform;
+        rect.SetParent(card, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 0.5f);
+        float qualityRowY = qualityLabel != null ? qualityLabel.rectTransform.anchoredPosition.y : -576f;
+        rect.anchoredPosition = new Vector2(40f, qualityRowY - 48f);
+        rect.sizeDelta = new Vector2(560f, 40f);
+        row.GetComponent<Image>().color = Color.clear;
+
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = Vector2.zero;
+        label.rectTransform.offsetMax = new Vector2(-44f, 0f);
+        if (qualityLabel != null) label.font = qualityLabel.font;
+        label.text = "Mode Demo (2–3 Menit)";
+        label.fontSize = 19f;
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.raycastTarget = false;
+
+        var box = new GameObject("Kotak", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        box.rectTransform.SetParent(rect, false);
+        box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(1f, 0.5f);
+        box.rectTransform.anchoredPosition = Vector2.zero;
+        box.rectTransform.sizeDelta = new Vector2(32f, 32f);
+        box.color = new Color(0.20f, 0.30f, 0.33f);
+        box.raycastTarget = false;
+
+        var check = new GameObject("Tanda", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        check.rectTransform.SetParent(box.transform, false);
+        check.rectTransform.sizeDelta = new Vector2(20f, 20f);
+        check.color = new Color(0.24f, 0.86f, 0.52f);
+        check.raycastTarget = false;
+
+        var toggle = row.GetComponent<Toggle>();
+        toggle.targetGraphic = box;
+        toggle.graphic = check;
+        return toggle;
+    }
+
+    void RefreshDemoModeToggle() => demoModeToggle.SetIsOnWithoutNotify(GameSettings.DemoMode);
 
     static void Bind(Slider s, float value, System.Action<float> onChange)
     {
@@ -145,6 +204,7 @@ public class PauseMenu : MonoBehaviour
 
     void OnDestroy()
     {
+        GameSettings.DemoModeChanged -= RefreshDemoModeToggle;
         IsPaused = false;
         AudioListener.pause = false;
     }

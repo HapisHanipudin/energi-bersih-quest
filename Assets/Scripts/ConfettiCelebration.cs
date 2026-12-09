@@ -20,6 +20,8 @@ public class ConfettiCelebration : MonoBehaviour
     private GameObject uiConfettiRoot;
     private readonly List<GameObject> worldEmitters = new List<GameObject>();
     private bool isCelebrating = false;
+    private ParticleSystem levelUpBurst;
+    private Material levelUpMaterial;
 
     static readonly Color[] ConfettiColors =
     {
@@ -44,6 +46,27 @@ public class ConfettiCelebration : MonoBehaviour
     {
         if (uiConfettiRoot != null)
             uiConfettiRoot.SetActive(visible);
+    }
+
+    public void PlayLevelUpBurst(Transform player)
+    {
+        Vector3 position = player.position + player.forward * 2f + Vector3.up;
+        if (levelUpBurst == null)
+        {
+            levelUpBurst = Create3DConfettiFountain(position, null, false).GetComponent<ParticleSystem>();
+            levelUpBurst.transform.SetParent(transform, true);
+        }
+        else
+        {
+            levelUpBurst.transform.position = position;
+            levelUpBurst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            levelUpBurst.Play();
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (levelUpMaterial != null) Destroy(levelUpMaterial);
     }
 
     void Update()
@@ -94,7 +117,7 @@ public class ConfettiCelebration : MonoBehaviour
         }
     }
 
-    GameObject Create3DConfettiFountain(Vector3 worldPos, Transform followTarget)
+    GameObject Create3DConfettiFountain(Vector3 worldPos, Transform followTarget, bool loop = true)
     {
         GameObject go = new GameObject("WorldConfetti_VFX");
         if (followTarget != null)
@@ -110,9 +133,9 @@ public class ConfettiCelebration : MonoBehaviour
 
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
         var main = ps.main;
-        main.loop = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(3.0f, 4.8f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(5.5f, 11.5f);
+        main.loop = loop;
+        main.startLifetime = loop ? new ParticleSystem.MinMaxCurve(3.0f, 4.8f) : new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+        main.startSpeed = loop ? new ParticleSystem.MinMaxCurve(5.5f, 11.5f) : new ParticleSystem.MinMaxCurve(1.5f, 4f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.28f);
         main.gravityModifier = 0.55f;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -136,8 +159,8 @@ public class ConfettiCelebration : MonoBehaviour
         main.startColor = minMaxColor;
 
         var em = ps.emission;
-        em.rateOverTime = 48f;
-        em.SetBursts(new[] { new ParticleSystem.Burst(0f, 90) });
+        em.rateOverTime = loop ? 48f : 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(loop ? 90 : 36)) });
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Cone;
@@ -156,8 +179,10 @@ public class ConfettiCelebration : MonoBehaviour
             Material m = new Material(sh);
             m.color = Color.white;
             psr.sharedMaterial = m;
+            if (!loop) levelUpMaterial = m;
         }
 
+        if (!loop) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ps.Play();
         return go;
     }

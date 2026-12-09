@@ -8,6 +8,7 @@ using UnityEngine.Networking;
 public class OpenMeteoCurrent
 {
     public string time;
+    public int interval;
     public float temperature_2m = 28f;
     public int weather_code = 1;
     public int is_day = 1;
@@ -88,6 +89,7 @@ public class WeatherService : MonoBehaviour
     public string weatherConditionLabel = "Cerah Berawan";
     public float solarMultiplier = 1f;
     public float windMultiplier = 1f;
+    [Range(0.8f, 1.2f)] public float rainMultiplier = 1f;
     public bool isOnlineData = false;
     public bool isLocationDetected = false;
 
@@ -129,6 +131,7 @@ public class WeatherService : MonoBehaviour
     private const string PrefCloud = "Weather_Cloud";
     private const string PrefTemp = "Weather_Temp";
     private const string PrefCode = "Weather_Code";
+    private const string PrefRainMultiplier = "Weather_RainMultiplier";
     private const string PrefCity = "Weather_City";
     private const string PrefLat = "Weather_Lat";
     private const string PrefLon = "Weather_Lon";
@@ -311,7 +314,7 @@ public class WeatherService : MonoBehaviour
     {
         string url = string.Format(
             CultureInfo.InvariantCulture,
-            "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,weather_code,is_day,precipitation,rain,wind_speed_10m,shortwave_radiation,cloud_cover&wind_speed_unit=ms&timezone=auto",
+            "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,weather_code,is_day,precipitation,rain,wind_speed_10m,shortwave_radiation,cloud_cover&wind_speed_unit=ms&precipitation_unit=mm&timezone=auto",
             latitude, longitude);
 
         using (UnityWebRequest request = UnityWebRequest.Get(url))
@@ -332,6 +335,10 @@ public class WeatherService : MonoBehaviour
                         currentTemperatureC = data.current.temperature_2m;
                         currentWeatherCode = data.current.weather_code;
                         currentPrecipitationMm = Mathf.Max(data.current.precipitation, data.current.rain);
+                        // Open-Meteo mengirim akumulasi presipitasi per interval.
+                        int interval = data.current.interval > 0 ? data.current.interval : 900;
+                        float precipitationMmPerHour = data.current.precipitation * (3600f / interval);
+                        rainMultiplier = ClampRainMultiplier(0.8f + 0.08f * precipitationMmPerHour);
                         weatherConditionLabel = DescribeWeatherCode(currentWeatherCode, IsNightTime);
                         isOnlineData = true;
 
@@ -361,6 +368,7 @@ public class WeatherService : MonoBehaviour
 
     void ApplyFallbackValues()
     {
+        rainMultiplier = ClampRainMultiplier(PlayerPrefs.GetFloat(PrefRainMultiplier, 1f));
         if (PlayerPrefs.GetInt(PrefHasCache, 0) == 1)
         {
             currentWindMs = PlayerPrefs.GetFloat(PrefWind, defaultWindMs);
@@ -390,8 +398,12 @@ public class WeatherService : MonoBehaviour
         PlayerPrefs.SetFloat(PrefCloud, currentCloudCover);
         PlayerPrefs.SetFloat(PrefTemp, currentTemperatureC);
         PlayerPrefs.SetInt(PrefCode, currentWeatherCode);
+        PlayerPrefs.SetFloat(PrefRainMultiplier, rainMultiplier);
         PlayerPrefs.Save();
     }
+
+    internal static float ClampRainMultiplier(float multiplier) =>
+        float.IsNaN(multiplier) ? 1f : Mathf.Clamp(multiplier, 0.8f, 1.2f);
 
     void RecalculateMultipliers()
     {
@@ -486,7 +498,7 @@ public class WeatherService : MonoBehaviour
         {
             string timeText = DateTime.Now.ToString("HH:mm") + " • " + TimePeriodLabel;
             TycoonManager.Instance.ApplyWeatherMultipliers(
-                solarMultiplier, windMultiplier,
+                solarMultiplier, windMultiplier, rainMultiplier,
                 locationName, currentWindMs, currentRadiationWm2, currentCloudCover, isOnlineData,
                 currentTemperatureC, weatherConditionLabel, timeText, IsNightTime);
         }
