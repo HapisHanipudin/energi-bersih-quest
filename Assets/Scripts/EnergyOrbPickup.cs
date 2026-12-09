@@ -33,6 +33,10 @@ public class EnergyOrbPickup : MonoBehaviour
             TycoonManager.Instance.AddCoins(coinValue);
             TycoonManager.Instance.PlaySfx(pickupClip);
         }
+        if (GameProgressManager.Instance != null)
+        {
+            GameProgressManager.Instance.RecordOrbCollected();
+        }
         Destroy(gameObject);
     }
 }

@@ -2,25 +2,12 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Esc opens the pause menu (Lanjutkan / Pengaturan / Main Ulang / Keluar ke beranda).
-// Settings controls are built by the HUD styler and wired here at runtime.
+// Esc opens the themed Pause Menu (Resume / Upgrades / Mission Log / Save / Load /
+// Options / Replay / Main Menu / Quit). Delegates Options & Save/Load to FeatureUIManager.
 public class PauseMenu : MonoBehaviour
 {
     public GameObject pausePanel;
     public GameObject settingsPanel;
-
-    [Header("Settings controls")]
-    public Slider masterSlider;
-    public Slider sfxSlider;
-    public Slider ambientSlider;
-    public Slider musicSlider;
-    public Slider sensitivitySlider;
-    public Slider fovSlider;
-    public Toggle invertToggle;
-    public Toggle fullscreenToggle;
-    public TMP_Text qualityLabel;
-    public TMP_Text sensitivityValue;
-    public TMP_Text fovValue;
 
     [Header("Audio")]
     public AudioClip clickClip;
@@ -33,56 +20,23 @@ public class PauseMenu : MonoBehaviour
     void Start()
     {
         player = FindObjectOfType<PlayerController>();
-        pausePanel.SetActive(false);
-        settingsPanel.SetActive(false);
         IsPaused = false;
 
-        Bind(masterSlider, GameSettings.MasterVolume, v => GameSettings.MasterVolume = v);
-        Bind(sfxSlider, GameSettings.SfxVolume, v => GameSettings.SfxVolume = v);
-        Bind(ambientSlider, GameSettings.AmbientVolume, v => GameSettings.AmbientVolume = v);
-        Bind(musicSlider, GameSettings.MusicVolume, v => GameSettings.MusicVolume = v);
-        Bind(sensitivitySlider, GameSettings.MouseSensitivity, v => { GameSettings.MouseSensitivity = v; RefreshLabels(); });
-        Bind(fovSlider, GameSettings.FieldOfView, v => { GameSettings.FieldOfView = v; RefreshLabels(); });
-        if (invertToggle != null) { invertToggle.isOn = GameSettings.InvertY; invertToggle.onValueChanged.AddListener(v => { GameSettings.InvertY = v; Click(); }); }
-        if (fullscreenToggle != null) { fullscreenToggle.isOn = Screen.fullScreen; fullscreenToggle.onValueChanged.AddListener(v => { GameSettings.Fullscreen = v; Click(); }); }
-        RefreshLabels();
-    }
+        // Always build/ensure the themed tall pause panel matching the reference PNG
+        BuildThemedPausePanel();
 
-    static void Bind(Slider s, float value, System.Action<float> onChange)
-    {
-        if (s == null) return;
-        s.SetValueWithoutNotify(value);
-        s.onValueChanged.AddListener(v => onChange(v));
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
     }
-
-    void RefreshLabels()
-    {
-        if (sensitivityValue != null) sensitivityValue.text = GameSettings.MouseSensitivity.ToString("0.0");
-        if (fovValue != null) fovValue.text = Mathf.RoundToInt(GameSettings.FieldOfView) + "°";
-        if (qualityLabel != null) qualityLabel.text = QualityName(GameSettings.Quality);
-    }
-
-    // Three named presets mapped onto the project's quality levels, so every step changes something.
-    static readonly string[] PresetNames = { "Rendah", "Sedang", "Tinggi" };
-    static int PresetLevel(int preset)
-    {
-        int last = QualitySettings.names.Length - 1;
-        return preset == 0 ? Mathf.Min(1, last) : preset == 1 ? (last + 1) / 2 : last; // 6 levels: 1, 3, 5
-    }
-    static int CurrentPreset()
-    {
-        int level = GameSettings.Quality, best = 0;
-        for (int i = 1; i < PresetNames.Length; i++)
-            if (Mathf.Abs(PresetLevel(i) - level) < Mathf.Abs(PresetLevel(best) - level)) best = i;
-        return best;
-    }
-    static string QualityName(int level) => PresetNames[CurrentPreset()];
 
     void Update()
     {
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        if (settingsPanel.activeSelf) { CloseSettings(); return; }
+
+        if (FeatureUIManager.IsBlockingGameplay) return;
+        if (settingsPanel != null && settingsPanel.activeSelf) { CloseSettings(); return; }
         if (HomeScreenManager.IsAtHome) return;
+
         if (IsPaused) Resume(); else Pause();
     }
 
@@ -93,7 +47,11 @@ public class PauseMenu : MonoBehaviour
         cursorWasLocked = Cursor.lockState == CursorLockMode.Locked;
         Time.timeScale = 0f;
         AudioListener.pause = true;
-        pausePanel.SetActive(true);
+        if (pausePanel != null)
+        {
+            pausePanel.transform.SetAsLastSibling();
+            pausePanel.SetActive(true);
+        }
         if (player != null) player.SetCursorLocked(false);
     }
 
@@ -103,25 +61,102 @@ public class PauseMenu : MonoBehaviour
         IsPaused = false;
         Time.timeScale = 1f;
         AudioListener.pause = false;
-        pausePanel.SetActive(false);
-        settingsPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
         if (player != null && cursorWasLocked) player.SetCursorLocked(true);
     }
 
-    public void OpenSettings() { Click(); settingsPanel.SetActive(true); pausePanel.SetActive(false); }
-    public void CloseSettings() { Click(); settingsPanel.SetActive(false); if (!HomeScreenManager.IsAtHome && pausePanel != null) pausePanel.SetActive(true); PlayerPrefs.Save(); }
+    public void OpenUpgradesFromPause()
+    {
+        Click();
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (FeatureUIManager.Instance != null)
+            FeatureUIManager.Instance.OpenUpgrades(() => { if (IsPaused && pausePanel != null) pausePanel.SetActive(true); });
+    }
 
-    public void QualityPrev() { GameSettings.Quality = PresetLevel(Mathf.Max(0, CurrentPreset() - 1)); Click(); RefreshLabels(); }
-    public void QualityNext() { GameSettings.Quality = PresetLevel(Mathf.Min(PresetNames.Length - 1, CurrentPreset() + 1)); Click(); RefreshLabels(); }
+    public void OpenMissionFromPause()
+    {
+        Click();
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (FeatureUIManager.Instance != null)
+            FeatureUIManager.Instance.OpenMissionLog(() => { if (IsPaused && pausePanel != null) pausePanel.SetActive(true); });
+    }
+
+    public void OpenSaveFromPause()
+    {
+        Click();
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (FeatureUIManager.Instance != null)
+            FeatureUIManager.Instance.OpenSaveLoad(true, () => { if (IsPaused && pausePanel != null) pausePanel.SetActive(true); });
+    }
+
+    public void OpenLoadFromPause()
+    {
+        Click();
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (FeatureUIManager.Instance != null)
+            FeatureUIManager.Instance.OpenSaveLoad(false, () => { if (IsPaused && pausePanel != null) pausePanel.SetActive(true); });
+    }
+
+    public void OpenSettings()
+    {
+        Click();
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.OpenSettings(() =>
+            {
+                if (IsPaused && pausePanel != null) pausePanel.SetActive(true);
+            });
+            return;
+        }
+        if (settingsPanel != null) settingsPanel.SetActive(true);
+    }
+
+    public void CloseSettings()
+    {
+        Click();
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (!HomeScreenManager.IsAtHome && pausePanel != null) pausePanel.SetActive(true);
+        PlayerPrefs.Save();
+    }
 
     public void RestartFromPause()
     {
-        IsPaused = false;
-        AudioListener.pause = false;
-        FindObjectOfType<HUDManager>().RestartGame();
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.ShowConfirm(
+                GameSettings.Tr("Ulangi Tahap?", "Restart Level?"),
+                GameSettings.Tr("Progres yang belum disimpan akan hilang. Yakin mulai ulang tahap ini?", "Unsaved progress will be lost. Restart this level?"),
+                ExecuteRestart);
+            return;
+        }
+        ExecuteRestart();
     }
 
-    public void Quit()
+    void ExecuteRestart()
+    {
+        Click();
+        IsPaused = false;
+        AudioListener.pause = false;
+        var hud = FindObjectOfType<HUDManager>();
+        if (hud != null) hud.RestartGame();
+    }
+
+    public void BackToMainMenu()
+    {
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.ShowConfirm(
+                GameSettings.Tr("Ke Menu Utama?", "Return to Main Menu?"),
+                GameSettings.Tr("Pastikan progresmu sudah disimpan. Kembali ke Menu Utama sekarang?", "Make sure your progress is saved. Return to Main Menu now?"),
+                ExecuteBackToMainMenu);
+            return;
+        }
+        ExecuteBackToMainMenu();
+    }
+
+    void ExecuteBackToMainMenu()
     {
         Click();
         PlayerPrefs.Save();
@@ -130,10 +165,69 @@ public class PauseMenu : MonoBehaviour
         HomeScreenManager.ExitToHomeScreen();
     }
 
-    // UI click plays even while paused (AudioListener.pause would mute it otherwise).
+    public void QuitGameFromPause()
+    {
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.ShowConfirm(
+                GameSettings.Tr("Keluar Game?", "Quit Game?"),
+                GameSettings.Tr("Progres yang belum disimpan akan hilang. Yakin ingin keluar?", "Unsaved progress will be lost. Quit the game?"),
+                ExecuteQuit);
+            return;
+        }
+        ExecuteQuit();
+    }
+
+    void ExecuteQuit()
+    {
+        Click();
+        PlayerPrefs.Save();
+        GameProgressManager.Instance?.SaveProfile();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    void BuildThemedPausePanel()
+    {
+        Transform existing = transform.Find("PausePanel");
+        if (existing != null) Destroy(existing.gameObject);
+
+        ThemeUI.EnsureAssets();
+        var overlay = ThemeUI.CreateOverlay("PausePanel", transform, ThemeUI.Colors.OverlayDim, true);
+        pausePanel = overlay.gameObject;
+
+        // Tall narrow cream card matching the reference PNG's Pause / Options menu
+        var card = ThemeUI.CreateRibbonCard("PauseCard", overlay, "JEDA / PAUSE", new Vector2(390f, 650f), 250f, Resume);
+
+        var items = new (string label, ThemeUI.ButtonRole role, UnityEngine.Events.UnityAction action)[]
+        {
+            ("LANJUTKAN", ThemeUI.ButtonRole.Primary, Resume),
+            ("UPGRADES (U)", ThemeUI.ButtonRole.Secondary, OpenUpgradesFromPause),
+            ("LOG MISI (M)", ThemeUI.ButtonRole.Secondary, OpenMissionFromPause),
+            ("SIMPAN GAME", ThemeUI.ButtonRole.Secondary, OpenSaveFromPause),
+            ("MUAT GAME", ThemeUI.ButtonRole.Secondary, OpenLoadFromPause),
+            ("PENGATURAN", ThemeUI.ButtonRole.Secondary, OpenSettings),
+            ("ULANGI TAHAP", ThemeUI.ButtonRole.Secondary, RestartFromPause),
+            ("MENU UTAMA", ThemeUI.ButtonRole.Secondary, BackToMainMenu),
+            ("KELUAR", ThemeUI.ButtonRole.Danger, QuitGameFromPause)
+        };
+
+        float y = -74f;
+        for (int i = 0; i < items.Length; i++)
+        {
+            var btn = ThemeUI.CreateGlossyButton("PauseBtn_" + i, card, items[i].label,
+                new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(316f, 50f),
+                items[i].role, items[i].action, 17f);
+            btn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
+            y -= 60f;
+        }
+    }
+
     void Click()
     {
-        // Drop UI focus so the clicked button doesn't stay highlighted on the next screen.
         if (UnityEngine.EventSystems.EventSystem.current != null)
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         if (clickClip == null) return;

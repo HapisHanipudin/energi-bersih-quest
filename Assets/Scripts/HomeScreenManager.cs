@@ -6,7 +6,8 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
 // Manages the in-scene Homescreen overlay, scenic orbiting island camera,
-// "Tentang & Cara Main" modal, and smooth transition into first-person gameplay.
+// Main Menu actions (Continue / New Game / Load / Stages / Achievements / Profile / Options / About / Credits / Quit),
+// and smooth transition into first-person gameplay.
 public class HomeScreenManager : MonoBehaviour
 {
     public static HomeScreenManager Instance { get; private set; }
@@ -20,14 +21,24 @@ public class HomeScreenManager : MonoBehaviour
     public CanvasGroup homeCanvasGroup;
 
     [Header("Buttons")]
-    public UnityEngine.UI.Button playButton;
+    public UnityEngine.UI.Button continueButton;
+    public UnityEngine.UI.Button newGameButton;
+    public UnityEngine.UI.Button loadGameButton;
+    public UnityEngine.UI.Button levelsButton;
+    public UnityEngine.UI.Button achievementsButton;
+    public UnityEngine.UI.Button profileButton;
     public UnityEngine.UI.Button aboutButton;
     public UnityEngine.UI.Button settingsButton;
+    public UnityEngine.UI.Button creditsButton;
     public UnityEngine.UI.Button quitButton;
     public UnityEngine.UI.Button aboutCloseButton;
 
-    [Header("Live Weather Display")]
+    // Legacy alias kept for compatibility with older callers
+    public UnityEngine.UI.Button playButton { get => newGameButton; set => newGameButton = value; }
+
+    [Header("Live Displays")]
     public TMP_Text homeWeatherText;
+    public TMP_Text profileChipText;
 
     [Header("Audio")]
     public AudioClip clickClip;
@@ -39,26 +50,6 @@ public class HomeScreenManager : MonoBehaviour
     public float orbitSpeedDeg = 5.5f;
     public float transitionDuration = 0.6f;
 
-    // Color tokens matching HudStyler visual direction
-    public static class Palette
-    {
-        public static readonly Color Panel = new Color(0.06f, 0.11f, 0.14f, 0.86f);
-        public static readonly Color PanelSolid = new Color(0.06f, 0.11f, 0.14f, 0.96f);
-        public static readonly Color CardInset = new Color(1f, 1f, 1f, 0.06f);
-        public static readonly Color Scrim = new Color(0.02f, 0.06f, 0.09f, 0.36f);
-        public static readonly Color OverlayDim = new Color(0.02f, 0.05f, 0.06f, 0.72f);
-        public static readonly Color TextPrimary = new Color(0.96f, 0.97f, 0.96f, 1f);
-        public static readonly Color TextMuted = new Color(0.66f, 0.74f, 0.77f, 1f);
-        public static readonly Color TextBody = new Color(0.82f, 0.88f, 0.90f, 1f);
-        public static readonly Color Green = new Color(0.24f, 0.86f, 0.52f, 1f);
-        public static readonly Color GreenDark = new Color(0.03f, 0.18f, 0.10f, 1f);
-        public static readonly Color Gold = new Color(1f, 0.79f, 0.24f, 1f);
-        public static readonly Color Cyan = new Color(0.29f, 0.66f, 0.91f, 1f);
-        public static readonly Color Track = new Color(1f, 1f, 1f, 0.12f);
-        public static readonly Color SecondaryBtn = new Color(1f, 1f, 1f, 0.18f);
-        public static readonly Color SubtleBtn = new Color(1f, 1f, 1f, 0.10f);
-    }
-
     private static readonly string[] GameplayHudNames =
     {
         "CoinCard",
@@ -66,7 +57,8 @@ public class HomeScreenManager : MonoBehaviour
         "MissionPill",
         "WeatherCard",
         "Crosshair",
-        "ControlsHint"
+        "ControlsHint",
+        "QuickActionsBar"
     };
 
     private readonly List<GameObject> gameplayHudObjects = new List<GameObject>();
@@ -79,7 +71,6 @@ public class HomeScreenManager : MonoBehaviour
     private float orbitAngleDeg = -35f;
     private bool isTransitioning;
 
-    // Auto-bootstrap whenever a gameplay scene loads even if the Editor menu builder hasn't been run yet.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void RegisterBootstrap()
     {
@@ -131,7 +122,7 @@ public class HomeScreenManager : MonoBehaviour
             IsAtHome = true;
         }
 
-        if (homePanel == null)
+        if (homePanel == null || homePanel.transform.Find("HomeHeroCard/ContinueButton") == null)
         {
             BuildRuntimeFromCanvasResources();
         }
@@ -161,7 +152,11 @@ public class HomeScreenManager : MonoBehaviour
         if (TycoonManager.Instance != null)
             TycoonManager.Instance.OnStateChanged += RefreshWeather;
 
+        if (GameProgressManager.Instance != null)
+            GameProgressManager.Instance.OnProgressUpdated += RefreshHomeSummary;
+
         RefreshWeather();
+        RefreshHomeSummary();
 
         if (IsAtHome)
         {
@@ -203,6 +198,9 @@ public class HomeScreenManager : MonoBehaviour
     {
         if (TycoonManager.Instance != null)
             TycoonManager.Instance.OnStateChanged -= RefreshWeather;
+        if (GameProgressManager.Instance != null)
+            GameProgressManager.Instance.OnProgressUpdated -= RefreshHomeSummary;
+
         if (Instance == this)
         {
             Instance = null;
@@ -217,10 +215,67 @@ public class HomeScreenManager : MonoBehaviour
         StartCoroutine(TransitionToGameplay());
     }
 
+    public void ContinueGame()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        var pm = GameProgressManager.Instance;
+        if (pm != null)
+        {
+            int latest = pm.GetMostRecentSlotIndex();
+            if (latest >= 0)
+            {
+                PlayClick();
+                pm.LoadFromSlot(latest);
+                return;
+            }
+        }
+        StartGame();
+    }
+
+    public void OpenNewGame()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        if (FeatureUIManager.Instance != null)
+            FeatureUIManager.Instance.OpenNewGame();
+        else
+            StartGame();
+    }
+
+    public void OpenLoadGame()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        FeatureUIManager.Instance?.OpenSaveLoad(false);
+    }
+
+    public void OpenLevels()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        FeatureUIManager.Instance?.OpenLevelSelect();
+    }
+
+    public void OpenAchievements()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        FeatureUIManager.Instance?.OpenAchievements();
+    }
+
+    public void OpenProfile()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        FeatureUIManager.Instance?.OpenProfile();
+    }
+
+    public void OpenCredits()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        FeatureUIManager.Instance?.OpenCredits();
+    }
+
     public void OpenAbout()
     {
         if (!IsAtHome || isTransitioning || aboutPanel == null) return;
         PlayClick();
+        aboutPanel.transform.SetAsLastSibling();
         aboutPanel.SetActive(true);
     }
 
@@ -234,6 +289,11 @@ public class HomeScreenManager : MonoBehaviour
     public void OpenSettings()
     {
         if (!IsAtHome || isTransitioning) return;
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.OpenSettings();
+            return;
+        }
         if (pauseMenu != null && pauseMenu.settingsPanel != null)
         {
             PlayClick();
@@ -243,8 +303,22 @@ public class HomeScreenManager : MonoBehaviour
 
     public void QuitGame()
     {
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.ShowConfirm(
+                GameSettings.Tr("Keluar Game?", "Quit Game?"),
+                GameSettings.Tr("Yakin ingin keluar dari Energi Bersih Quest?", "Are you sure you want to quit Energi Bersih Quest?"),
+                ExecuteQuit);
+            return;
+        }
+        ExecuteQuit();
+    }
+
+    void ExecuteQuit()
+    {
         PlayClick();
         PlayerPrefs.Save();
+        GameProgressManager.Instance?.SaveProfile();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -284,6 +358,7 @@ public class HomeScreenManager : MonoBehaviour
             homeCanvasGroup.blocksRaycasts = true;
         }
         if (aboutPanel != null) aboutPanel.SetActive(false);
+        RefreshHomeSummary();
     }
 
     IEnumerator TransitionToGameplay()
@@ -341,6 +416,12 @@ public class HomeScreenManager : MonoBehaviour
             playerController.SetInputEnabled(true);
     }
 
+    public void RefreshCacheAfterHudBuild()
+    {
+        CacheGameplayHudObjects();
+        if (IsAtHome) SetGameplayHudVisible(false);
+    }
+
     void CacheGameplayHudObjects()
     {
         gameplayHudObjects.Clear();
@@ -361,35 +442,70 @@ public class HomeScreenManager : MonoBehaviour
         }
     }
 
+    void RefreshHomeSummary()
+    {
+        var pm = GameProgressManager.Instance;
+        if (pm == null) return;
+
+        bool hasSave = pm.HasAnySave();
+        if (continueButton != null)
+        {
+            continueButton.interactable = hasSave;
+            var lbl = continueButton.GetComponentInChildren<TMP_Text>();
+            if (lbl != null)
+            {
+                if (hasSave)
+                {
+                    var latest = pm.ReadSaveSlot(pm.GetMostRecentSlotIndex());
+                    lbl.text = $"LANJUTKAN ({Mathf.RoundToInt(latest.cleanEnergyPercent)}%)";
+                }
+                else
+                {
+                    lbl.text = "LANJUTKAN (BELUM ADA SAVE)";
+                }
+            }
+        }
+
+        if (loadGameButton != null)
+            loadGameButton.interactable = hasSave;
+
+        if (profileChipText != null)
+        {
+            profileChipText.text = $"<b>{pm.Profile.playerName}</b>  ·  Lv.{pm.GetPlayerLevel()}  ·  {pm.GetTotalStars()}/15 ★  ·  {pm.GetUnlockedAchievementCount()}/7 🏆";
+        }
+    }
+
     void RefreshWeather()
     {
         if (homeWeatherText == null) return;
         var ws = WeatherService.Instance;
         if (ws == null)
         {
-            homeWeatherText.text =
-                "<size=72%><color=#A9BCC4>CUACA REALTIME</color></size>\n" +
-                "Memuat data Open-Meteo...";
+            homeWeatherText.text = "<b>CUACA REALTIME</b>\nMemuat data Open-Meteo...";
             return;
         }
 
         string status = ws.isOnlineData
-            ? "<color=#3DDC84>● LIVE</color>"
-            : "<color=#FFC93C>● OFFLINE</color>";
+            ? "<color=#1C4F12>● LIVE</color>"
+            : "<color=#9A5800>● OFFLINE</color>";
 
         homeWeatherText.text =
-            $"<size=72%><color=#A9BCC4>CUACA {ws.locationName.ToUpperInvariant()}</color>   {status}</size>\n" +
-            $"Radiasi <b>{ws.currentRadiationWm2:F0}</b> W/m²   ·   Angin <b>{ws.currentWindMs:F1}</b> m/s   ·   Awan <b>{ws.currentCloudCover:F0}</b>%\n" +
-            $"<size=80%><color=#A9BCC4>Efisiensi</color>  Surya <color={MultColor(ws.solarMultiplier)}>{ws.solarMultiplier:F2}x</color>   Angin <color={MultColor(ws.windMultiplier)}>{ws.windMultiplier:F2}x</color></size>";
+            $"<b>CUACA {ws.locationName.ToUpperInvariant()}</b>   {status}\n" +
+            $"Radiasi <b>{ws.currentRadiationWm2:F0}</b> W/m²  ·  Angin <b>{ws.currentWindMs:F1}</b> m/s  ·  Awan <b>{ws.currentCloudCover:F0}</b>%\n" +
+            $"Efisiensi Surya <b>{ws.solarMultiplier:F2}x</b>  ·  Angin <b>{ws.windMultiplier:F2}x</b>";
     }
-
-    static string MultColor(float m) => m >= 1.0f ? "#3DDC84" : (m >= 0.9f ? "#FFC93C" : "#FF6B5B");
 
     void WireButtons()
     {
-        BindButton(playButton, StartGame);
+        BindButton(continueButton, ContinueGame);
+        BindButton(newGameButton, OpenNewGame);
+        BindButton(loadGameButton, OpenLoadGame);
+        BindButton(levelsButton, OpenLevels);
+        BindButton(achievementsButton, OpenAchievements);
+        BindButton(profileButton, OpenProfile);
         BindButton(aboutButton, OpenAbout);
         BindButton(settingsButton, OpenSettings);
+        BindButton(creditsButton, OpenCredits);
         BindButton(quitButton, QuitGame);
         BindButton(aboutCloseButton, CloseAbout);
     }
@@ -415,17 +531,8 @@ public class HomeScreenManager : MonoBehaviour
 
     void BuildRuntimeFromCanvasResources()
     {
-        Sprite rounded = null;
-        Sprite circle = null;
         TMP_FontAsset font = null;
         TMP_FontAsset fontBold = null;
-
-        foreach (var img in GetComponentsInChildren<UnityEngine.UI.Image>(true))
-        {
-            if (img.sprite == null) continue;
-            if (rounded == null && img.sprite.name == "UI_Rounded") rounded = img.sprite;
-            else if (circle == null && img.sprite.name == "UI_Circle") circle = img.sprite;
-        }
 
         foreach (var tmp in GetComponentsInChildren<TMP_Text>(true))
         {
@@ -434,13 +541,10 @@ public class HomeScreenManager : MonoBehaviour
             else if (font == null && tmp.font.name.Contains("Medium")) font = tmp.font;
         }
 
-        if (font == null) font = TMP_Settings.defaultFontAsset;
-        if (fontBold == null) fontBold = font;
-
-        BuildUI(this, transform, rounded, circle, font, fontBold);
+        BuildUI(this, transform, null, null, font, fontBold);
     }
 
-    // Shared UI builder used both by Runtime fallback and Editor HudStyler/HomeScreenBuilder.
+    // Shared UI builder used by both Runtime bootstrap and Editor HudStyler.
     public static void BuildUI(
         HomeScreenManager mgr,
         Transform canvasRoot,
@@ -450,140 +554,151 @@ public class HomeScreenManager : MonoBehaviour
         TMP_FontAsset fontBold)
     {
         if (mgr == null || canvasRoot == null) return;
+        ThemeUI.EnsureAssets(font, fontBold);
 
         DestroyExistingChild(canvasRoot, "HomePanel");
         DestroyExistingChild(canvasRoot, "AboutPanel");
 
         // --- Full-screen HomePanel ---
-        var homeRt = CreateBox("HomePanel", canvasRoot, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.Scrim, null, false);
-        homeRt.anchorMin = Vector2.zero;
-        homeRt.anchorMax = Vector2.one;
-        homeRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+        var homeRt = ThemeUI.CreateOverlay("HomePanel", canvasRoot, ThemeUI.Colors.ScrimHome, true);
         var cg = homeRt.gameObject.AddComponent<CanvasGroup>();
-
         mgr.homePanel = homeRt.gameObject;
         mgr.homeCanvasGroup = cg;
 
-        // --- Left Hero Card ---
-        var hero = CreateBox("HomeHeroCard", homeRt, new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(580f, 700f), Palette.Panel, rounded, true);
+        // --- Left Hero Card (Warm Cream + Green Ribbon) ---
+        var hero = ThemeUI.CreateCard("HomeHeroCard", homeRt, new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(580f, 770f), false);
         hero.pivot = new Vector2(0f, 0.5f);
-        hero.anchoredPosition = new Vector2(56f, 0f);
+        hero.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
-        var accentBar = CreateBox("HeroAccentBar", hero, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(8f, 0f), Palette.Green, null, false);
-        accentBar.anchorMin = new Vector2(0f, 0f);
-        accentBar.anchorMax = new Vector2(0f, 1f);
-        accentBar.pivot = new Vector2(0f, 0.5f);
-        accentBar.sizeDelta = new Vector2(8f, -48f);
-        accentBar.anchoredPosition = new Vector2(0f, 0f);
+        var ribbon = ThemeUI.CreateSlicedBox("HomeRibbon", hero, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon,
+            new Vector2(0.5f, 1f), new Vector2(0f, 14f), new Vector2(340f, 52f));
+        ribbon.pivot = new Vector2(0.5f, 1f);
+        var ribbonTxt = ThemeUI.CreateLabel("RibbonText", ribbon, "MISI SDG 7 · ENERGI BERSIH", 17f, FontStyles.Bold,
+            ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(320f, 40f));
+        ThemeUI.AddTextShadow(ribbonTxt);
 
-        // SDG 7 pill badge
-        var sdgCircle = CreateImg("SdgCircle", hero, circle, Palette.Green, new Vector2(0f, 1f), new Vector2(44f, -44f), new Vector2(44f, 44f));
-        sdgCircle.rectTransform.pivot = new Vector2(0f, 1f);
-        CreateLabel("SdgNum", sdgCircle.transform, "7", 24f, FontStyles.Bold, Palette.GreenDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), font, fontBold);
-
-        var sdgLabel = CreateLabel("SdgKicker", hero, "MISI SDG 7  ·  ENERGI BERSIH", 14f, FontStyles.Bold, Palette.Green, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(102f, -44f), new Vector2(420f, 44f), font, fontBold);
-        sdgLabel.rectTransform.pivot = new Vector2(0f, 1f);
-        sdgLabel.characterSpacing = 6f;
-
-        // Display Title
-        var titleTop = CreateLabel("TitleTop", hero, "ENERGI BERSIH", 50f, FontStyles.Bold, Palette.TextPrimary, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(44f, -108f), new Vector2(500f, 60f), font, fontBold);
+        // Title
+        var titleTop = ThemeUI.CreateLabel("TitleTop", hero, "ENERGI BERSIH", 46f, FontStyles.Bold, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(40f, -66f), new Vector2(500f, 54f));
         titleTop.rectTransform.pivot = new Vector2(0f, 1f);
 
-        var titleSub = CreateLabel("TitleBottom", hero, "QUEST", 56f, FontStyles.Bold, Palette.Green, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(44f, -162f), new Vector2(500f, 68f), font, fontBold);
+        var titleSub = ThemeUI.CreateLabel("TitleBottom", hero, "QUEST", 52f, FontStyles.Bold, ThemeUI.Colors.GreenDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(40f, -116f), new Vector2(500f, 60f));
         titleSub.rectTransform.pivot = new Vector2(0f, 1f);
         titleSub.characterSpacing = 4f;
 
-        // Subtitle / Story hook
-        var desc = CreateLabel(
-            "HeroSubtitle",
-            hero,
+        var desc = ThemeUI.CreateLabel("HeroSubtitle", hero,
             "Bangun pembangkit surya, angin, dan mikrohidro untuk menggantikan PLTU batu bara di desa pesisir.",
-            18f,
-            FontStyles.Normal,
-            Palette.TextBody,
-            TextAlignmentOptions.TopLeft,
-            new Vector2(0f, 1f),
-            new Vector2(44f, -242f),
-            new Vector2(492f, 68f),
-            font,
-            fontBold);
+            16f, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft,
+            new Vector2(0f, 1f), new Vector2(40f, -184f), new Vector2(500f, 54f));
         desc.rectTransform.pivot = new Vector2(0f, 1f);
-        desc.lineSpacing = 8f;
+        desc.lineSpacing = 6f;
 
-        // Divider rule
-        var rule = CreateBox("HeroRule", hero, new Vector2(0f, 1f), new Vector2(44f, -326f), new Vector2(492f, 2f), Palette.Track, null, false);
-        rule.pivot = new Vector2(0f, 1f);
+        // Profile Quick Chip
+        var profChip = ThemeUI.CreateCard("ProfileChip", hero, new Vector2(0.5f, 1f), new Vector2(0f, -246f), new Vector2(500f, 44f), true);
+        profChip.pivot = new Vector2(0.5f, 1f);
+        mgr.profileChipText = ThemeUI.CreateLabel("ProfileChipText", profChip, "Eko-Pionir  ·  Lv.1  ·  0/15 ★", 15f, FontStyles.Bold,
+            ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(472f, 36f));
 
-        // Action Buttons Stack
-        mgr.playButton = CreateButton("PlayButton", hero, "Mulai Bermain", new Vector2(0f, 1f), new Vector2(44f, -350f), new Vector2(492f, 64f), ButtonStyle.Primary, rounded, font, fontBold);
-        mgr.aboutButton = CreateButton("AboutButton", hero, "Tentang & Cara Main", new Vector2(0f, 1f), new Vector2(44f, -430f), new Vector2(492f, 54f), ButtonStyle.Secondary, rounded, font, fontBold);
-        mgr.settingsButton = CreateButton("SettingsButton", hero, "Pengaturan", new Vector2(0f, 1f), new Vector2(44f, -498f), new Vector2(492f, 54f), ButtonStyle.Secondary, rounded, font, fontBold);
-        mgr.quitButton = CreateButton("QuitButton", hero, "Keluar", new Vector2(0f, 1f), new Vector2(44f, -566f), new Vector2(492f, 50f), ButtonStyle.Subtle, rounded, font, fontBold);
+        // Primary Menu Buttons Stack
+        mgr.continueButton = ThemeUI.CreateGlossyButton("ContinueButton", hero, "LANJUTKAN",
+            new Vector2(0.5f, 1f), new Vector2(0f, -306f), new Vector2(500f, 58f), ThemeUI.ButtonRole.Primary, null, 20f);
+        mgr.continueButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
 
-        // Card footer hint
-        var footer = CreateLabel("HeroFooter", hero, "<b>WASD</b> Gerak   ·   <b>Shift</b> Lari   ·   <b>Space</b> Lompat   ·   <b>Esc</b> Menu", 14f, FontStyles.Normal, Palette.TextMuted, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(44f, 28f), new Vector2(492f, 26f), font, fontBold);
-        footer.rectTransform.pivot = new Vector2(0f, 0f);
+        mgr.newGameButton = ThemeUI.CreateGlossyButton("NewGameButton", hero, "MULAI BARU (NEW GAME)",
+            new Vector2(0.5f, 1f), new Vector2(0f, -376f), new Vector2(500f, 54f), ThemeUI.ButtonRole.Primary, null, 19f);
+        mgr.newGameButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
 
-        // --- Top-Right Live Weather Card ---
-        var weatherCard = CreateBox("HomeWeatherCard", homeRt, new Vector2(1f, 1f), new Vector2(-48f, -40f), new Vector2(520f, 114f), Palette.Panel, rounded, true);
+        mgr.loadGameButton = ThemeUI.CreateGlossyButton("LoadGameButton", hero, "MUAT GAME (LOAD)",
+            new Vector2(0f, 1f), new Vector2(40f, -444f), new Vector2(242f, 50f), ThemeUI.ButtonRole.Secondary, null, 17f);
+        mgr.loadGameButton.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+
+        mgr.levelsButton = ThemeUI.CreateGlossyButton("LevelsButton", hero, "PILIH TAHAP",
+            new Vector2(1f, 1f), new Vector2(-40f, -444f), new Vector2(242f, 50f), ThemeUI.ButtonRole.Secondary, null, 17f);
+        mgr.levelsButton.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
+
+        mgr.aboutButton = ThemeUI.CreateGlossyButton("AboutButton", hero, "CARA MAIN",
+            new Vector2(0f, 1f), new Vector2(40f, -508f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
+        mgr.aboutButton.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
+
+        mgr.settingsButton = ThemeUI.CreateGlossyButton("SettingsButton", hero, "PENGATURAN",
+            new Vector2(1f, 1f), new Vector2(-40f, -508f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
+        mgr.settingsButton.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
+
+        // Bottom circular icon row matching PNG (Achievements, Profile, Credits, Quit)
+        float iconY = 66f;
+        mgr.achievementsButton = CreateLabeledMiniIcon(hero, "AchIconBtn", ThemeIcons.IconKind.Trophy, "Pencapaian", -174f, iconY, ThemeUI.ButtonRole.Primary);
+        mgr.profileButton = CreateLabeledMiniIcon(hero, "ProfIconBtn", ThemeIcons.IconKind.User, "Profil", -58f, iconY, ThemeUI.ButtonRole.Primary);
+        mgr.creditsButton = CreateLabeledMiniIcon(hero, "CredIconBtn", ThemeIcons.IconKind.Star, "Kredit", 58f, iconY, ThemeUI.ButtonRole.Secondary);
+        mgr.quitButton = CreateLabeledMiniIcon(hero, "QuitIconBtn", ThemeIcons.IconKind.Cross, "Keluar", 174f, iconY, ThemeUI.ButtonRole.Danger);
+
+        var footer = ThemeUI.CreateLabel("HeroFooter", hero, "<b>WASD</b> Gerak  ·  <b>Shift</b> Lari  ·  <b>U</b> Upgrade  ·  <b>M</b> Misi  ·  <b>F5</b> Save",
+            13f, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(520f, 24f));
+        footer.rectTransform.pivot = new Vector2(0.5f, 0f);
+
+        // --- Top-Right Live Weather Card (Warm Cream) ---
+        var weatherCard = ThemeUI.CreateCard("HomeWeatherCard", homeRt, new Vector2(1f, 1f), new Vector2(-44f, -38f), new Vector2(530f, 118f), false);
         weatherCard.pivot = new Vector2(1f, 1f);
-        mgr.homeWeatherText = CreateLabel("HomeWeatherText", weatherCard, "Memuat cuaca Depok...", 18f, FontStyles.Normal, Palette.TextPrimary, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(24f, -16f), new Vector2(472f, 84f), font, fontBold);
+        mgr.homeWeatherText = ThemeUI.CreateLabel("HomeWeatherText", weatherCard, "Memuat cuaca Depok...", 16f, FontStyles.Normal,
+            ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(24f, -16f), new Vector2(484f, 88f));
         mgr.homeWeatherText.rectTransform.pivot = new Vector2(0f, 1f);
-        mgr.homeWeatherText.lineSpacing = 10f;
+        mgr.homeWeatherText.lineSpacing = 8f;
 
         // --- Bottom-Right Energy Pillars Strip ---
-        var pillarsCard = CreateBox("HomePillarsCard", homeRt, new Vector2(1f, 0f), new Vector2(-48f, 40f), new Vector2(630f, 108f), Palette.Panel, rounded, true);
+        var pillarsCard = ThemeUI.CreateCard("HomePillarsCard", homeRt, new Vector2(1f, 0f), new Vector2(-44f, 38f), new Vector2(630f, 112f), false);
         pillarsCard.pivot = new Vector2(1f, 0f);
-        CreatePillarItem(pillarsCard, "PillarSolar", "Panel Surya", "Radiasi matahari", Palette.Gold, 22f, circle, font, fontBold);
-        CreatePillarItem(pillarsCard, "PillarWind", "Turbin Angin", "Kecepatan angin", Palette.Green, 222f, circle, font, fontBold);
-        CreatePillarItem(pillarsCard, "PillarHydro", "Mikrohidro", "Aliran sungai", Palette.Cyan, 422f, circle, font, fontBold);
+        CreatePillarItem(pillarsCard, "PillarSolar", "Panel Surya", "Radiasi matahari", ThemeIcons.IconKind.Sun, ThemeUI.Colors.SolarGold, 22f);
+        CreatePillarItem(pillarsCard, "PillarWind", "Turbin Angin", "Kecepatan angin", ThemeIcons.IconKind.Wind, ThemeUI.Colors.WindGreen, 222f);
+        CreatePillarItem(pillarsCard, "PillarHydro", "Mikrohidro", "Aliran sungai", ThemeIcons.IconKind.Drop, ThemeUI.Colors.HydroBlue, 422f);
 
-        // --- Modal: AboutPanel ("Tentang & Cara Main") ---
-        var aboutOverlay = CreateBox("AboutPanel", canvasRoot, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Palette.OverlayDim, null, false);
-        aboutOverlay.anchorMin = Vector2.zero;
-        aboutOverlay.anchorMax = Vector2.one;
-        aboutOverlay.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+        // --- Modal: AboutPanel ("Cara Bermain") ---
+        var aboutOverlay = ThemeUI.CreateOverlay("AboutPanel", canvasRoot, ThemeUI.Colors.OverlayDim, true);
         mgr.aboutPanel = aboutOverlay.gameObject;
+        var aboutCard = ThemeUI.CreateRibbonCard("AboutCard", aboutOverlay, "CARA BERMAIN", new Vector2(960f, 620f), 320f, () => mgr.CloseAbout());
 
-        var aboutCard = CreateBox("AboutCard", aboutOverlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 640f), Palette.PanelSolid, rounded, true);
+        var aboutLead = ThemeUI.CreateLabel("AboutLead", aboutCard,
+            "Capai 100% energi terbarukan untuk memadamkan PLTU batu bara dan menerangi seluruh desa.",
+            18f, FontStyles.Bold, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(860f, 34f));
+        aboutLead.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-        var aboutKicker = CreateLabel("AboutKicker", aboutCard, "PANDUAN PERMAINAN  ·  SDG 7", 14f, FontStyles.Bold, Palette.Green, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(44f, -36f), new Vector2(600f, 22f), font, fontBold);
-        aboutKicker.rectTransform.pivot = new Vector2(0f, 1f);
-        aboutKicker.characterSpacing = 8f;
-
-        var aboutTitle = CreateLabel("AboutTitle", aboutCard, "Cara Bermain Energi Bersih Quest", 34f, FontStyles.Bold, Palette.TextPrimary, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(44f, -64f), new Vector2(860f, 46f), font, fontBold);
-        aboutTitle.rectTransform.pivot = new Vector2(0f, 1f);
-
-        var aboutLead = CreateLabel("AboutLead", aboutCard, "Capai 100% energi terbarukan untuk memadamkan PLTU batu bara dan menerangi seluruh desa.", 18f, FontStyles.Normal, Palette.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(44f, -118f), new Vector2(872f, 32f), font, fontBold);
-        aboutLead.rectTransform.pivot = new Vector2(0f, 1f);
-
-        CreateStepCard(
-            aboutCard, "StepCard_1", "01", "Kumpulkan EcoCoin",
+        CreateStepCard(aboutCard, "StepCard_1", "01", "Kumpulkan EcoCoin",
             "Kunjungi Collector Energi di plaza pusat atau ambil Energy Orb biru yang tersebar di sekitar pulau.",
-            Palette.Gold, 44f, rounded, circle, font, fontBold);
-
-        CreateStepCard(
-            aboutCard, "StepCard_2", "02", "Bangun Pembangkit",
+            ThemeIcons.IconKind.Coin, ThemeUI.Colors.SolarGold, 44f);
+        CreateStepCard(aboutCard, "StepCard_2", "02", "Bangun Pembangkit",
             "Injak Pad Hijau untuk membangun Panel Surya, Turbin Angin, Kincir Mikrohidro, hingga Smart Grid.",
-            Palette.Green, 344f, rounded, circle, font, fontBold);
+            ThemeIcons.IconKind.Bolt, ThemeUI.Colors.WindGreen, 344f);
+        CreateStepCard(aboutCard, "StepCard_3", "03", "Pantau & Upgrade",
+            "Cuaca Open-Meteo memengaruhi efisiensi energi secara langsung. Tekan U untuk Upgrade teknologi hijau!",
+            ThemeIcons.IconKind.Sun, ThemeUI.Colors.HydroBlue, 644f);
 
-        CreateStepCard(
-            aboutCard, "StepCard_3", "03", "Pantau Cuaca Nyata",
-            "Data cuaca Open-Meteo memengaruhi efisiensi energi surya dan angin secara langsung saat bermain.",
-            Palette.Cyan, 644f, rounded, circle, font, fontBold);
-
-        var ctrlBar = CreateBox("AboutControlsBar", aboutCard, new Vector2(0.5f, 0f), new Vector2(0f, 112f), new Vector2(872f, 56f), Palette.CardInset, rounded, true);
+        var ctrlBar = ThemeUI.CreateCard("AboutControlsBar", aboutCard, new Vector2(0.5f, 0f), new Vector2(0f, 102f), new Vector2(872f, 54f), true);
         ctrlBar.pivot = new Vector2(0.5f, 0f);
-        CreateLabel("AboutControlsText", ctrlBar, "<b>Kontrol:</b>   WASD Gerak   ·   Shift Lari   ·   Space Lompat   ·   Mouse Kamera   ·   Esc Jeda", 17f, FontStyles.Normal, Palette.TextBody, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 44f), font, fontBold);
+        ThemeUI.CreateLabel("AboutControlsText", ctrlBar,
+            "<b>Kontrol:</b>  WASD Gerak  ·  Shift Lari  ·  Space Lompat  ·  U Upgrades  ·  M Log Misi  ·  F5 Save  ·  Esc Jeda",
+            16f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 42f));
 
-        mgr.aboutCloseButton = CreateButton("AboutCloseButton", aboutCard, "Mengerti, Tutup", new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(300f, 56f), ButtonStyle.Primary, rounded, font, fontBold);
+        mgr.aboutCloseButton = ThemeUI.CreateGlossyButton("AboutCloseButton", aboutCard, "MENGERTI, TUTUP",
+            new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(300f, 54f), ThemeUI.ButtonRole.Primary, null, 19f);
         mgr.aboutCloseButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
 
         aboutOverlay.gameObject.SetActive(false);
 
-        // Keep PausePanel and SettingsPanel above HomePanel & AboutPanel in draw order.
         KeepOverlayOnTop(canvasRoot, "PausePanel");
         KeepOverlayOnTop(canvasRoot, "SettingsPanel");
+    }
+
+    static UnityEngine.UI.Button CreateLabeledMiniIcon(
+        Transform parent, string name, ThemeIcons.IconKind icon, string caption, float x, float y, ThemeUI.ButtonRole role)
+    {
+        var btn = ThemeUI.CreateIconButton(name, parent, icon, new Vector2(0.5f, 0f), new Vector2(x, y + 20f), 54f, role, null);
+        btn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
+        var cap = ThemeUI.CreateLabel("Cap", parent, caption, 13f, FontStyles.Bold, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(x, y - 4f), new Vector2(100f, 22f));
+        cap.rectTransform.pivot = new Vector2(0.5f, 0f);
+        return btn;
     }
 
     static void KeepOverlayOnTop(Transform canvasRoot, string name)
@@ -601,149 +716,49 @@ public class HomeScreenManager : MonoBehaviour
     }
 
     static void CreatePillarItem(
-        RectTransform parent, string name, string title, string sub, Color dotColor, float x,
-        Sprite circle, TMP_FontAsset font, TMP_FontAsset fontBold)
+        RectTransform parent, string name, string title, string sub, ThemeIcons.IconKind icon, Color badgeColor, float x)
     {
         var box = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
         box.SetParent(parent, false);
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 0.5f);
         box.anchoredPosition = new Vector2(x, 0f);
-        box.sizeDelta = new Vector2(186f, 68f);
+        box.sizeDelta = new Vector2(190f, 70f);
 
-        var dot = CreateImg("Dot", box, circle, dotColor, new Vector2(0f, 1f), new Vector2(0f, -10f), new Vector2(14f, 14f));
-        dot.rectTransform.pivot = new Vector2(0f, 1f);
+        var badge = ThemeUI.CreateCircleBadge("Badge", box, badgeColor, new Vector2(0f, 0.5f), new Vector2(0f, 0f), 42f);
+        badge.rectTransform.pivot = new Vector2(0f, 0.5f);
+        ThemeUI.CreateIcon("Icon", badge.transform, icon, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
 
-        var t = CreateLabel("Title", box, title, 18f, FontStyles.Bold, Palette.TextPrimary, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(24f, -4f), new Vector2(160f, 28f), font, fontBold);
+        var t = ThemeUI.CreateLabel("Title", box, title, 16f, FontStyles.Bold, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(52f, -8f), new Vector2(138f, 24f));
         t.rectTransform.pivot = new Vector2(0f, 1f);
 
-        var s = CreateLabel("Sub", box, sub, 15f, FontStyles.Normal, Palette.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(24f, -34f), new Vector2(160f, 26f), font, fontBold);
+        var s = ThemeUI.CreateLabel("Sub", box, sub, 13f, FontStyles.Normal, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(52f, -36f), new Vector2(138f, 24f));
         s.rectTransform.pivot = new Vector2(0f, 1f);
     }
 
     static void CreateStepCard(
-        RectTransform parent, string name, string num, string title, string body, Color accent, float x,
-        Sprite rounded, Sprite circle, TMP_FontAsset font, TMP_FontAsset fontBold)
+        RectTransform parent, string name, string num, string title, string body,
+        ThemeIcons.IconKind icon, Color accent, float x)
     {
-        var card = CreateBox(name, parent, new Vector2(0f, 1f), new Vector2(x, -172f), new Vector2(272f, 264f), Palette.CardInset, rounded, true);
+        var card = ThemeUI.CreateCard(name, parent, new Vector2(0f, 1f), new Vector2(x, -124f), new Vector2(272f, 296f), true);
         card.pivot = new Vector2(0f, 1f);
 
-        var badge = CreateImg("Badge", card, circle, accent, new Vector2(0f, 1f), new Vector2(22f, -22f), new Vector2(44f, 44f));
+        var badge = ThemeUI.CreateCircleBadge("Badge", card, accent, new Vector2(0f, 1f), new Vector2(22f, -22f), 50f);
         badge.rectTransform.pivot = new Vector2(0f, 1f);
-        CreateLabel("BadgeNum", badge.transform, num, 18f, FontStyles.Bold, Palette.GreenDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f), font, fontBold);
+        ThemeUI.CreateIcon("Icon", badge.transform, icon, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28f, 28f));
 
-        var t = CreateLabel("StepTitle", card, title, 21f, FontStyles.Bold, Palette.TextPrimary, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -82f), new Vector2(228f, 34f), font, fontBold);
+        var numLbl = ThemeUI.CreateLabel("StepNum", card, $"LANGKAH {num}", 13f, FontStyles.Bold, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(84f, -34f), new Vector2(160f, 26f));
+        numLbl.rectTransform.pivot = new Vector2(0f, 1f);
+
+        var t = ThemeUI.CreateLabel("StepTitle", card, title, 20f, FontStyles.Bold, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -88f), new Vector2(228f, 34f));
         t.rectTransform.pivot = new Vector2(0f, 1f);
 
-        var b = CreateLabel("StepBody", card, body, 16f, FontStyles.Normal, Palette.TextBody, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -122f), new Vector2(228f, 124f), font, fontBold);
+        var b = ThemeUI.CreateLabel("StepBody", card, body, 15f, FontStyles.Normal, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -128f), new Vector2(228f, 148f));
         b.rectTransform.pivot = new Vector2(0f, 1f);
         b.lineSpacing = 8f;
-    }
-
-    enum ButtonStyle { Primary, Secondary, Subtle }
-
-    static UnityEngine.UI.Button CreateButton(
-        string name, Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size,
-        ButtonStyle style, Sprite rounded, TMP_FontAsset font, TMP_FontAsset fontBold)
-    {
-        Color bgColor = style == ButtonStyle.Primary
-            ? Palette.Green
-            : (style == ButtonStyle.Secondary ? Palette.SecondaryBtn : Palette.SubtleBtn);
-
-        var rt = CreateBox(name, parent, anchor, pos, size, bgColor, rounded, true);
-        rt.pivot = anchor;
-
-        var btn = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
-        var img = rt.GetComponent<UnityEngine.UI.Image>();
-        img.raycastTarget = true;
-        btn.targetGraphic = img;
-
-        var colors = btn.colors;
-        if (style == ButtonStyle.Primary)
-        {
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(0.86f, 1f, 0.91f, 1f);
-            colors.pressedColor = new Color(0.70f, 0.86f, 0.76f, 1f);
-        }
-        else
-        {
-            colors.normalColor = new Color(1f, 1f, 1f, 0.75f);
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = new Color(0.85f, 0.90f, 0.92f, 1f);
-        }
-        colors.selectedColor = colors.normalColor;
-        colors.fadeDuration = 0.08f;
-        btn.colors = colors;
-
-        var nav = btn.navigation;
-        nav.mode = UnityEngine.UI.Navigation.Mode.None;
-        btn.navigation = nav;
-
-        Color labelColor = style == ButtonStyle.Primary ? Palette.GreenDark : Palette.TextPrimary;
-        float fontSize = style == ButtonStyle.Primary ? 22f : 19f;
-        CreateLabel("Label", rt, text, fontSize, FontStyles.Bold, labelColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size, font, fontBold);
-        return btn;
-    }
-
-    static RectTransform CreateBox(
-        string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size,
-        Color color, Sprite rounded, bool useSprite)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-
-        var img = go.GetComponent<UnityEngine.UI.Image>();
-        img.color = color;
-        if (useSprite && rounded != null)
-        {
-            img.sprite = rounded;
-            img.type = UnityEngine.UI.Image.Type.Sliced;
-            float minSide = Mathf.Min(size.x, size.y);
-            if (minSide > 0f && minSide < 48f)
-                img.pixelsPerUnitMultiplier = 48f / minSide;
-        }
-        img.raycastTarget = false;
-        return rt;
-    }
-
-    static UnityEngine.UI.Image CreateImg(
-        string name, Transform parent, Sprite sprite, Color color,
-        Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        var rt = CreateBox(name, parent, anchor, pos, size, color, null, false);
-        var img = rt.GetComponent<UnityEngine.UI.Image>();
-        img.sprite = sprite;
-        img.type = UnityEngine.UI.Image.Type.Simple;
-        img.preserveAspect = true;
-        return img;
-    }
-
-    static TextMeshProUGUI CreateLabel(
-        string name, Transform parent, string text, float sizePx, FontStyles style, Color color,
-        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 size,
-        TMP_FontAsset font, TMP_FontAsset fontBold)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-
-        var t = go.GetComponent<TextMeshProUGUI>();
-        bool bold = (style & FontStyles.Bold) != 0 && fontBold != null;
-        if (font != null) t.font = bold ? fontBold : font;
-        t.text = text;
-        t.fontSize = sizePx;
-        t.fontStyle = bold ? (style & ~FontStyles.Bold) : style;
-        t.color = color;
-        t.alignment = align;
-        t.enableWordWrapping = true;
-        t.raycastTarget = false;
-        t.richText = true;
-        return t;
     }
 }

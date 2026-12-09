@@ -31,6 +31,17 @@ public class TycoonBuyPad : MonoBehaviour
     public AudioClip purchaseClip;
     public AudioClip denyClip;
 
+    public bool IsPurchased => isPurchased;
+
+    public int EffectiveCost
+    {
+        get
+        {
+            float mult = GameProgressManager.Instance != null ? GameProgressManager.Instance.GetCostMultiplierForRun() : 1f;
+            return Mathf.Max(10, Mathf.RoundToInt((cost * mult) / 5f) * 5);
+        }
+    }
+
     private bool isPurchased = false;
     private bool isSubscribed = false;
     private float lastDenyTime = -2f;
@@ -44,6 +55,7 @@ public class TycoonBuyPad : MonoBehaviour
     void OnEnable()
     {
         SubscribeToManager();
+        GameSettings.OnSettingsChanged += UpdatePadVisual;
         UpdatePadVisual();
     }
 
@@ -59,6 +71,7 @@ public class TycoonBuyPad : MonoBehaviour
 
     void OnDisable()
     {
+        GameSettings.OnSettingsChanged -= UpdatePadVisual;
         if (isSubscribed && TycoonManager.Instance != null)
         {
             TycoonManager.Instance.OnStateChanged -= UpdatePadVisual;
@@ -76,7 +89,8 @@ public class TycoonBuyPad : MonoBehaviour
     void UpdatePadVisual()
     {
         if (isPurchased || TycoonManager.Instance == null) return;
-        bool canAfford = TycoonManager.Instance.ecoCoins >= cost;
+        int effCost = EffectiveCost;
+        bool canAfford = TycoonManager.Instance.ecoCoins >= effCost;
 
         if (padRenderer != null)
         {
@@ -88,9 +102,12 @@ public class TycoonBuyPad : MonoBehaviour
         if (padLabel != null)
         {
             string statusHex = canAfford ? "#80FFAA" : "#FF9999";
+            string cbTag = GameSettings.ColorblindMode
+                ? (canAfford ? " [SIAP BELI]" : " [KURANG]")
+                : "";
             padLabel.text =
                 $"<b>{buildTitle}</b>\n" +
-                $"<color={statusHex}>{cost} EcoCoin</color>\n" +
+                $"<color={statusHex}>{effCost} EcoCoin{cbTag}</color>\n" +
                 $"<size=65%>+{incomeBonus} Coin/2dtk • +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
         }
     }
@@ -100,7 +117,8 @@ public class TycoonBuyPad : MonoBehaviour
         if (isPurchased || !other.CompareTag("Player")) return;
         if (TycoonManager.Instance == null) return;
 
-        if (TycoonManager.Instance.TrySpendCoins(cost))
+        int effCost = EffectiveCost;
+        if (TycoonManager.Instance.TrySpendCoins(effCost))
         {
             CompletePurchase();
         }
@@ -110,17 +128,23 @@ public class TycoonBuyPad : MonoBehaviour
             TycoonManager.Instance.PlaySfx(denyClip);
             if (TycoonManager.Instance.hudManager != null)
             {
-                int kurang = cost - TycoonManager.Instance.ecoCoins;
+                int kurang = effCost - TycoonManager.Instance.ecoCoins;
                 TycoonManager.Instance.hudManager.ShowEducationToast(
                     $"EcoCoin belum cukup! Kurang {kurang} EcoCoin. Injak Collector atau ambil Energy Orb.");
             }
         }
     }
 
-    void CompletePurchase()
+    public void RestorePurchasedSilently()
     {
+        if (isPurchased) return;
         isPurchased = true;
+        ApplyWorldUnlocks();
+        gameObject.SetActive(false);
+    }
 
+    void ApplyWorldUnlocks()
+    {
         if (objectToUnlock != null)
             objectToUnlock.SetActive(true);
 
@@ -147,6 +171,12 @@ public class TycoonBuyPad : MonoBehaviour
                 if (ps != null) ps.Stop();
             }
         }
+    }
+
+    void CompletePurchase()
+    {
+        isPurchased = true;
+        ApplyWorldUnlocks();
 
         TycoonManager.Instance.PlaySfx(purchaseClip);
         TycoonManager.Instance.RegisterBuildCompleted(energyType, incomeBonus, cleanEnergyBonus, nextObjectiveHint, educationFact);

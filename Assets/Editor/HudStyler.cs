@@ -5,20 +5,12 @@ using UnityEditor.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Rebuilds HUD_Canvas with the Energi Bersih Quest visual style and rewires HUDManager.
-// Safe to re-run: it replaces the canvas children, keeps the HUDManager component.
+// Rebuilds HUD_Canvas with the warm cream & lime-green Energi Bersih Quest theme
+// and rewires HUDManager, PauseMenu, HomeScreenManager, and FeatureUIManager.
 public static class HudStyler
 {
     const string UiFolder = "Assets/Art/UI";
     const string FontDir = "Assets/Art/Fonts/";
-
-    static readonly Color Panel = new Color(0.06f, 0.11f, 0.14f, 0.80f);
-    static readonly Color PanelSolid = new Color(0.06f, 0.11f, 0.14f, 0.96f);
-    static readonly Color Text = new Color(0.96f, 0.97f, 0.96f);
-    static readonly Color Muted = new Color(0.66f, 0.74f, 0.77f);
-    static readonly Color Green = new Color(0.24f, 0.86f, 0.52f);
-    static readonly Color Gold = new Color(1f, 0.79f, 0.24f);
-    static readonly Color Track = new Color(1f, 1f, 1f, 0.12f);
 
     static Sprite rounded, circle;
     static TMP_FontAsset font, fontBold;
@@ -34,155 +26,103 @@ public static class HudStyler
         circle = MakeSprite("UI_Circle", 64, 32f, 0);
         font = LoadFont("PlusJakartaSans-Medium");
         fontBold = LoadFont("PlusJakartaSans-ExtraBold");
-        // <b> in rich text switches to the real ExtraBold face instead of faux bold.
         if (font != null && fontBold != null && font != fontBold)
         {
             font.fontWeightTable[7].regularTypeface = fontBold;
             EditorUtility.SetDirty(font);
         }
 
+        ThemeUI.EnsureAssets(font, fontBold);
+
         for (int i = canvasGo.transform.childCount - 1; i >= 0; i--)
             Object.DestroyImmediate(canvasGo.transform.GetChild(i).gameObject);
         var root = canvasGo.transform;
 
-        // --- Top left: EcoCoin card ---
-        var coinCard = Box("CoinCard", root, new Vector2(0, 1), new Vector2(28, -28), new Vector2(330, 128), Panel);
-        var coin = Img("CoinIcon", coinCard, circle, Gold, new Vector2(0, 1), new Vector2(24, -24), new Vector2(64, 64));
-        Label("CoinGlyph", coin.transform, "E", 34, FontStyles.Bold, new Color(0.45f, 0.30f, 0.02f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
-        Label("CoinKicker", coinCard, "ECOCOIN", 15, FontStyles.Bold, Muted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(104, -22), new Vector2(210, 22)).characterSpacing = 8;
-        hud.coinsText = Label("CoinsText", coinCard, "100", 44, FontStyles.Bold, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(104, -40), new Vector2(210, 52));
+        // --- Top left: EcoCoin card (Warm Cream) ---
+        var coinCard = ThemeUI.CreateCard("CoinCard", root, new Vector2(0, 1), new Vector2(28, -28), new Vector2(336, 130), false);
+        coinCard.pivot = new Vector2(0, 1);
+        var coinBadge = ThemeUI.CreateCircleBadge("CoinIcon", coinCard, ThemeUI.Colors.SolarGold, new Vector2(0, 1), new Vector2(22, -22), 62f);
+        coinBadge.rectTransform.pivot = new Vector2(0, 1);
+        ThemeUI.CreateIcon("CoinGlyph", coinBadge.transform, ThemeIcons.IconKind.Coin, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36, 36));
+        ThemeUI.CreateLabel("CoinKicker", coinCard, "ECOCOIN", 14, FontStyles.Bold, ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(98, -20), new Vector2(216, 22)).characterSpacing = 6;
+        hud.coinsText = ThemeUI.CreateLabel("CoinsText", coinCard, "100", 42, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(98, -62), new Vector2(216, 52));
         hud.coinsText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        hud.coinsText.rectTransform.anchoredPosition = new Vector2(104, -66);
-        hud.incomeText = Label("IncomeText", coinCard, "", 17, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -96), new Vector2(290, 24));
+        hud.incomeText = ThemeUI.CreateLabel("IncomeText", coinCard, "", 16, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -96), new Vector2(296, 24));
 
         // --- Top center: clean energy progress + mission ---
-        var prog = Box("ProgressCard", root, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(620, 100), Panel);
-        Label("ProgressKicker", prog, "ENERGI BERSIH DESA", 15, FontStyles.Bold, Muted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -20), new Vector2(300, 22)).characterSpacing = 8;
-        hud.energyPercentText = Label("EnergyPercentText", prog, "0%", 32, FontStyles.Bold, Text, TextAlignmentOptions.TopRight, new Vector2(1, 1), new Vector2(-24, -10), new Vector2(320, 44));
+        var prog = ThemeUI.CreateCard("ProgressCard", root, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(620, 102), false);
+        prog.pivot = new Vector2(0.5f, 1);
+        ThemeUI.CreateLabel("ProgressKicker", prog, "ENERGI BERSIH DESA", 14, FontStyles.Bold, ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(24, -20), new Vector2(300, 22)).characterSpacing = 6;
+        hud.energyPercentText = ThemeUI.CreateLabel("EnergyPercentText", prog, "0%", 30, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopRight, new Vector2(1, 1), new Vector2(-24, -12), new Vector2(320, 44));
+        hud.energyPercentText.rectTransform.pivot = new Vector2(1, 1);
         hud.energySlider = null;
-        hud.energySegments = Segments(prog, new Vector2(24, -64), new Vector2(572, 14), 5, 8f);
+        hud.segmentOnColor = ThemeUI.Colors.BtnNormal;
+        hud.segmentOffColor = new Color(0.79f, 0.67f, 0.39f, 0.65f);
+        hud.energySegments = ThemeUI.CreateSegmentedBar("EnergySegments", prog, new Vector2(0, 1), new Vector2(24, -66), new Vector2(572, 16), 5, 8f, 0, hud.segmentOnColor, hud.segmentOffColor);
+        hud.energySegments[0].transform.parent.GetComponent<RectTransform>().pivot = new Vector2(0, 1);
 
-        var mission = Box("MissionPill", root, new Vector2(0.5f, 1), new Vector2(0, -140), new Vector2(760, 64), Panel);
-        var tag = Box("MissionTag", mission, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(86, 34), Green);
-        tag.pivot = new Vector2(0, 0.5f);
-        Label("MissionTagText", tag, "MISI", 15, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86, 34)).characterSpacing = 6;
-        hud.objectiveText = Label("ObjectiveText", mission, "", 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 0.5f), new Vector2(114, 0), new Vector2(628, 56));
-        hud.objectiveText.rectTransform.pivot = new Vector2(0, 0.5f);
+        // --- Top left below CoinCard: mission card ---
+        var mission = ThemeUI.CreateCard("MissionPill", root, new Vector2(0, 1), new Vector2(28, -170), new Vector2(336, 122), false);
+        mission.pivot = new Vector2(0, 1);
+        var tag = ThemeUI.CreateSlicedBox("MissionTag", mission, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0, 1), new Vector2(16, -12), new Vector2(86, 30));
+        tag.pivot = new Vector2(0, 1);
+        var tagLbl = ThemeUI.CreateLabel("MissionTagText", tag, "MISI", 14, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86, 30));
+        ThemeUI.AddTextShadow(tagLbl);
+        hud.objectiveText = ThemeUI.CreateLabel("ObjectiveText", mission, "", 17, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(16, -50), new Vector2(304, 60));
+        hud.objectiveText.rectTransform.pivot = new Vector2(0, 1);
         hud.objectiveText.enableAutoSizing = true;
-        hud.objectiveText.fontSizeMin = 14; hud.objectiveText.fontSizeMax = 19;
+        hud.objectiveText.fontSizeMin = 13; hud.objectiveText.fontSizeMax = 17;
 
         // --- Top right: live weather ---
-        var weather = Box("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(500, 112), Panel);
-        hud.weatherText = Label("WeatherText", weather, "Memuat cuaca Depok...", 19, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(460, 84));
-        hud.weatherText.lineSpacing = 12;
+        var weather = ThemeUI.CreateCard("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(500, 114), false);
+        weather.pivot = new Vector2(1, 1);
+        hud.weatherText = ThemeUI.CreateLabel("WeatherText", weather, "Memuat cuaca Depok...", 17, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -16), new Vector2(460, 84));
+        hud.weatherText.rectTransform.pivot = new Vector2(0, 1);
+        hud.weatherText.lineSpacing = 10;
 
         // --- Crosshair & controls ---
-        Img("Crosshair", root, circle, new Color(1, 1, 1, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
-        var hint = Box("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(470, 40), new Color(0.06f, 0.11f, 0.14f, 0.6f));
-        Label("ControlsHintText", hint, "<b>WASD</b> gerak   <b>Shift</b> lari   <b>Space</b> lompat   <b>Esc</b> menu", 15, FontStyles.Normal, Muted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(450, 34));
+        Img("Crosshair", root, circle, new Color(1, 1, 1, 0.8f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
+        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(450, 42), false);
+        hint.pivot = new Vector2(0, 0);
+        ThemeUI.CreateLabel("ControlsHintText", hint, "<b>WASD</b> gerak  ·  <b>Shift</b> lari  ·  <b>Space</b> lompat  ·  <b>Esc</b> jeda", 14, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(430, 34));
 
-        // --- Toast: energy fact ---
-        var toast = Box("ToastPanel", root, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(860, 118), PanelSolid);
+        // --- Toast: energy fact (Deep forest green banner) ---
+        var toast = ThemeUI.CreateSlicedBox("ToastPanel", root, ThemeUI.CardSprite, ThemeUI.Colors.ToastBg, new Vector2(0.5f, 0), new Vector2(0, 106), new Vector2(860, 116));
+        toast.pivot = new Vector2(0.5f, 0);
         toast.gameObject.AddComponent<CanvasGroup>();
-        var accent = Box("ToastAccent", toast, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(8, 118), Green);
-        accent.pivot = new Vector2(0, 0.5f); accent.anchorMin = new Vector2(0, 0); accent.anchorMax = new Vector2(0, 1); accent.sizeDelta = new Vector2(8, 0);
-        Label("ToastKicker", toast, "FAKTA ENERGI  ·  SDG 7", 14, FontStyles.Bold, Green, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(32, -18), new Vector2(790, 20)).characterSpacing = 6;
-        hud.toastText = Label("ToastText", toast, "", 20, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(32, -44), new Vector2(800, 64));
-        hud.toastText.enableAutoSizing = true; hud.toastText.fontSizeMin = 15; hud.toastText.fontSizeMax = 20;
+        var toastRibbon = ThemeUI.CreateSlicedBox("ToastRibbon", toast, ThemeUI.RibbonSprite, ThemeUI.Colors.ToastKicker, new Vector2(0, 1), new Vector2(24, 12), new Vector2(260, 38));
+        toastRibbon.pivot = new Vector2(0, 1);
+        ThemeUI.CreateLabel("ToastKicker", toastRibbon, "FAKTA ENERGI · SDG 7", 14, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240, 34));
+        hud.toastText = ThemeUI.CreateLabel("ToastText", toast, "", 19, FontStyles.Bold, ThemeUI.Colors.ToastText, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(28, -36), new Vector2(804, 68));
+        hud.toastText.rectTransform.pivot = new Vector2(0, 1);
+        ThemeUI.AddTextShadow(hud.toastText, ThemeUI.Colors.ToastTextShadow);
+        hud.toastText.enableAutoSizing = true; hud.toastText.fontSizeMin = 15; hud.toastText.fontSizeMax = 19;
         hud.toastPanel = toast.gameObject;
         toast.gameObject.SetActive(false);
 
-        // --- Victory overlay ---
-        var overlay = Box("VictoryPanel", root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.6f), useSprite: false);
-        overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
-        var card = Box("VictoryCard", overlay, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 520), PanelSolid);
-        Img("VictoryBadge", card, circle, Green, new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(84, 84)).rectTransform.pivot = new Vector2(0.5f, 1);
-        Label("VictoryBadgeText", card.Find("VictoryBadge"), "7", 44, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
-        Label("VictoryKicker", card, "MISI SDG 7 SELESAI", 15, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(600, 22)).characterSpacing = 8;
-        Label("VictoryTitle", card, "Desa 100% Energi Bersih", 40, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(660, 54));
-        hud.victorySummaryText = Label("VictorySummaryText", card, "", 21, FontStyles.Normal, Text, TextAlignmentOptions.TopLeft, new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(560, 150));
-        Btn("ExploreButton", card, "Jelajahi Desa", new Vector2(0.5f, 0), new Vector2(-160, 36), new Vector2(290, 60), false, hud.ContinueExploring);
-        Btn("RestartButton", card, "Main Lagi", new Vector2(0.5f, 0), new Vector2(160, 36), new Vector2(290, 60), true, hud.RestartGame);
-        hud.victoryPanel = overlay.gameObject;
-        overlay.gameObject.SetActive(false);
-
-        // Chip shown after "Jelajahi Desa".
-        var badge = Box("CompletedBadge", root, new Vector2(0.5f, 1), new Vector2(0, -212), new Vector2(300, 40), Green);
-        Label("CompletedBadgeText", badge, "SDG 7 tercapai · Esc untuk menu", 16, FontStyles.Bold, new Color(0.03f, 0.18f, 0.10f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 40));
+        // --- Completed chip ---
+        var badge = ThemeUI.CreateSlicedBox("CompletedBadge", root, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0.5f, 1), new Vector2(0, -214), new Vector2(320, 40));
+        badge.pivot = new Vector2(0.5f, 1);
+        var badgeLbl = ThemeUI.CreateLabel("CompletedBadgeText", badge, "SDG 7 tercapai · Esc untuk menu", 15, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 40));
+        ThemeUI.AddTextShadow(badgeLbl);
         hud.completedBadge = badge.gameObject;
         badge.gameObject.SetActive(false);
 
-        BuildPauseAndSettings(canvasGo, root);
-        BuildHomeScreen(canvasGo);
-
-        StyleWorldLabels();
-        EditorUtility.SetDirty(hud);
-        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
-        Debug.Log("[Energi Bersih Quest] HUD restyled.");
-    }
-
-    static Button Btn(string name, Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, bool primary, UnityEngine.Events.UnityAction onClick)
-    {
-        var rt = Box(name, parent, anchor, pos, size, primary ? Green : new Color(1f, 1f, 1f, 0.25f));
-        var b = rt.gameObject.AddComponent<Button>();
-        b.targetGraphic = rt.GetComponent<Image>();
-        b.targetGraphic.raycastTarget = true; // Box() disables raycasts by default
-        var c = b.colors;
-        if (primary) { c.normalColor = Color.white; c.highlightedColor = new Color(0.85f, 1f, 0.9f); c.pressedColor = new Color(0.7f, 0.85f, 0.75f); }
-        else { c.normalColor = new Color(1f, 1f, 1f, 0.45f); c.highlightedColor = Color.white; c.pressedColor = new Color(1f, 1f, 1f, 0.7f); }
-        // Selected = normal, otherwise a clicked button stays lit after the pointer leaves.
-        c.selectedColor = c.normalColor; c.fadeDuration = 0.08f;
-        b.colors = c;
-        var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
-        UnityEventTools.AddPersistentListener(b.onClick, onClick);
-        Label("Label", rt, text, 21, FontStyles.Bold, primary ? new Color(0.03f, 0.18f, 0.10f) : Text, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
-        return b;
-    }
-
-    static void BuildPauseAndSettings(GameObject canvasGo, Transform root)
-    {
+        // --- Attach/Configure PauseMenu, FeatureUIManager, HomeScreenManager ---
         var pm = canvasGo.GetComponent<PauseMenu>();
         if (pm == null) pm = canvasGo.AddComponent<PauseMenu>();
         pm.clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ui_click.wav");
 
-        // Pause
-        var pause = Overlay("PausePanel", root);
-        var pc = Box("PauseCard", pause, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420, 430), PanelSolid);
-        Label("PauseKicker", pc, "ENERGI BERSIH QUEST", 14, FontStyles.Bold, Green, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(380, 20)).characterSpacing = 8;
-        Label("PauseTitle", pc, "Permainan Dijeda", 32, FontStyles.Bold, Text, TextAlignmentOptions.Top, new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(380, 44));
-        string[] labels = { "Lanjutkan", "Pengaturan", "Main Ulang", "Keluar" };
-        UnityEngine.Events.UnityAction[] actions = { pm.Resume, pm.OpenSettings, pm.RestartFromPause, pm.Quit };
-        for (int i = 0; i < 4; i++)
-            Btn("Btn_" + labels[i].Replace(" ", ""), pc, labels[i], new Vector2(0.5f, 1), new Vector2(0, -130 - i * 70), new Vector2(320, 56), i == 0, actions[i]);
-        pm.pausePanel = pause.gameObject;
+        if (canvasGo.GetComponent<FeatureUIManager>() == null)
+            canvasGo.AddComponent<FeatureUIManager>();
 
-        // Settings
-        var settings = Overlay("SettingsPanel", root);
-        var sc = Box("SettingsCard", settings, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 720), PanelSolid);
-        Label("SettingsTitle", sc, "Pengaturan", 32, FontStyles.Bold, Text, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(40, -32), new Vector2(560, 44));
-        float y = -100;
-        Section(sc, "AUDIO", ref y);
-        pm.masterSlider = SliderRow(sc, "Volume utama", 0, 1, false, ref y, out _);
-        pm.musicSlider = SliderRow(sc, "Musik", 0, 1, false, ref y, out _);
-        pm.ambientSlider = SliderRow(sc, "Suasana alam", 0, 1, false, ref y, out _);
-        pm.sfxSlider = SliderRow(sc, "Efek suara", 0, 1, false, ref y, out _);
-        Section(sc, "KONTROL & TAMPILAN", ref y);
-        pm.sensitivitySlider = SliderRow(sc, "Sensitivitas mouse", 0.5f, 5f, false, ref y, out pm.sensitivityValue);
-        pm.fovSlider = SliderRow(sc, "Bidang pandang (FOV)", 60, 100, true, ref y, out pm.fovValue);
-        pm.invertToggle = ToggleRow(sc, "Balik sumbu Y", ref y);
-        pm.fullscreenToggle = ToggleRow(sc, "Layar penuh", ref y);
-        // Quality stepper
-        Label("QualityName", sc, "Kualitas grafis", 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(280, 40)).rectTransform.pivot = new Vector2(0, 0.5f);
-        Btn("QualityPrev", sc, "<", new Vector2(0, 1), new Vector2(380, y + 20), new Vector2(44, 40), false, pm.QualityPrev);
-        pm.qualityLabel = Label("QualityValue", sc, "Tinggi", 19, FontStyles.Bold, Text, TextAlignmentOptions.Center, new Vector2(0, 1), new Vector2(430, y), new Vector2(120, 40));
-        pm.qualityLabel.rectTransform.pivot = new Vector2(0, 0.5f);
-        Btn("QualityNext", sc, ">", new Vector2(0, 1), new Vector2(556, y + 20), new Vector2(44, 40), false, pm.QualityNext);
-        Btn("BackButton", sc, "Kembali", new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(300, 56), true, pm.CloseSettings);
-        pm.settingsPanel = settings.gameObject;
+        BuildHomeScreen(canvasGo);
 
-        pause.gameObject.SetActive(false);
-        settings.gameObject.SetActive(false);
+        StyleWorldLabels();
+        EditorUtility.SetDirty(hud);
         EditorUtility.SetDirty(pm);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvasGo.scene);
+        Debug.Log("[Energi Bersih Quest] HUD restyled with warm cream & lime-green theme.");
     }
 
     [MenuItem("Tools/Energi Bersih Quest/Build Home Screen")]
@@ -208,64 +148,6 @@ public static class HudStyler
         EditorUtility.SetDirty(homeMgr);
     }
 
-    static RectTransform Overlay(string name, Transform root)
-    {
-        var o = Box(name, root, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.02f, 0.05f, 0.06f, 0.62f), useSprite: false);
-        o.anchorMin = Vector2.zero; o.anchorMax = Vector2.one;
-        o.GetComponent<Image>().raycastTarget = true; // blocks clicks to the world behind
-        return o;
-    }
-
-    static void Section(Transform card, string title, ref float y)
-    {
-        var l = Label("Section_" + title, card, title, 14, FontStyles.Bold, Green, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(560, 24));
-        l.characterSpacing = 8; l.rectTransform.pivot = new Vector2(0, 0.5f);
-        y -= 38;
-    }
-
-    static Slider SliderRow(Transform card, string label, float min, float max, bool whole, ref float y, out TMP_Text valueText)
-    {
-        var l = Label("Label_" + label, card, label, 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(240, 36));
-        l.rectTransform.pivot = new Vector2(0, 0.5f);
-        var track = Box("Slider_" + label, card, new Vector2(0, 1), new Vector2(290, y), new Vector2(250, 10), Track);
-        track.pivot = new Vector2(0, 0.5f); track.anchoredPosition = new Vector2(290, y);
-        var fillArea = new GameObject("Fill Area", typeof(RectTransform)).GetComponent<RectTransform>();
-        fillArea.SetParent(track, false); fillArea.anchorMin = Vector2.zero; fillArea.anchorMax = Vector2.one; fillArea.sizeDelta = Vector2.zero;
-        var fill = Box("Fill", fillArea, Vector2.zero, Vector2.zero, Vector2.zero, Green);
-        fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0, 1); fill.sizeDelta = Vector2.zero;
-        fill.GetComponent<Image>().pixelsPerUnitMultiplier = 4.8f; // track is 10px tall
-        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform)).GetComponent<RectTransform>();
-        handleArea.SetParent(track, false); handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one; handleArea.sizeDelta = new Vector2(-24, 0);
-        var handle = Img("Handle", handleArea, circle, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
-        handle.raycastTarget = true;
-        var s = track.gameObject.AddComponent<Slider>();
-        s.fillRect = fill; s.handleRect = handle.rectTransform; s.targetGraphic = handle;
-        s.minValue = min; s.maxValue = max; s.wholeNumbers = whole;
-        var nav = s.navigation; nav.mode = Navigation.Mode.None; s.navigation = nav;
-        track.GetComponent<Image>().raycastTarget = true;
-        valueText = Label("Value_" + label, card, "", 17, FontStyles.Bold, Muted, TextAlignmentOptions.MidlineRight, new Vector2(0, 1), new Vector2(600, y), new Vector2(50, 36));
-        valueText.rectTransform.pivot = new Vector2(1, 0.5f);
-        y -= 50;
-        return s;
-    }
-
-    static Toggle ToggleRow(Transform card, string label, ref float y)
-    {
-        var l = Label("Label_" + label, card, label, 19, FontStyles.Normal, Text, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(40, y), new Vector2(400, 36));
-        l.rectTransform.pivot = new Vector2(0, 0.5f);
-        var box = Box("Toggle_" + label, card, new Vector2(0, 1), new Vector2(572, y), new Vector2(32, 32), Track);
-        box.pivot = new Vector2(0, 0.5f); box.anchoredPosition = new Vector2(568, y);
-        box.GetComponent<Image>().raycastTarget = true;
-        var check = Box("Checkmark", box, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20, 20), Green);
-        var t = box.gameObject.AddComponent<Toggle>();
-        t.targetGraphic = box.GetComponent<Image>(); t.graphic = check.GetComponent<Image>();
-        var nav = t.navigation; nav.mode = Navigation.Mode.None; t.navigation = nav;
-        y -= 50;
-        return t;
-    }
-
-    // Floating pad labels: collector label sits low, buy-pad labels high, so they never
-    // stack when the player looks down the north path from spawn.
     static void StyleWorldLabels()
     {
         Material outlined = null;
@@ -296,66 +178,21 @@ public static class HudStyler
         }
     }
 
-    // One rounded pill per build stage; HUDManager lights them up as stages complete.
-    static Image[] Segments(RectTransform parent, Vector2 pos, Vector2 size, int count, float gap)
-    {
-        var row = new GameObject("EnergySegments", typeof(RectTransform)).GetComponent<RectTransform>();
-        row.SetParent(parent, false);
-        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0, 1);
-        row.anchoredPosition = pos; row.sizeDelta = size;
-        float w = (size.x - gap * (count - 1)) / count;
-        var segs = new Image[count];
-        for (int i = 0; i < count; i++)
-        {
-            var seg = Box("Segment_" + (i + 1), row, new Vector2(0, 1), new Vector2(i * (w + gap), 0), new Vector2(w, size.y), Track);
-            segs[i] = seg.GetComponent<Image>();
-        }
-        return segs;
-    }
-
-    static RectTransform Box(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color, bool useSprite = true)
+    static Image Img(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         var rt = go.GetComponent<RectTransform>();
         rt.SetParent(parent, false);
         rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos; rt.sizeDelta = size;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
         var img = go.GetComponent<Image>();
         img.color = color;
-        if (useSprite)
-        {
-            img.sprite = rounded; img.type = Image.Type.Sliced;
-            // The 24px slice border overlaps itself on boxes shorter than 48px and smears the
-            // corners; scale it down so small pills and tracks get clean round ends.
-            float minSide = Mathf.Min(size.x, size.y);
-            if (minSide > 0f && minSide < 48f) img.pixelsPerUnitMultiplier = 48f / minSide;
-        }
+        img.sprite = sprite;
+        img.type = Image.Type.Simple;
+        img.preserveAspect = true;
         img.raycastTarget = false;
-        return rt;
-    }
-
-    static Image Img(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        var rt = Box(name, parent, anchor, pos, size, color, useSprite: false);
-        var img = rt.GetComponent<Image>();
-        img.sprite = sprite; img.type = Image.Type.Simple; img.preserveAspect = true;
         return img;
-    }
-
-    static TextMeshProUGUI Label(string name, Transform parent, string text, float sizePx, FontStyles style, Color color,
-        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos; rt.sizeDelta = size;
-        var t = go.GetComponent<TextMeshProUGUI>();
-        bool bold = (style & FontStyles.Bold) != 0 && fontBold != null;
-        if (font != null) t.font = bold ? fontBold : font;
-        t.text = text; t.fontSize = sizePx; t.fontStyle = bold ? style & ~FontStyles.Bold : style; t.color = color; t.alignment = align;
-        t.enableWordWrapping = true; t.raycastTarget = false; t.richText = true;
-        return t;
     }
 
     public static TMP_FontAsset LoadFont(string face)
@@ -378,7 +215,6 @@ public static class HudStyler
         return fa;
     }
 
-    // White anti-aliased rounded rect (or circle when radius = size/2), imported as a 9-sliced sprite.
     static Sprite MakeSprite(string name, int size, float radius, int border)
     {
         if (!AssetDatabase.IsValidFolder(UiFolder)) { Directory.CreateDirectory(UiFolder); AssetDatabase.Refresh(); }

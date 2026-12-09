@@ -84,18 +84,102 @@ public class TycoonManager : MonoBehaviour
     void Start()
     {
         RenderSettings.fog = true;
+
+        var pm = GameProgressManager.Instance;
+        if (pm != null && pm.HasPendingLoad)
+        {
+            ApplySaveData(pm.ConsumePendingLoad());
+        }
+        else
+        {
+            if (pm != null)
+                ecoCoins = pm.GetInitialCoinsForRun();
+
+            UpdateAtmosphere();
+            RecalculateEffectiveIncome();
+            NotifyStateChanged();
+            if (hudManager != null)
+            {
+                hudManager.SetObjectiveText("Langkah 1: Injak Pad Hijau untuk membangun Panel Surya pertama atau ambil Energy Orb!");
+            }
+        }
+    }
+
+    void ApplySaveData(GameProgressManager.SaveSlotData data)
+    {
+        if (data == null) return;
+
+        ecoCoins = data.ecoCoins;
+        elapsedSeconds = data.playTimeSeconds;
+        completedBuilds = data.completedBuilds;
+        cleanEnergyPercent = Mathf.Clamp(data.cleanEnergyPercent, 0f, 100f);
+        isCompleted = cleanEnergyPercent >= 100f || completedBuilds >= totalBuildsTarget;
+
+        solarBaseIncome = 0;
+        windBaseIncome = 0;
+        otherBaseIncome = 0;
+
+        string lastNextObj = "Lanjutkan pembangunan pembangkit energi bersih!";
+        var purchasedSet = new HashSet<string>(data.purchasedPadNames ?? new List<string>());
+        foreach (var pad in Resources.FindObjectsOfTypeAll<TycoonBuyPad>())
+        {
+            if (pad == null || !pad.gameObject.scene.IsValid()) continue;
+            if (purchasedSet.Contains(pad.gameObject.name))
+            {
+                switch (pad.energyType)
+                {
+                    case EnergyType.Solar: solarBaseIncome += pad.incomeBonus; break;
+                    case EnergyType.Wind: windBaseIncome += pad.incomeBonus; break;
+                    default: otherBaseIncome += pad.incomeBonus; break;
+                }
+                pad.RestorePurchasedSilently();
+                if (!string.IsNullOrEmpty(pad.nextObjectiveHint))
+                    lastNextObj = pad.nextObjectiveHint;
+            }
+        }
+
+        if (data.collectedOrbNames != null && data.collectedOrbNames.Count > 0)
+        {
+            var collectedSet = new HashSet<string>(data.collectedOrbNames);
+            foreach (var orb in FindObjectsOfType<EnergyOrbPickup>())
+            {
+                if (orb != null && collectedSet.Contains(orb.gameObject.name))
+                    Destroy(orb.gameObject);
+            }
+        }
+
+        var collector = FindObjectOfType<EnergyCollectorPad>();
+        if (collector != null)
+        {
+            if (GameProgressManager.Instance != null)
+                collector.ApplyCapacityBonus(GameProgressManager.Instance.GetCollectorBonusCapacity());
+            collector.RestoreStoredCoins(data.collectorStoredCoins);
+        }
+
+        if (playerController != null)
+            playerController.TeleportTo(data.playerPosition, data.playerYaw);
+
         UpdateAtmosphere();
         RecalculateEffectiveIncome();
         NotifyStateChanged();
+
         if (hudManager != null)
         {
-            hudManager.SetObjectiveText("Langkah 1: Injak Pad Hijau untuk membangun Panel Surya pertama atau ambil Energy Orb!");
+            hudManager.SetObjectiveText(isCompleted ? "Misi SDG 7 selesai! Desa 100% Energi Bersih." : lastNextObj);
+            if (isCompleted && hudManager.completedBadge != null)
+                hudManager.completedBadge.SetActive(true);
         }
+    }
+
+    public void NotifyUpgradesChanged()
+    {
+        RecalculateEffectiveIncome();
+        NotifyStateChanged();
     }
 
     void Update()
     {
-        if (!isCompleted && !HomeScreenManager.IsAtHome)
+        if (!isCompleted && !HomeScreenManager.IsAtHome && !PauseMenu.IsPaused)
         {
             elapsedSeconds += Time.deltaTime;
         }
@@ -120,6 +204,8 @@ public class TycoonManager : MonoBehaviour
     {
         if (amount <= 0) return;
         ecoCoins += amount;
+        if (GameProgressManager.Instance != null)
+            GameProgressManager.Instance.RecordCoinsEarned(amount, ecoCoins);
         NotifyStateChanged();
     }
 
@@ -155,9 +241,12 @@ public class TycoonManager : MonoBehaviour
         UpdateAtmosphere();
         NotifyStateChanged();
 
+        if (GameProgressManager.Instance != null)
+            GameProgressManager.Instance.RecordBuildCompleted(type, completedBuilds);
+
         if (hudManager != null)
         {
-            if (!string.IsNullOrEmpty(eduMessage))
+            if (GameSettings.SubtitlesEnabled && !string.IsNullOrEmpty(eduMessage))
                 hudManager.ShowEducationToast(eduMessage);
 
             if (!string.IsNullOrEmpty(nextObjective))
@@ -172,9 +261,14 @@ public class TycoonManager : MonoBehaviour
 
     void RecalculateEffectiveIncome()
     {
-        float effective = (solarBaseIncome * solarMultiplier)
-                        + (windBaseIncome * windMultiplier)
-                        + otherBaseIncome;
+        var pm = GameProgressManager.Instance;
+        float solarUpg = pm != null ? pm.GetIncomeMultiplierForType(EnergyType.Solar) : 1f;
+        float windUpg = pm != null ? pm.GetIncomeMultiplierForType(EnergyType.Wind) : 1f;
+        float otherUpg = pm != null ? pm.GetIncomeMultiplierForType(EnergyType.General) : 1f;
+
+        float effective = (solarBaseIncome * solarMultiplier * solarUpg)
+                        + (windBaseIncome * windMultiplier * windUpg)
+                        + (otherBaseIncome * otherUpg);
         incomePerTick = Mathf.RoundToInt(effective);
     }
 
@@ -214,13 +308,17 @@ public class TycoonManager : MonoBehaviour
         UpdateAtmosphere();
         NotifyStateChanged();
 
+        int stars = 3;
+        if (GameProgressManager.Instance != null)
+            stars = GameProgressManager.Instance.RecordVictory(elapsedSeconds);
+
         if (sfxSource != null && victoryClip != null)
             sfxSource.PlayOneShot(victoryClip);
 
         // Player keeps control; the HUD shows the summary after a short beat
         // so the coal plant shutting down is seen first.
         if (hudManager != null)
-            hudManager.ShowVictoryPanel(ecoCoins, incomePerTick, elapsedSeconds);
+            hudManager.ShowVictoryPanel(ecoCoins, incomePerTick, elapsedSeconds, stars);
     }
 
     public void PlaySfx(AudioClip clip, float volumeScale = 1f)
