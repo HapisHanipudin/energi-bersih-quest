@@ -113,8 +113,8 @@ public static class VillageTycoonSceneBuilder
         GameObject camObj = new GameObject("Main Camera");
         camObj.tag = "MainCamera";
         camObj.transform.SetParent(playerObj.transform);
-        camObj.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-        camObj.transform.localRotation = Quaternion.identity;
+        camObj.transform.localPosition = new Vector3(0f, 2.35f, -4.1f);
+        camObj.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
         Camera cam = camObj.AddComponent<Camera>();
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 300f;
@@ -225,10 +225,14 @@ public static class VillageTycoonSceneBuilder
         tycoon.sfxSource = sfxSource;
 
         WeatherService weather = gmObj.AddComponent<WeatherService>();
-        weather.locationName = "Depok";
-        weather.latitude = -6.4025f;
-        weather.longitude = 106.7942f;
-        weather.timeoutSeconds = 3;
+        weather.autoDetectUserLocation = true;
+        weather.locationName = "Mendeteksi Lokasi...";
+        weather.timeoutSeconds = 5;
+
+        ModelIntegrator.Apply();
+        HudStyler.Restyle();
+        AudioWiring.Wire();
+        SceneAutoUpgrader.ApplyAllUpdatesToOpenScene(saveScene: false);
 
         // Save Scene & Add to Build Settings
         EditorSceneManager.MarkSceneDirty(scene);
