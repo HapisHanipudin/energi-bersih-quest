@@ -2,7 +2,7 @@
 
 Proyek UAS Mata Kuliah **Realitas Virtual dan Realitas Augmentasi (SE.1)** — UPN "Veteran" Jakarta (2026).
 
-Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengubah sebuah desa pulau berpolusi (bergantung pada PLTU batu bara) menjadi **100% Energi Bersih (SDG 7)** dalam durasi demo ±2 menit, lengkap dengan integrasi **data cuaca realtime Depok (Open-Meteo API)**.
+Dalam simulasi 3D dengan kamera orang ketiga ini, pemain mengubah desa pulau yang bergantung pada PLTU batu bara menjadi desa dengan **100% energi bersih (SDG 7)**.
 
 - **Unity Version:** `2022.3.62f1` (3D Built-in Render Pipeline, PC Windows)
 - **Tim:** Hafizh (`HapisHanipudin`), Hanif (`hanifnaundraa-lang`), Raya (`araya-strina`)
@@ -15,11 +15,19 @@ Game simulasi 3D *first-person* bergaya **Village Tycoon** di mana pemain mengub
 
 ## Main Sekarang (Windows)
 
-Unduh `EnergiBersihQuest-Windows.zip` dari [Releases](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest), ekstrak, lalu jalankan `EnergiBersihQuest.exe`. Panduan lengkap: [PANDUAN_BERMAIN.md](PANDUAN_BERMAIN.md).
+Unduh `EnergiBersihQuest-Windows.zip`, ekstrak seluruh isinya, lalu jalankan `EnergiBersihQuest.exe`. Periksa versi pada halaman unduhan untuk mengetahui fitur yang tersedia di build tersebut. [Rilis terbaru untuk Windows](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest) · [Panduan bermain](PANDUAN_BERMAIN.md)
 
 Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot hasil): [Docs/laporan/BAHAN_LAPORAN.md](Docs/laporan/BAHAN_LAPORAN.md).
 
 ---
+
+## Fitur di repositori
+
+- Beranda menyediakan **Mulai Bermain**, petunjuk, pengaturan, dan cuaca Depok. Mode Demo aktif secara bawaan untuk presentasi 2–3 menit.
+- Lima pad menuntun pemain dari panel surya hingga penutupan PLTU. Pemain mengumpulkan EcoCoin, memperbaiki pembangkit yang terkena tornado atau gempa, lalu merayakan kemenangan dengan konfeti.
+- Data Open-Meteo mengatur produksi surya, angin, dan mikrohidro. Mode Demo memakai pengali 1× untuk mikrohidro. Saat offline, permainan memakai data tersimpan atau nilai bawaan.
+- Pemain mendapat XP dari orb, pembangunan, perakitan, dan perbaikan. Kerangka lima zona memeriksa level, saldo EcoCoin, dan persentase energi bersih ketika Mode Demo mati.
+- Lokasi rakit PLTS Silikon menyediakan tujuh langkah pemasangan, teka-teki kemiringan panel dan kabel, serta Uji Nyala. Panduan Rakit dan Codex Energi dapat dibuka saat bermain.
 
 ## Quick Start (Untuk Tim Design & Dev)
 
@@ -30,6 +38,10 @@ Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot has
 
 Menu `Build Playable System Scene` membuat ulang prototipe dengan model placeholder. Jangan jalankan builder untuk membuka atau menguji scene utama yang sudah ada.
 
+### Penyiapan gerbang dan lokasi rakit
+
+Pada scene `VillageTycoon` di commit `9d196c8`, XP dan Codex tersedia saat bermain. Untuk menguji gerbang fisik dan lokasi rakit, buka scene dalam Edit Mode. Dari menu `Tools > Energi Bersih Quest`, jalankan `Setup Fase A (Progression & Zone Gates)` dan `Spawn PLTS BuildSite Demo`. Simpan scene sebelum membuat build yang menyertakan keduanya.
+
 ---
 
 ## Kontrol
@@ -39,8 +51,11 @@ Menu `Build Playable System Scene` membuat ulang prototipe dengan model placehol
 | `W / A / S / D` | Jalan |
 | `Left Shift` | Lari (*Sprint*) |
 | `Space` | Lompat |
-| `Mouse` | Lihat sekitar (*First-Person Look*) |
-| `ESC` | Menu jeda: Lanjutkan, Pengaturan (audio, sensitivitas, FOV, grafis), Main Ulang, Keluar |
+| Mouse / roda mouse | Putar kamera orang ketiga / atur jarak kamera |
+| `E` | Ambil atau pasang komponen dan jalankan Uji Nyala di lokasi rakit. Tahan di dekat pembangkit rusak untuk memperbaikinya |
+| `Q` | Lepaskan komponen yang dibawa |
+| `Tab` atau `B` | Buka atau tutup Panduan Rakit & Codex Energi |
+| `Esc` | Buka menu jeda untuk melanjutkan, mengubah pengaturan, mengulang permainan, atau kembali ke beranda |
 
 ---
 
@@ -53,16 +68,30 @@ Assets/
 │   ├── IslandTerrainBuilder.cs        # Terrain pulau, bukit, sungai + Terrain Layer
 │   ├── ModelIntegrator.cs             # Pasang model FBX Blender, dekorasi alam, lampu desa
 │   ├── HudStyler.cs                   # Bangun HUD, menu jeda, pengaturan, Victory
-│   └── AudioWiring.cs                 # Pasang SFX, ambien, dan musik ke gameplay
+│   ├── AudioWiring.cs                 # Pasang SFX, ambien, dan musik ke gameplay
+│   ├── ZoneFrameworkSetup.cs          # Pasang sistem progres dan gerbang zona
+│   ├── AssemblyCodexSetup.cs          # Buat resep dan tempatkan lokasi rakit PLTS
+│   └── SceneAutoUpgrader.cs           # Terapkan pembaruan v2 pada VillageTycoon
 ├── Audio/                             # SFX + musik hasil sintesis Tools/make_sfx.py
 ├── Models/                            # Model FBX dari BlenderSources/
+│   └── Expansion/                     # Lima model tambahan dari EnergiBersih_Expansion.blend
 ├── Materials/
 │   └── System/                        # Material dasar prototype
 ├── Scenes/
 │   ├── SampleScene.unity              # Scene default Unity
 │   └── VillageTycoon.unity            # Scene utama siap dibuka
 └── Scripts/
-    ├── PlayerController.cs            # Kontrol FPS, cursor lock, fall respawn safety
+    ├── Assembly/                      # Resep, komponen, soket, teka-teki, dan Uji Nyala
+    ├── Codex/                         # Data teknologi energi dan panel Panduan Rakit
+    ├── HomeScreenManager.cs           # Beranda dan transisi ke permainan
+    ├── DisasterEventManager.cs        # Tornado dan gempa bumi
+    ├── PowerPlantController.cs        # Kerusakan, perbaikan, dan status pembangkit
+    ├── ConfettiCelebration.cs         # Konfeti saat perayaan
+    ├── StreetLampController.cs        # Kendali lampu jalan
+    ├── PlayerProgressionManager.cs    # Level dan perolehan XP
+    ├── ZoneManager.cs                 # Syarat membuka lima zona
+    ├── ZoneGate.cs                    # Pembatas fisik dan label syarat zona
+    ├── PlayerController.cs            # Gerak, kamera orang ketiga, interaksi perbaikan
     ├── TycoonManager.cs               # Ekonomi EcoCoin, progres SDG 7, atmosfer, Victory
     ├── WeatherService.cs              # Open-Meteo API Depok + multiplier (0.8x–1.2x) + fallback offline
     ├── EnergyCollectorPad.cs          # Pad penampung EcoCoin pasif tiap 2 detik

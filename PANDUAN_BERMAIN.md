@@ -8,29 +8,35 @@
 4. Klik dua kali `EnergiBersihQuest.exe`.
 5. Jika Windows SmartScreen muncul, pilih **More info → Run anyway**. Game tidak ditandatangani digital, jadi peringatan ini normal.
 
-Internet bersifat opsional. Saat online, panel cuaca memakai data realtime Depok dari Open-Meteo. Saat offline, game tetap berjalan dengan nilai cuaca cadangan dan label **OFFLINE**.
+## Halaman Beranda (Homescreen)
 
-## Tujuan
+Beranda menampilkan pulau dan cuaca Depok. Pilih **Tentang & Cara Main** untuk membaca tujuan SDG 7 dan kontrol. Buka **Pengaturan** untuk memilih mode, lalu klik **Mulai Bermain**. Pilihan **Keluar** di menu jeda mengembalikanmu ke beranda. Untuk menutup aplikasi, pilih **Keluar** di beranda.
 
-Desa pulau masih bergantung pada PLTU batu bara. Ubah desa menjadi **100% energi bersih (SDG 7)** dengan membangun lima pembangkit secara berurutan, lalu mematikan PLTU.
-
-## Kontrol
+## Kontrol terbaru
 
 | Tombol | Fungsi |
 | :--- | :--- |
 | `W A S D` | Jalan |
-| `Shift` | Lari |
+| `Shift` kiri | Lari |
 | `Space` | Lompat |
-| `Mouse` | Melihat sekitar |
-| `Esc` | Buka menu jeda (Lanjutkan, Pengaturan, Main Ulang, Keluar) |
+| Mouse | Putar kamera orang ketiga |
+| Roda mouse (scroll) | Dekatkan atau jauhkan kamera |
+| `E` | Di lokasi rakit, ambil komponen, pasang pada soket, atau jalankan Uji Nyala. Dekati pembangkit rusak dan tahan untuk memperbaikinya |
+| `Q` | Lepaskan komponen yang sedang dibawa |
+| `Tab` atau `B` | Buka atau tutup Panduan Rakit & Codex Energi |
+| `Esc` | Buka menu jeda |
 
-## Cara bermain
+## Mode Demo (2–3 menit)
+
+Di **Pengaturan**, aktifkan **Mode Demo (2–3 Menit)** untuk presentasi. Mode ini aktif secara bawaan. Semua gerbang zona dapat dilewati dan pengali hujan untuk pendapatan mikrohidro tetap 1×. Biaya kelima pad tetap berlaku. Matikan opsi ini untuk bermain dengan syarat zona dan pengaruh hujan. Pilihan tersimpan saat permainan dibuka kembali.
+
+## Dari desa berpolusi ke 100% energi bersih
 
 1. Kamu mulai dengan **100 EcoCoin**.
-2. Ambil **Energy Orb** kuning yang melayang di sekitar desa. Setiap orb memberi bonus EcoCoin.
+2. Ambil **Energy Orb** kuning yang melayang di sekitar desa. Setiap orb memberi 25 EcoCoin.
 3. Pembangkit yang sudah dibangun menghasilkan EcoCoin tiap 2 detik ke **Collector Energi** di plaza. Injak collector untuk mengklaimnya.
 4. Injak **pad pembangunan**. Pad hijau berarti saldo cukup. Pad merah berarti saldo belum cukup.
-5. Ikuti teks **MISI** di bagian atas layar. Urutan pembangunan:
+5. Ikuti teks **MISI** di bagian atas layar untuk menyelesaikan lima tahap berikut.
 
 | Urutan | Pembangunan | Biaya | Efek |
 | :---: | :--- | ---: | :--- |
@@ -40,11 +46,45 @@ Desa pulau masih bergantung pada PLTU batu bara. Ubah desa menjadi **100% energi
 | 4 | Gardu Pintar & Baterai | 320 | Lampu desa zona 3 menyala |
 | 5 | Matikan PLTU Fosil | 420 | Asap berhenti, langit cerah, energi bersih 100% |
 
-6. Setelah energi bersih 100%, layar ringkasan muncul beberapa detik kemudian.
-   - **Jelajahi Desa**: lanjut berjalan-jalan menikmati desa yang sudah bersih.
-   - **Main Lagi**: mulai ulang dari awal.
+Setelah pad terakhir dan semua perbaikan selesai, layar kemenangan muncul dengan konfeti. Pilih **Jelajahi Desa** untuk tetap di pulau atau **Main Lagi** untuk mengulang.
 
-Demo lengkap dari 0% sampai 100% memakan waktu sekitar 2–3 menit.
+## Sistem level, XP, dan 5 zona
+
+Pemain mulai di level 1. Setiap orb memberi 10 XP, pembangunan lewat pad memberi 100 XP, dan perbaikan memberi 60 XP. Uji Nyala PLTS juga memberi XP sesuai resep dan hasil rakitan. Pantau bilah XP di HUD. Level 2 memerlukan 150 XP. Kelebihan XP masuk ke level berikutnya.
+
+Saat Mode Demo mati, penuhi ketiga syarat pada baris yang sama. Saldo hanya diperiksa. Zona yang sudah terbuka tetap terbuka selama sesi berjalan.
+
+| Zona | Level minimum | Saldo EcoCoin minimum | Energi bersih minimum |
+| --- | ---: | ---: | ---: |
+| 1 · Desa Pusat | 1 | 0 | 0% |
+| 2 · Bukit Angin | 2 | 140 | 15% |
+| 3 · Sungai Hulu | 3 | 220 | 35% |
+| 4 · Pesisir | 5 | 600 | 60% |
+| 5 · Kawah Vulkanik | 7 | 1.200 | 80% |
+
+## Panduan Rakit & Codex Energi
+
+Tekan `Tab` atau `B` saat bermain. Buka **Panduan Rakit** untuk melihat urutan komponen PLTS, atau **Codex Energi** untuk membaca tentang teknologi pembangkit.
+
+Di lokasi rakit PLTS Silikon, ambil komponen dengan `E`, bawa ke soket hologram, lalu tekan `E` lagi. Pasang pondasi, rangka, panel, inverter, kabel, baterai, lalu saklar uji. Ikuti petunjuk untuk mengatur kemiringan panel dan mencocokkan warna kabel inverter. Setelah semua komponen terpasang, dekati lokasi rakit dan tekan `E` untuk Uji Nyala.
+
+Pada scene repositori per 9 Desember, tim perlu menempatkan gerbang dan lokasi rakit melalui Editor sebelum membuat build yang memuat keduanya. [Langkah penyiapan di README](README.md#penyiapan-gerbang-dan-lokasi-rakit)
+
+## Event bencana dan perbaikan
+
+Setelah progres energi bersih mencapai minimal 50%, **Tornado** dan **Gempa Bumi** dapat merusak pembangkit aktif secara bergantian. Baca nama pembangkit pada peringatan HUD. Cari bangunan dengan cincin merah, dekati, lalu tahan `E` sekitar 1,8 detik hingga perbaikan selesai. Pendapatan pembangkit pulih dan perakitan dapat dilanjutkan. Selesaikan perbaikan terakhir agar layar kemenangan muncul.
+
+## Cuaca realtime Depok
+
+Panel cuaca menampilkan tiga pengali produksi dari data Open-Meteo. Masing-masing berada pada rentang 0,8–1,2×.
+
+| Pengali | Pengaruh di desa |
+| --- | --- |
+| Surya | Radiasi matahari, tutupan awan, dan waktu siang/malam memengaruhi pendapatan panel surya. |
+| Angin | Kecepatan angin memengaruhi pendapatan turbin dan kecepatan rotornya. |
+| Hujan | Curah hujan memengaruhi pendapatan mikrohidro saat Mode Demo mati. |
+
+Jika koneksi terputus, HUD menampilkan **CACHE/OFFLINE**. Permainan memakai data cuaca tersimpan atau nilai bawaan jika belum ada data.
 
 ## Pengaturan (Esc → Pengaturan)
 
