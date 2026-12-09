@@ -290,7 +290,15 @@ public static class HudStyler
             bool padLabel = t.name == "PadLabel";
             bool plantLabel = t.name == "PlantNameLabel";
             if (!collector && !padLabel && !plantLabel) continue;
-            if (fontBold != null) { t.font = fontBold; t.fontSharedMaterial = outlined; }
+            if (fontBold != null)
+            {
+                // Labels under inactive (unbuilt) structures never ran TMP Awake, so the font/material
+                // setters hit a null m_renderer. Write the serialized fields directly instead.
+                var so = new SerializedObject(t);
+                so.FindProperty("m_fontAsset").objectReferenceValue = fontBold;
+                so.FindProperty("m_sharedMaterial").objectReferenceValue = outlined;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
             if (plantLabel)
             {
                 t.fontSize = 4.0f;

@@ -155,9 +155,9 @@ public class PowerPlantController : MonoBehaviour
 
         if (nameLabel == null)
         {
+            // Create at scene root (active) so TMP Awake runs and its renderer exists before the font is set;
+            // structures are often still inactive (unbuilt), where setting font on a fresh TMP throws an NRE.
             GameObject labelObj = new GameObject("PlantNameLabel");
-            labelObj.transform.SetParent(transform, false);
-            labelObj.transform.localPosition = new Vector3(0f, topLocalY, 0f);
 
             TextMeshPro tmp = labelObj.AddComponent<TextMeshPro>();
             tmp.fontSize = 3.8f;
@@ -173,6 +173,9 @@ public class PowerPlantController : MonoBehaviour
             {
                 tmp.font = anyPadLabel.font;
             }
+
+            labelObj.transform.SetParent(transform, false);
+            labelObj.transform.localPosition = new Vector3(0f, topLocalY, 0f);
 
             RectTransform rt = labelObj.GetComponent<RectTransform>();
             rt.sizeDelta = new Vector2(12f, 3.5f);

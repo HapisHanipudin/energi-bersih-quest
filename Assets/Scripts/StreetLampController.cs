@@ -66,6 +66,7 @@ public class StreetLampController : MonoBehaviour
 
         if (bulbRenderer != null)
         {
+            if (propBlock == null) propBlock = new MaterialPropertyBlock(); // Awake does not run when called from editor tools
             bulbRenderer.GetPropertyBlock(propBlock);
             Color baseCol = shouldLight ? warmLightColor : new Color(0.32f, 0.34f, 0.36f, 0.85f);
             Color emisCol = shouldLight ? warmLightColor * 2.4f : Color.black;
