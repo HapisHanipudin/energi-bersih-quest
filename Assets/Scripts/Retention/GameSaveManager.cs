@@ -37,6 +37,8 @@ public class GameSaveManager : MonoBehaviour
     int lastBuilds = -1;
     bool loaded;
 
+    internal void UseManagedRun() => loaded = true;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
@@ -75,8 +77,9 @@ public class GameSaveManager : MonoBehaviour
                 LoadIfExists();
         }
 
-        if (Input.GetKeyDown(KeyCode.F5) && !HomeScreenManager.IsAtHome && !PauseMenu.IsPaused)
-            SaveNow();
+        if (Input.GetKeyDown(KeyCode.F5) && !HomeScreenManager.IsAtHome && !PauseMenu.IsPaused &&
+            !FeatureUIManager.IsBlockingGameplay && !FeatureUIManager.IsPhaseOverlayOpen)
+            SaveNow(GameProgressManager.Instance == null);
     }
 
     void OnState()
@@ -88,7 +91,7 @@ public class GameSaveManager : MonoBehaviour
 
     void OnApplicationQuit()
     {
-        if (loaded) SaveNow(false);
+        if (loaded && !HomeScreenManager.IsAtHome) SaveNow(false);
     }
 
     public bool SaveNow(bool toast = true)

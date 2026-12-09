@@ -77,7 +77,7 @@ public class TechTreeUI : MonoBehaviour
 
     void Update()
     {
-        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen
+        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen
             || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen || Input.GetKeyDown(KeyCode.Escape)))
         {
@@ -85,7 +85,7 @@ public class TechTreeUI : MonoBehaviour
             return;
         }
 
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen
             || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
@@ -98,7 +98,7 @@ public class TechTreeUI : MonoBehaviour
 
     public void Toggle()
     {
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen
             || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
@@ -107,7 +107,7 @@ public class TechTreeUI : MonoBehaviour
 
     public void SetOpen(bool open)
     {
-        if (IsOpen == open) return;
+        if (IsOpen == open || (open && FeatureUIManager.IsBlockingGameplay)) return;
 
         if (open)
         {

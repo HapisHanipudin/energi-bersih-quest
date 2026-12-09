@@ -189,7 +189,7 @@ public class BuildSiteController : MonoBehaviour
     void Update()
     {
         if (!siteBuilt || IsCompleted) return;
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused) return;
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay) return;
 
         UpdateDisasterPauseState();
         if (IsPausedByDisaster) return;

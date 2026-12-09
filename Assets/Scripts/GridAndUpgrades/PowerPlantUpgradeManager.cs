@@ -134,7 +134,7 @@ public class PowerPlantUpgradeManager : MonoBehaviour
 
         ShowUpgradePrompt(candidate, nextLevel, cost);
 
-        if (Input.GetKeyDown(KeyCode.U))
+        if (Input.GetKeyDown(GameSettings.KeyUpgrades))
         {
             TryUpgradePlant(candidate);
         }
@@ -240,6 +240,7 @@ public class PowerPlantUpgradeManager : MonoBehaviour
     {
         return HomeScreenManager.IsAtHome
             || PauseMenu.IsPaused
+            || FeatureUIManager.IsBlockingGameplay
             || EnergyCodexUI.IsOpen
             || TechTreeUI.IsOpen
             || PrestigeUI.IsOpen
@@ -248,6 +249,8 @@ public class PowerPlantUpgradeManager : MonoBehaviour
             || PakKadesNPC.IsOpen
             || ExtendedDisasterManager.IsMitigationOpen;
     }
+
+    internal bool HasNearbyUpgradeablePlant() => !IsInteractionBlocked() && FindNearestUpgradeablePlant() != null;
 
     PowerPlantController FindNearestUpgradeablePlant()
     {
@@ -495,7 +498,7 @@ public class PowerPlantUpgradeManager : MonoBehaviour
         bool canAfford = TycoonManager.Instance != null && TycoonManager.Instance.ecoCoins >= cost;
         string costColor = canAfford ? "#80FFAA" : "#FFC93C";
         string text =
-            $"<color=#7CE8FF>[U]</color> Upgrade {plant.plantDisplayName} ke Lv {nextLevel} " +
+            $"<color=#7CE8FF>[{GameSettings.KeyUpgrades}]</color> Upgrade {plant.plantDisplayName} ke Lv {nextLevel} " +
             $"(<color={costColor}>{cost} EcoCoin</color>) | +25% Daya & Income";
 
         if (text != lastPromptText)

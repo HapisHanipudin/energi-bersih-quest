@@ -64,11 +64,27 @@ public class HUDManager : MonoBehaviour
         "SELATAN (S)", "BARAT DAYA (BD)", "BARAT (B)", "BARAT LAUT (BL)"
     };
 
+    private Image[] victoryStars;
+    private Button nextStageButton;
+    private GameObject controlsHintObj;
+
+    public bool IsVictoryOpen => victoryPanel != null && victoryPanel.activeSelf;
+
     void Start()
     {
+        ThemeUI.EnsureAssets();
+        RestyleExistingHudCards();
+        BuildQuickActionsBar();
+        BuildThemedVictoryPanel();
+
         if (toastPanel != null) toastPanel.SetActive(false);
-        if (victoryPanel != null) victoryPanel.SetActive(false);
-        if (completedBadge != null) completedBadge.SetActive(false);
+        if (completedBadge != null)
+            completedBadge.SetActive(TycoonManager.Instance != null && TycoonManager.Instance.IsCompleted);
+
+        controlsHintObj = transform.Find("ControlsHint")?.gameObject;
+        RefreshHintVisibility();
+        GameSettings.OnSettingsChanged += RefreshHintVisibility;
+        GetComponent<HomeScreenManager>()?.RefreshCacheAfterHudBuild();
         if (repairPromptPanel != null) repairPromptPanel.SetActive(false);
         if (disasterAlertPanel != null) disasterAlertPanel.SetActive(false);
         EnsureDynamicHudPanels();
@@ -80,6 +96,178 @@ public class HUDManager : MonoBehaviour
             progression.OnLevelUp += ShowLevelUp;
             RefreshProgression();
         }
+    }
+
+    internal void RefreshHintVisibility()
+    {
+        if (controlsHintObj != null)
+            controlsHintObj.SetActive(GameSettings.ShowHints && !HomeScreenManager.IsAtHome);
+    }
+
+    void RestyleExistingHudCards()
+    {
+        string[] cardNames = { "CoinCard", "ProgressCard", "MissionPill", "WeatherCard", "ControlsHint" };
+        for (int i = 0; i < cardNames.Length; i++)
+        {
+            var t = transform.Find(cardNames[i]);
+            if (t == null) continue;
+            var img = t.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = ThemeUI.CardSprite;
+                img.type = Image.Type.Sliced;
+                img.color = ThemeUI.ActivePanelColor;
+            }
+            foreach (var txt in t.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (txt.gameObject.name == "MissionTagText" || txt.gameObject.name == "CoinGlyph") continue;
+                bool isKicker = txt.gameObject.name.Contains("Kicker") || txt.gameObject.name.Contains("Hint");
+                txt.color = isKicker ? ThemeUI.Colors.TextMuted : ThemeUI.ActiveTextColor;
+            }
+        }
+
+        if (objectiveText != null && objectiveText.transform.parent is RectTransform mission && mission.name == "MissionPill")
+        {
+            mission.anchorMin = mission.anchorMax = mission.pivot = new Vector2(0f, 1f);
+            mission.anchoredPosition = new Vector2(28f, -170f);
+            mission.sizeDelta = new Vector2(330f, 122f);
+            var textRect = objectiveText.rectTransform;
+            textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(0f, 1f);
+            textRect.anchoredPosition = new Vector2(16f, -50f);
+            textRect.sizeDelta = new Vector2(298f, 64f);
+            objectiveText.alignment = TextAlignmentOptions.TopLeft;
+            objectiveText.enableAutoSizing = true;
+            objectiveText.fontSizeMin = 13f;
+            objectiveText.fontSizeMax = 17f;
+            if (mission.Find("MissionTag") is RectTransform tag)
+            {
+                tag.anchorMin = tag.anchorMax = tag.pivot = new Vector2(0f, 1f);
+                tag.anchoredPosition = new Vector2(16f, -12f);
+            }
+        }
+
+        if (energySegments != null)
+        {
+            segmentOnColor = ThemeUI.Colors.BtnNormal;
+            segmentOffColor = new Color(0.79f, 0.67f, 0.39f, 0.65f);
+        }
+
+        if (toastPanel != null)
+        {
+            var tImg = toastPanel.GetComponent<Image>();
+            if (tImg != null)
+            {
+                tImg.sprite = ThemeUI.CardSprite;
+                tImg.type = Image.Type.Sliced;
+                tImg.color = ThemeUI.Colors.ToastBg;
+            }
+
+            var accent = toastPanel.transform.Find("ToastAccent");
+            if (accent != null)
+                accent.gameObject.SetActive(false);
+
+            var ribbon = toastPanel.transform.Find("ToastRibbon");
+            if (ribbon != null)
+            {
+                var rImg = ribbon.GetComponent<Image>();
+                if (rImg != null) rImg.color = ThemeUI.Colors.ToastKicker;
+                var rKicker = ribbon.Find("ToastKicker")?.GetComponent<TMP_Text>();
+                if (rKicker != null)
+                {
+                    rKicker.color = ThemeUI.Colors.TextDark;
+                    var rShadow = rKicker.GetComponent<Shadow>();
+                    if (rShadow != null) Destroy(rShadow);
+                }
+            }
+            else
+            {
+                var kicker = toastPanel.transform.Find("ToastKicker")?.GetComponent<TMP_Text>();
+                if (kicker != null)
+                {
+                    kicker.color = ThemeUI.Colors.ToastKicker;
+                    ThemeUI.AddTextShadow(kicker, ThemeUI.Colors.ToastTextShadow);
+                }
+            }
+
+            if (toastText != null)
+            {
+                toastText.color = ThemeUI.Colors.ToastText;
+                ThemeUI.AddTextShadow(toastText, ThemeUI.Colors.ToastTextShadow);
+            }
+        }
+    }
+
+    void BuildQuickActionsBar()
+    {
+        var bar = ThemeUI.CreateCard("QuickActionsBar", transform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(460f, 54f), false);
+        bar.pivot = new Vector2(0.5f, 0f);
+
+        var b1 = ThemeUI.CreateGlossyButton("BtnQuickUpgrade", bar, "UPGRADE", new Vector2(0f, 0.5f), new Vector2(12f, 0f),
+            new Vector2(142f, 38f), ThemeUI.ButtonRole.Primary, () => FeatureUIManager.Instance?.OpenUpgrades(), 14f);
+        b1.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+
+        ThemeUI.CreateGlossyButton("BtnQuickMission", bar, "LOG MISI", new Vector2(0.5f, 0.5f), Vector2.zero,
+            new Vector2(130f, 38f), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenMissionLog(), 14f);
+
+        var b3 = ThemeUI.CreateGlossyButton("BtnQuickSave", bar, "SAVE (F5)", new Vector2(1f, 0.5f), new Vector2(-12f, 0f),
+            new Vector2(136f, 38f), ThemeUI.ButtonRole.Secondary, () => GameProgressManager.Instance?.QuickSave(), 14f);
+        b3.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
+
+        if (HomeScreenManager.IsAtHome)
+            bar.gameObject.SetActive(false);
+    }
+
+    void BuildThemedVictoryPanel()
+    {
+        var existing = transform.Find("VictoryPanel");
+        if (existing != null)
+        {
+            existing.gameObject.SetActive(false);
+            Destroy(existing.gameObject);
+        }
+
+        var overlay = ThemeUI.CreateOverlay("VictoryPanel", transform, ThemeUI.Colors.OverlayDim, true);
+        victoryPanel = overlay.gameObject;
+
+        var card = ThemeUI.CreateRibbonCard("VictoryCard", overlay, "LEVEL COMPLETE", new Vector2(640f, 540f), 320f, null);
+
+        // Display the earned rating with sprite icons.
+        victoryStars = new Image[3];
+        for (int i = 0; i < 3; i++)
+        {
+            float size = i == 1 ? 92f : 74f;
+            float yOff = i == 1 ? -76f : -88f;
+            victoryStars[i] = ThemeUI.CreateIcon($"Star_{i}", card, ThemeIcons.IconKind.Star, ThemeUI.Colors.GoldStar,
+                new Vector2(0.5f, 1f), new Vector2((i - 1) * 108f, yOff), new Vector2(size, size));
+            victoryStars[i].rectTransform.pivot = new Vector2(0.5f, 1f);
+
+            var outline = victoryStars[i].gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.24f, 0.16f, 0.04f, 1f); // Dark brown outline (or ThemeUI.Colors.TextDark)
+            outline.effectDistance = new Vector2(0.5f, -0.5f);         // Outline thickness
+        }
+
+        var summaryBox = ThemeUI.CreateCard("SummaryBox", card, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(540f, 174f), true);
+        victorySummaryText = ThemeUI.CreateLabel("VictorySummaryText", summaryBox, "", 19f, FontStyles.Normal, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.TopLeft, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(492f, 146f));
+        victorySummaryText.lineSpacing = 8f;
+
+        // Home, replay, explore, and next stage actions.
+        ThemeUI.CreateIconButton("BtnVictoryHome", card, ThemeIcons.IconKind.Home, new Vector2(0.5f, 0f),
+            new Vector2(-210f, 34f), 62f, ThemeUI.ButtonRole.Secondary, () => HomeScreenManager.ExitToHomeScreen()).GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
+
+        var exploreBtn = ThemeUI.CreateGlossyButton("ExploreButton", card, "JELAJAHI", new Vector2(0.5f, 0f),
+            new Vector2(-74f, 34f), new Vector2(158f, 58f), ThemeUI.ButtonRole.Secondary, ContinueExploring, 17f);
+        exploreBtn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
+
+        var replayBtn = ThemeUI.CreateGlossyButton("RestartButton", card, "ULANGI", new Vector2(0.5f, 0f),
+            new Vector2(98f, 34f), new Vector2(146f, 58f), ThemeUI.ButtonRole.Secondary, RestartGame, 17f);
+        replayBtn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
+
+        nextStageButton = ThemeUI.CreateIconButton("BtnNextStage", card, ThemeIcons.IconKind.Play, new Vector2(0.5f, 0f),
+            new Vector2(218f, 34f), 62f, ThemeUI.ButtonRole.Primary, StartNextStage);
+        nextStageButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
+
+        victoryPanel.SetActive(false);
     }
 
     void Update()
@@ -114,14 +302,12 @@ public class HUDManager : MonoBehaviour
 
         if (levelText == null || xpFill == null)
         {
-            var card = CreateProgressionRect("LevelCard", parent, anchor, new Vector2(-22f, top), new Vector2(238f, 55f));
-            var background = card.gameObject.AddComponent<Image>();
-            background.color = new Color(0.06f, 0.11f, 0.14f, 0.94f);
-            background.raycastTarget = false;
+            var card = ThemeUI.CreateCard("LevelCard", parent, anchor, new Vector2(-22f, top), new Vector2(238f, 55f), false);
+            card.pivot = Vector2.one;
             levelText = CreateProgressionLabel("LevelText", card, new Vector2(-14f, -5f), new Vector2(210f, 29f));
             var track = CreateProgressionRect("XPTrack", card, Vector2.one, new Vector2(-14f, -38f), new Vector2(210f, 6f));
             var trackImage = track.gameObject.AddComponent<Image>();
-            trackImage.color = new Color(1f, 1f, 1f, 0.18f);
+            trackImage.color = ThemeUI.Colors.StarOff;
             trackImage.raycastTarget = false;
 
             var fill = new GameObject("XPFill", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
@@ -134,7 +320,8 @@ public class HUDManager : MonoBehaviour
             xpFill = fill.rectTransform;
         }
         statusText = CreateProgressionLabel("ToastStatus", parent, new Vector2(-22f, top - 63f), new Vector2(340f, 36f), anchor);
-        statusText.color = new Color(0.91f, 1f, 0.78f);
+        statusText.color = ThemeUI.Colors.TextWhite;
+        ThemeUI.AddTextShadow(statusText);
         statusText.gameObject.SetActive(false);
     }
 
@@ -157,6 +344,7 @@ public class HUDManager : MonoBehaviour
         label.fontSize = 17f;
         label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.MidlineRight;
+        label.color = ThemeUI.ActiveTextColor;
         label.raycastTarget = false;
         return label;
     }
@@ -164,7 +352,7 @@ public class HUDManager : MonoBehaviour
     void RefreshProgression()
     {
         int requiredXP = progression.RequiredXP;
-        levelText.text = $"Level {progression.Level}   •   {progression.CurrentXP}/{requiredXP} XP";
+        levelText.text = $"Level {progression.Level}   |   {progression.CurrentXP}/{requiredXP} XP";
         xpFill.anchorMax = new Vector2(Mathf.Clamp01((float)progression.CurrentXP / requiredXP), 1f);
     }
 
@@ -403,15 +591,15 @@ public class HUDManager : MonoBehaviour
         if (incomeText != null)
         {
             if (TycoonManager.Instance != null && TycoonManager.Instance.IsCompleted)
-                incomeText.text = "- / 2 dtk (Target 100%)";
+                incomeText.text = "100% ENERGI BERSIH";
             else
                 incomeText.text = incomePerTick > 0
-                    ? $"<color=#3DDC84>+{incomePerTick}</color> EcoCoin / 2 dtk"
-                    : "<color=#A9BCC4>Belum ada pendapatan</color>";
+                    ? $"<color=#1C4F12>+{incomePerTick}</color> EcoCoin / 2 dtk"
+                    : "<color=#755E38>Belum ada pendapatan</color>";
         }
 
         if (energyPercentText != null)
-            energyPercentText.text = $"{Mathf.RoundToInt(cleanPercent)}%  <size=60%><color=#A9BCC4>{built}/{total} pembangkit</color></size>";
+            energyPercentText.text = $"{Mathf.RoundToInt(cleanPercent)}%  <size=60%><color=#755E38>{built}/{total} pembangkit</color></size>";
 
         if (energySlider != null)
             energySlider.value = cleanPercent / 100f;
@@ -424,8 +612,8 @@ public class HUDManager : MonoBehaviour
 
     IEnumerator Punch(RectTransform target, bool gain)
     {
-        var baseColor = Color.white;
-        var flash = gain ? new Color(0.24f, 0.86f, 0.52f) : new Color(1f, 0.42f, 0.36f);
+        var baseColor = ThemeUI.ActiveTextColor;
+        var flash = gain ? ThemeUI.Colors.GreenDark : ThemeUI.Colors.ErrorRed;
         for (float t = 0f; t < 0.25f; t += Time.unscaledDeltaTime)
         {
             float k = 1f - t / 0.25f;
@@ -470,12 +658,12 @@ public class HUDManager : MonoBehaviour
 
         if (string.IsNullOrEmpty(timeLabel))
         {
-            timeLabel = System.DateTime.Now.ToString("HH:mm") + (isNight ? " • Malam" : " • Siang");
+            timeLabel = System.DateTime.Now.ToString("HH:mm") + (isNight ? " | Malam" : " | Siang");
         }
 
         string status = isOnline
-            ? "<color=#3DDC84>● LIVE</color>"
-            : "<color=#FFC93C>● CACHE/OFFLINE</color>";
+            ? "<color=#1C4F12>LIVE</color>"
+            : "<color=#9A5800>CACHE/OFFLINE</color>";
 
         string timeIcon = isNight ? "MALAM" : "SIANG";
         weatherText.enableAutoSizing = true;
@@ -483,12 +671,12 @@ public class HUDManager : MonoBehaviour
         weatherText.fontSizeMax = 18.5f;
 
         weatherText.text =
-            $"<size=78%><color=#A9BCC4>{location.ToUpperInvariant()}</color>  {status}  <color=#FFE082>{timeLabel} ({timeIcon})</color></size>\n" +
-            $"<b>{conditionLabel}</b> ({tempC:F0}°C)  •  Radiasi <b>{radWm2:F0}</b> W/m²  •  Angin <b>{windMs:F1}</b> m/s\n" +
-            $"<size=82%><color=#A9BCC4>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>x{solarMult:F2}</color> • Angin <color={MultColor(windMult)}>x{windMult:F2}</color> • Hujan <color={MultColor(rainMult)}>x{rainMult:F2}</color></size>";
+            $"<size=78%><color=#755E38>{location.ToUpperInvariant()}</color>  {status}  <color=#755E38>{timeLabel} ({timeIcon})</color></size>\n" +
+            $"<b>{conditionLabel}</b> ({tempC:F0} C)  |  Radiasi <b>{radWm2:F0}</b> W/m2  |  Angin <b>{windMs:F1}</b> m/s\n" +
+            $"<size=82%><color=#755E38>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>x{solarMult:F2}</color> | Angin <color={MultColor(windMult)}>x{windMult:F2}</color> | Hujan <color={MultColor(rainMult)}>x{rainMult:F2}</color></size>";
     }
 
-    static string MultColor(float m) => m >= 1.0f ? "#3DDC84" : (m >= 0.9f ? "#FFC93C" : "#FF6B5B");
+    static string MultColor(float m) => m >= 1.0f ? "#1C4F12" : (m >= 0.9f ? "#9A5800" : "#C72B23");
 
     public void ShowEducationToast(string message)
     {
@@ -515,6 +703,7 @@ public class HUDManager : MonoBehaviour
 
     void OnDestroy()
     {
+        GameSettings.OnSettingsChanged -= RefreshHintVisibility;
         if (progression == null) return;
         progression.OnProgressionChanged -= RefreshProgression;
         progression.OnLevelUp -= ShowLevelUp;
@@ -550,16 +739,17 @@ public class HUDManager : MonoBehaviour
         rt.anchoredPosition = home;
     }
 
-    public void ShowVictoryPanel(int finalCoins, int finalIncome, float elapsedSeconds = 0f)
+    public void ShowVictoryPanel(int finalCoins, int finalIncome, float elapsedSeconds = 0f, int stars = 3)
     {
         if (victoryPanel == null) return;
-        StartCoroutine(ShowVictoryAfterDelay(finalCoins, finalIncome, elapsedSeconds));
+        StartCoroutine(ShowVictoryAfterDelay(finalCoins, finalIncome, elapsedSeconds, stars));
     }
 
-    IEnumerator ShowVictoryAfterDelay(int finalCoins, int finalIncome, float elapsedSeconds)
+    IEnumerator ShowVictoryAfterDelay(int finalCoins, int finalIncome, float elapsedSeconds, int stars)
     {
         yield return new WaitForSecondsRealtime(victoryDelay);
-        while (PauseMenu.IsPaused) yield return null;
+        while (PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || FeatureUIManager.IsPhaseOverlayOpen)
+            yield return null;
 
         var player = FindObjectOfType<PlayerController>();
         if (player != null) player.SetInputEnabled(false);
@@ -589,20 +779,33 @@ public class HUDManager : MonoBehaviour
             card.localScale = Vector3.one;
         }
 
+        if (victoryStars != null)
+        {
+            for (int i = 0; i < victoryStars.Length; i++)
+                if (victoryStars[i] != null)
+                    victoryStars[i].color = i < stars ? ThemeUI.Colors.GoldStar : ThemeUI.Colors.StarOff;
+        }
+
+        var pm = GameProgressManager.Instance;
+        if (nextStageButton != null)
+        {
+            bool hasNext = pm != null && pm.ActiveStageIndex + 1 < GameProgressManager.StageCount;
+            nextStageButton.interactable = hasNext && pm.IsStageUnlocked(pm.ActiveStageIndex + 1);
+        }
+
         if (victorySummaryText != null)
         {
             int mins = Mathf.FloorToInt(elapsedSeconds / 60f);
             int secs = Mathf.FloorToInt(elapsedSeconds % 60f);
             string duration = elapsedSeconds > 0f ? $"{mins:00}:{secs:00}" : "-";
             string loc = WeatherService.Instance != null ? WeatherService.Instance.locationName : "Desa";
+            string stageTitle = pm != null ? pm.CurrentStage.Title : loc;
 
             victorySummaryText.text =
-                $"<color=#80FFAA><b>GOAL TUNTAS — TRANSISI ENERGI BERHASIL!</b></color>\n\n" +
-                $"<color=#A9BCC4>Waktu penyelesaian</color><pos=56%><b>{duration}</b>\n" +
-                $"<color=#A9BCC4>Lokasi & Cuaca Live</color><pos=56%><b>{loc}</b>\n" +
-                $"<color=#A9BCC4>Pendapatan hijau</color><pos=56%><b><color=#3DDC84>+{finalIncome}</color></b> / 2 dtk\n" +
-                $"<color=#A9BCC4>Sisa saldo EcoCoin</color><pos=56%><b>{finalCoins}</b> EcoCoin\n\n" +
-                "<size=84%>PLTU batu bara resmi dipadamkan. Seluruh desa kini 100% ditenagai PLTS Surya, PLTB Angin, PLTMH Mikrohidro, dan Gardu Pintar (SDG 7)!</size>";
+                $"<b>100% ENERGI BERSIH</b> | {stageTitle}\n" +
+                $"Waktu: <b>{duration}</b> | Bintang: <b>{stars}/3</b> | Lokasi: {loc}\n" +
+                $"Pendapatan hijau: <b><color=#1C4F12>+{finalIncome}</color></b> / 2 dtk | Saldo: <b>{finalCoins}</b> EcoCoin\n" +
+                "<size=85%>PLTU batu bara padam. Desa memakai surya, angin, mikrohidro, dan gardu pintar (SDG 7).</size>";
         }
     }
 
@@ -616,8 +819,23 @@ public class HUDManager : MonoBehaviour
         if (player != null) player.SetInputEnabled(true);
     }
 
+    public void StartNextStage()
+    {
+        var pm = GameProgressManager.Instance;
+        if (pm == null) return;
+        int next = pm.ActiveStageIndex + 1;
+        if (next < GameProgressManager.StageCount && pm.IsStageUnlocked(next))
+            pm.StartNewGame(next, pm.ActiveDifficulty, pm.ActiveSaveSlot);
+    }
+
     public void RestartGame()
     {
+        var pm = GameProgressManager.Instance;
+        if (pm != null)
+        {
+            pm.StartNewGame(pm.ActiveStageIndex, pm.ActiveDifficulty, pm.ActiveSaveSlot);
+            return;
+        }
         Time.timeScale = 1f;
         HomeScreenManager.SkipHomeOnNextLoad();
         Scene activeScene = SceneManager.GetActiveScene();

@@ -31,6 +31,13 @@ public class PlayerProgressionManager : MonoBehaviour
     public static int XPToNextLevel(int level) =>
         Mathf.RoundToInt(150f * Mathf.Pow(Mathf.Max(1, level), 1.35f));
 
+    internal void RestoreProgress(int level, int xp)
+    {
+        Level = Mathf.Max(1, level);
+        CurrentXP = Mathf.Clamp(xp, 0, RequiredXP - 1);
+        OnProgressionChanged?.Invoke();
+    }
+
     public void AddXP(int amount, string source)
     {
         if (amount <= 0) return;

@@ -16,6 +16,9 @@ public class EnergyCollectorPad : MonoBehaviour
     public Color emptyColor = new Color(0.35f, 0.55f, 0.75f);
     public AudioClip collectClip;
 
+    public int StoredCoins => storedCoins;
+
+    private int baseMaxStorage = 1000;
     private int storedCoins = 0;
     private float timer = 0f;
     private bool playerInside = false;
@@ -24,6 +27,7 @@ public class EnergyCollectorPad : MonoBehaviour
 
     void Awake()
     {
+        baseMaxStorage = maxStorage;
         propBlock = new MaterialPropertyBlock();
         AutoBindParts();
     }
@@ -62,6 +66,21 @@ public class EnergyCollectorPad : MonoBehaviour
     void Start()
     {
         AutoBindParts();
+        if (GameProgressManager.Instance != null)
+            ApplyCapacityBonus(GameProgressManager.Instance.GetCollectorBonusCapacity());
+        UpdateVisuals();
+    }
+
+    public void ApplyCapacityBonus(int bonus)
+    {
+        maxStorage = baseMaxStorage + Mathf.Max(0, bonus);
+        storedCoins = Mathf.Min(storedCoins, maxStorage);
+        UpdateVisuals();
+    }
+
+    public void RestoreStoredCoins(int amount)
+    {
+        storedCoins = Mathf.Clamp(amount, 0, maxStorage);
         UpdateVisuals();
     }
 

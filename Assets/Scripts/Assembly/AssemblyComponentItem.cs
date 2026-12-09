@@ -157,7 +157,8 @@ public class AssemblyComponentItem : MonoBehaviour
     {
         if (IsInstalled || isSnapping) return;
 
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay ||
+            EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
         {
             return;
         }

@@ -175,7 +175,7 @@ public class PilotSiteController : MonoBehaviour
         }
 
         if (isBuilding) return;
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused) return;
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay) return;
 
         Transform player = FindPlayerTransform();
         bool nearNow = player != null && Vector3.Distance(player.position, contentRoot.transform.position) <= interactRange;

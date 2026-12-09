@@ -81,9 +81,12 @@ public class EnergyQuizUI : MonoBehaviour
 
     void Update()
     {
-        if (IsOpen && (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen || Input.GetKeyDown(KeyCode.Escape)))
+        bool blocked = HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay ||
+            EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen ||
+            PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen;
+        if (IsOpen && (blocked || Input.GetKeyDown(KeyCode.Escape)))
         { SetOpen(false); return; }
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen) return;
+        if (blocked) return;
         if (Input.GetKeyDown(KeyCode.K)) SetOpen(!IsOpen);
     }
 

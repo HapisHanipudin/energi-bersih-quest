@@ -42,6 +42,19 @@ public class TycoonBuyPad : MonoBehaviour
     public AudioClip purchaseClip;
     public AudioClip denyClip;
 
+    public bool IsPurchased => isPurchased;
+    public int? CompletedOutput { get; private set; }
+
+    public int EffectiveCost
+    {
+        get
+        {
+            if (GameSettings.DemoMode || GameProgressManager.Instance == null) return cost;
+            float mult = GameProgressManager.Instance.GetCostMultiplierForRun();
+            return Mathf.Max(10, Mathf.RoundToInt((cost * mult) / 5f) * 5);
+        }
+    }
+
     private bool isPurchased = false;
     private bool isSubscribed = false;
     private bool canCurrentlyAfford = false;
@@ -110,6 +123,7 @@ public class TycoonBuyPad : MonoBehaviour
         GameSettings.DemoModeChanged += UpdatePadVisual;
         AutoBindButtonParts();
         SubscribeToManager();
+        GameSettings.OnSettingsChanged += UpdatePadVisual;
         UpdatePadVisual();
     }
 
@@ -172,6 +186,7 @@ public class TycoonBuyPad : MonoBehaviour
     void OnDisable()
     {
         GameSettings.DemoModeChanged -= UpdatePadVisual;
+        GameSettings.OnSettingsChanged -= UpdatePadVisual;
         if (isSubscribed && TycoonManager.Instance != null)
         {
             TycoonManager.Instance.OnStateChanged -= UpdatePadVisual;
@@ -189,7 +204,8 @@ public class TycoonBuyPad : MonoBehaviour
     public void UpdatePadVisual()
     {
         if (isPurchased || TycoonManager.Instance == null) return;
-        canCurrentlyAfford = TycoonManager.Instance.ecoCoins >= cost;
+        int effCost = EffectiveCost;
+        canCurrentlyAfford = TycoonManager.Instance.ecoCoins >= effCost;
 
         if (buttonRenderers != null && buttonRenderers.Length > 0)
         {
@@ -242,10 +258,11 @@ public class TycoonBuyPad : MonoBehaviour
             string statusHex = canCurrentlyAfford ? "#66FF99" : "#FF9999";
             string actionHint = canCurrentlyAfford ? "<color=#80FFAA>[OK] SIAP DITEKAN!</color>\n" : "";
             string assemblyTag = UsesAssembly ? " <size=65%><color=#A9BCC4>(Mode Rakit)</color></size>" : "";
+            string cbTag = GameSettings.ColorblindMode && !canCurrentlyAfford ? " [KURANG]" : "";
             padLabel.text =
                 $"<b>{buildTitle}</b>{assemblyTag}\n" +
                 actionHint +
-                $"<color={statusHex}>{cost} EcoCoin</color>\n" +
+                $"<color={statusHex}>{effCost} EcoCoin{cbTag}</color>\n" +
                 $"<size=65%>+{incomeBonus} Coin/2dtk | +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
         }
     }
@@ -253,9 +270,11 @@ public class TycoonBuyPad : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (isPurchased || !other.CompareTag("Player")) return;
+        if (HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay) return;
         if (TycoonManager.Instance == null) return;
 
-        if (TycoonManager.Instance.TrySpendCoins(cost))
+        int effCost = EffectiveCost;
+        if (TycoonManager.Instance.TrySpendCoins(effCost))
         {
             CompletePurchase();
         }
@@ -265,17 +284,31 @@ public class TycoonBuyPad : MonoBehaviour
             TycoonManager.Instance.PlaySfx(denyClip);
             if (TycoonManager.Instance.hudManager != null)
             {
-                int kurang = cost - TycoonManager.Instance.ecoCoins;
+                int kurang = effCost - TycoonManager.Instance.ecoCoins;
                 TycoonManager.Instance.hudManager.ShowEducationToast(
                     $"EcoCoin belum cukup! Kurang {kurang} EcoCoin. Injak Collector atau ambil Energy Orb.");
             }
         }
     }
 
+    public void RestorePurchasedSilently(bool assemblyPending, int finalOutput)
+    {
+        if (isPurchased) return;
+        isPurchased = true;
+        if (assemblyPending)
+        {
+            StartAssembly(showToast: false);
+            return;
+        }
+
+        CompletedOutput = finalOutput;
+        ApplyWorldUnlocks(finalOutput, finalOutput != incomeBonus);
+        gameObject.SetActive(false);
+    }
+
     void CompletePurchase()
     {
         isPurchased = true;
-
         if (UsesAssembly)
         {
             StartAssembly();
@@ -285,7 +318,7 @@ public class TycoonBuyPad : MonoBehaviour
         CompleteBuild(incomeBonus, applyAssemblyOutput: false);
     }
 
-    void StartAssembly()
+    void StartAssembly(bool showToast = true)
     {
         GeneratorRecipe recipe = assemblyRecipe != null ? assemblyRecipe : CreateFallbackRecipeForPad();
         if (recipe.steps == null || recipe.steps.Count == 0)
@@ -306,8 +339,9 @@ public class TycoonBuyPad : MonoBehaviour
         site.InitializeBuildSite();
 
         gameObject.SetActive(false);
-        TycoonManager.Instance.hudManager?.ShowEducationToast(
-            $"Blueprint {buildTitle} dibeli! Rakit komponen di Build Site (tekan [E] ambil/pasang, [Tab]/[B] lihat Panduan Rakit).");
+        if (showToast)
+            TycoonManager.Instance.hudManager?.ShowEducationToast(
+                $"Blueprint {buildTitle} dibeli! Rakit komponen di Build Site (tekan [E] ambil/pasang, [Tab]/[B] lihat Panduan Rakit).");
     }
 
     GeneratorRecipe CreateFallbackRecipeForPad()
@@ -341,6 +375,15 @@ public class TycoonBuyPad : MonoBehaviour
     }
 
     void CompleteBuild(int finalOutput, bool applyAssemblyOutput)
+    {
+        CompletedOutput = finalOutput;
+        ApplyWorldUnlocks(finalOutput, applyAssemblyOutput);
+        TycoonManager.Instance.PlaySfx(purchaseClip);
+        TycoonManager.Instance.RegisterBuildCompleted(energyType, finalOutput, cleanEnergyBonus, nextObjectiveHint, educationFact);
+        gameObject.SetActive(false);
+    }
+
+    void ApplyWorldUnlocks(int finalOutput, bool applyAssemblyOutput)
     {
         if (objectToUnlock != null)
         {
@@ -384,10 +427,5 @@ public class TycoonBuyPad : MonoBehaviour
                 if (ps != null) ps.Stop();
             }
         }
-
-        TycoonManager.Instance.PlaySfx(purchaseClip);
-        TycoonManager.Instance.RegisterBuildCompleted(energyType, finalOutput, cleanEnergyBonus, nextObjectiveHint, educationFact);
-
-        gameObject.SetActive(false);
     }
 }

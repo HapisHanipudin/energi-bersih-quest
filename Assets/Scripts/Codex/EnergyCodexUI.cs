@@ -84,13 +84,13 @@ public class EnergyCodexUI : MonoBehaviour
     void Update()
     {
         // Tutup otomatis jika user masuk PauseMenu atau HomeScreen
-        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || Input.GetKeyDown(KeyCode.Escape)))
+        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || Input.GetKeyDown(KeyCode.Escape)))
         {
             SetOpen(false);
             return;
         }
 
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || AssemblyMiniPuzzleUI.IsOpen
             || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
@@ -103,7 +103,7 @@ public class EnergyCodexUI : MonoBehaviour
 
     public void Toggle()
     {
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || AssemblyMiniPuzzleUI.IsOpen
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || AssemblyMiniPuzzleUI.IsOpen
             || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen) return;
         SetOpen(!IsOpen);
@@ -111,7 +111,7 @@ public class EnergyCodexUI : MonoBehaviour
 
     public void SetOpen(bool open)
     {
-        if (IsOpen == open) return;
+        if (IsOpen == open || (open && FeatureUIManager.IsBlockingGameplay)) return;
 
         if (open)
         {

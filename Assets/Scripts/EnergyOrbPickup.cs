@@ -37,6 +37,7 @@ public class EnergyOrbPickup : MonoBehaviour
             TycoonManager.Instance.PlaySfx(pickupClip);
         }
         PlayerProgressionManager.Instance?.AddXP(10, "Bola energi");
+        GameProgressManager.Instance?.RecordOrbCollected();
         Destroy(gameObject);
     }
 }

@@ -42,6 +42,8 @@ public class PlayerController : MonoBehaviour
     private CharacterController controller;
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
+    private float bobTimer;
+    private Vector3 cameraBob;
     private float verticalVelocity;
     private float camYaw = 0f;
     private float camPitch = 16f;
@@ -212,7 +214,8 @@ public class PlayerController : MonoBehaviour
         if (shakeTimer > 0f)
             shakeTimer -= Time.deltaTime;
 
-        if (!inputEnabled || PauseMenu.IsPaused) return;
+        if (!inputEnabled || PauseMenu.IsPaused || HomeScreenManager.IsAtHome) return;
+        if (FeatureUIManager.IsBlockingGameplay) return;
 
         if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
         {
@@ -269,20 +272,26 @@ public class PlayerController : MonoBehaviour
 
         float moveX = 0f;
         float moveZ = 0f;
+        var progress = GameProgressManager.Instance;
         if (Cursor.lockState == CursorLockMode.Locked || uiRepairButtonHeld)
         {
-            moveX = Input.GetAxisRaw("Horizontal");
-            moveZ = Input.GetAxisRaw("Vertical");
+            if (Input.GetKey(GameSettings.KeyRight) || Input.GetKey(KeyCode.RightArrow)) moveX += 1f;
+            if (Input.GetKey(GameSettings.KeyLeft) || Input.GetKey(KeyCode.LeftArrow)) moveX -= 1f;
+            if (Input.GetKey(GameSettings.KeyForward) || Input.GetKey(KeyCode.UpArrow)) moveZ += 1f;
+            if (Input.GetKey(GameSettings.KeyBack) || Input.GetKey(KeyCode.DownArrow)) moveZ -= 1f;
 
-            if (grounded && Input.GetKeyDown(KeyCode.Space))
+            if (grounded && Input.GetKeyDown(GameSettings.KeyJump))
             {
-                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                float jumpMultiplier = progress != null ? progress.GetJumpMultiplier() : 1f;
+                verticalVelocity = Mathf.Sqrt(jumpHeight * jumpMultiplier * -2f * gravity);
             }
         }
 
         verticalVelocity += gravity * Time.deltaTime;
 
-        float currentSpeed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : moveSpeed;
+        float speedMult = progress != null ? progress.GetMoveSpeedMultiplier() : 1f;
+        bool sprinting = Input.GetKey(GameSettings.KeySprint);
+        float currentSpeed = (sprinting ? sprintSpeed : moveSpeed) * speedMult;
 
         // Arah gerak relatif terhadap arah pandang kamera dari belakang
         Quaternion camFlatRot = Quaternion.Euler(0f, camYaw, 0f);
@@ -304,6 +313,7 @@ public class PlayerController : MonoBehaviour
 
         AnimateCharacterLimbs(grounded, isMoving, currentSpeed);
         Footsteps(grounded, isMoving, currentSpeed);
+        UpdateCameraBob(grounded && isMoving, sprinting);
     }
 
     void AnimateCharacterLimbs(bool grounded, bool isMoving, float speed)
@@ -443,7 +453,10 @@ public class PlayerController : MonoBehaviour
         currentCamDist = Mathf.Lerp(currentCamDist, targetDist, Time.unscaledDeltaTime * 18f);
         Vector3 finalPos = pivot + desiredDir * currentCamDist;
 
-        if (shakeTimer > 0f)
+        if (GameSettings.CameraShake)
+            finalPos += orbitRot * cameraBob;
+
+        if (shakeTimer > 0f && GameSettings.CameraShake)
         {
             finalPos += Random.insideUnitSphere * shakeMagnitude;
         }
@@ -456,6 +469,35 @@ public class PlayerController : MonoBehaviour
     {
         shakeTimer = Mathf.Max(shakeTimer, duration);
         shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude);
+    }
+
+    void UpdateCameraBob(bool movingOnGround, bool sprinting)
+    {
+        if (!GameSettings.CameraShake || !movingOnGround)
+        {
+            bobTimer = 0f;
+            cameraBob = Vector3.Lerp(cameraBob, Vector3.zero, Time.deltaTime * 10f);
+            return;
+        }
+
+        bobTimer += Time.deltaTime * (sprinting ? 13f : 9f);
+        float amplitude = sprinting ? 0.045f : 0.025f;
+        cameraBob = new Vector3(Mathf.Cos(bobTimer * 0.5f) * amplitude * 0.5f, Mathf.Sin(bobTimer) * amplitude, 0f);
+    }
+
+    public float CameraYaw => camYaw;
+
+    public void TeleportTo(Vector3 position, float yaw)
+    {
+        bool controllerEnabled = controller != null && controller.enabled;
+        if (controllerEnabled) controller.enabled = false;
+        transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+        if (characterVisualRoot != null) characterVisualRoot.rotation = transform.rotation;
+        camYaw = yaw;
+        verticalVelocity = 0f;
+        bobTimer = 0f;
+        cameraBob = Vector3.zero;
+        if (controllerEnabled) controller.enabled = true;
     }
 
     void Footsteps(bool grounded, bool moving, float speed)

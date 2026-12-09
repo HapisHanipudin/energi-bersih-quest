@@ -212,7 +212,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
             return;
         }
 
-        if (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || EnergyCodexUI.IsOpen)
+        if (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen)
         {
             noticeText.enabled = false;
             return;

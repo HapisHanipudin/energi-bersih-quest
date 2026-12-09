@@ -335,7 +335,8 @@ public class PakKadesNPC : MonoBehaviour
 
     static bool ExclusiveOverlayOpen()
     {
-        return EnergyCodexUI.IsOpen
+        return FeatureUIManager.IsBlockingGameplay
+            || EnergyCodexUI.IsOpen
             || TechTreeUI.IsOpen
             || PrestigeUI.IsOpen
             || EnergyQuizUI.IsOpen

@@ -830,7 +830,8 @@ public class ExtendedDisasterManager : MonoBehaviour
 
     static bool OverlayBlocksShop()
     {
-        return EnergyCodexUI.IsOpen
+        return FeatureUIManager.IsBlockingGameplay
+            || EnergyCodexUI.IsOpen
             || TechTreeUI.IsOpen
             || PrestigeUI.IsOpen
             || EnergyQuizUI.IsOpen
