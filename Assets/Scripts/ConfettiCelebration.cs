@@ -230,8 +230,8 @@ public class ConfettiCelebration : MonoBehaviour
         rot.z = new ParticleSystem.MinMaxCurve(-240f * Mathf.Deg2Rad, 240f * Mathf.Deg2Rad);
 
         ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
-        Shader sh = Shader.Find("Particles/Standard Unlit");
-        if (sh == null) sh = Shader.Find("Sprites/Default");
+        Shader sh = Shader.Find("Sprites/Default");
+        if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
         if (sh != null)
         {
             Material m = new Material(sh);

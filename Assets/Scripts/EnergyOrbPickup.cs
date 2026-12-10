@@ -13,9 +13,16 @@ public class EnergyOrbPickup : MonoBehaviour
 
     private Vector3 startPos;
 
+    public void MoveTo(Vector3 newPos)
+    {
+        startPos = newPos;
+        transform.position = newPos;
+    }
+
     void Start()
     {
-        startPos = transform.position;
+        if (startPos == Vector3.zero)
+            startPos = transform.position;
     }
 
     void Update()

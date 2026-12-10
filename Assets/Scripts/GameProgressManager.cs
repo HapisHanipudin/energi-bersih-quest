@@ -102,6 +102,7 @@ public class GameProgressManager : MonoBehaviour
         public string savedAt;
         public long savedUnix;
         public int stageIndex;
+        public int highestUnlockedStage;
         public int difficulty;
         public float playTimeSeconds;
         public int ecoCoins;
@@ -136,11 +137,11 @@ public class GameProgressManager : MonoBehaviour
 
     public static readonly StageDef[] Stages =
     {
-        new StageDef { index = 0, titleId = "Desa Pesisir Depok", titleEn = "Depok Coastal Village", subtitleId = "Transisi awal surya, angin, dan mikrohidro", subtitleEn = "Starter solar, wind & hydro transition", baseStartCoins = 100, costMultiplier = 1.00f, incomeMultiplier = 1.00f, threeStarSeconds = 210f, twoStarSeconds = 330f },
-        new StageDef { index = 1, titleId = "Tanjung Angin Timur", titleEn = "East Wind Cape", subtitleId = "Optimalkan pembangkit di kawasan pesisir berangin", subtitleEn = "Optimize renewables on the windy cape", baseStartCoins = 95, costMultiplier = 1.08f, incomeMultiplier = 1.08f, threeStarSeconds = 200f, twoStarSeconds = 310f },
-        new StageDef { index = 2, titleId = "Lembah Sungai Barat", titleEn = "West River Valley", subtitleId = "Ekspansi energi air dan jaringan distribusi", subtitleEn = "Expand hydro and distribution grid", baseStartCoins = 90, costMultiplier = 1.15f, incomeMultiplier = 1.12f, threeStarSeconds = 195f, twoStarSeconds = 300f },
-        new StageDef { index = 3, titleId = "Kota Pintar Mandiri", titleEn = "Smart Self-Reliant Town", subtitleId = "Biaya infrastruktur meningkat, hasil lebih tinggi", subtitleEn = "Higher build costs with stronger output", baseStartCoins = 85, costMultiplier = 1.22f, incomeMultiplier = 1.18f, threeStarSeconds = 185f, twoStarSeconds = 285f },
-        new StageDef { index = 4, titleId = "Misi Zero-Emisi", titleEn = "Zero-Emission Challenge", subtitleId = "Tantangan puncak menuju desa bebas fosil", subtitleEn = "Ultimate fossil-free transition challenge", baseStartCoins = 80, costMultiplier = 1.30f, incomeMultiplier = 1.25f, threeStarSeconds = 175f, twoStarSeconds = 270f }
+        new StageDef { index = 0, titleId = "Zona 1: Desa Pusat", titleEn = "Zone 1: Central Village", subtitleId = "PLTS Silikon & transisi awal desa bersih", subtitleEn = "Silicon Solar & starter clean village", baseStartCoins = 100, costMultiplier = 1.00f, incomeMultiplier = 1.00f, threeStarSeconds = 210f, twoStarSeconds = 330f },
+        new StageDef { index = 1, titleId = "Zona 2: Bukit Angin", titleEn = "Zone 2: Wind Hill", subtitleId = "Perbukitan berangin untuk PLTB & layang-layang AWE", subtitleEn = "Windy highlands for Wind Turbines & AWE", baseStartCoins = 95, costMultiplier = 1.08f, incomeMultiplier = 1.08f, threeStarSeconds = 200f, twoStarSeconds = 310f },
+        new StageDef { index = 2, titleId = "Zona 3: Sungai Hulu", titleEn = "Zone 3: Upstream River", subtitleId = "Lembah sungai deras untuk PLTMH mikrohidro", subtitleEn = "Lush river valley for Micro-Hydro plants", baseStartCoins = 90, costMultiplier = 1.15f, incomeMultiplier = 1.12f, threeStarSeconds = 195f, twoStarSeconds = 300f },
+        new StageDef { index = 3, titleId = "Zona 4: Pesisir", titleEn = "Zone 4: Coastal Beach", subtitleId = "Pantai & muara untuk Gelombang Laut, Osmotik, dan OTEC", subtitleEn = "Coast & estuary for Wave, Osmotic & OTEC", baseStartCoins = 85, costMultiplier = 1.22f, incomeMultiplier = 1.18f, threeStarSeconds = 185f, twoStarSeconds = 285f },
+        new StageDef { index = 4, titleId = "Zona 5: Kawah Vulkanik", titleEn = "Zone 5: Volcanic Caldera", subtitleId = "Kawah panas bumi untuk PLTP, EGS, SBSP, dan Fusi", subtitleEn = "Volcanic caldera for Geothermal, EGS & Endgame", baseStartCoins = 80, costMultiplier = 1.30f, incomeMultiplier = 1.25f, threeStarSeconds = 175f, twoStarSeconds = 270f }
     };
 
     public static readonly AchievementDef[] Achievements =
@@ -251,6 +252,7 @@ public class GameProgressManager : MonoBehaviour
         }
 
         EnsureProfileDefaults();
+        SyncStageUnlocksWithSaves();
     }
 
     void EnsureProfileDefaults()
@@ -338,8 +340,77 @@ public class GameProgressManager : MonoBehaviour
 
     public StageDef CurrentStage => Stages[Mathf.Clamp(ActiveStageIndex, 0, Stages.Length - 1)];
 
-    public bool IsStageUnlocked(int index) =>
-        index >= 0 && index < Profile.stages.Count && Profile.stages[index].unlocked;
+    public int GetHighestUnlockedStageIndex()
+    {
+        int highest = 0;
+        for (int i = 0; i < Profile.stages.Count; i++)
+        {
+            if (Profile.stages[i].unlocked) highest = i;
+        }
+        return highest;
+    }
+
+    /// <summary>
+    /// Menyelaraskan keterbukaan akses level dengan save point yang ada.
+    /// Jika tidak ada save (atau semua save dihapus), level kembali ke Level 1 saja.
+    /// </summary>
+    public void SyncStageUnlocksWithSaves(SaveSlotData specificSlot = null)
+    {
+        int maxUnlocked = 0;
+        bool anySave = false;
+
+        if (specificSlot != null && specificSlot.exists)
+        {
+            anySave = true;
+            maxUnlocked = Mathf.Max(specificSlot.stageIndex, specificSlot.highestUnlockedStage);
+            if (specificSlot.cleanEnergyPercent >= 99.5f)
+                maxUnlocked = Mathf.Max(maxUnlocked, specificSlot.stageIndex + 1);
+        }
+        else
+        {
+            for (int i = 0; i < TotalSlots; i++)
+            {
+                var d = ReadSaveSlot(i);
+                if (d == null || !d.exists) continue;
+                anySave = true;
+                int slotMax = Mathf.Max(d.stageIndex, d.highestUnlockedStage);
+                if (d.cleanEnergyPercent >= 99.5f)
+                    slotMax = Mathf.Max(slotMax, d.stageIndex + 1);
+                if (slotMax > maxUnlocked) maxUnlocked = slotMax;
+            }
+        }
+
+        maxUnlocked = Mathf.Clamp(maxUnlocked, 0, StageCount - 1);
+
+        for (int i = 0; i < Profile.stages.Count; i++)
+        {
+            if (!anySave)
+            {
+                Profile.stages[i].unlocked = (i == 0);
+                Profile.stages[i].completed = false;
+                Profile.stages[i].bestStars = 0;
+                Profile.stages[i].bestTimeSeconds = 0f;
+            }
+            else
+            {
+                Profile.stages[i].unlocked = (i <= maxUnlocked);
+                if (i > maxUnlocked)
+                {
+                    Profile.stages[i].completed = false;
+                    Profile.stages[i].bestStars = 0;
+                    Profile.stages[i].bestTimeSeconds = 0f;
+                }
+            }
+        }
+        SaveProfile();
+    }
+
+    public bool IsStageUnlocked(int index)
+    {
+        if (index == 0) return true;
+        if (!HasAnySave()) return false;
+        return index > 0 && index < Profile.stages.Count && Profile.stages[index].unlocked;
+    }
 
     public int GetInitialCoinsForRun()
     {
@@ -472,6 +543,7 @@ public class GameProgressManager : MonoBehaviour
             savedAt = DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
             savedUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             stageIndex = ActiveStageIndex,
+            highestUnlockedStage = Mathf.Max(ActiveStageIndex, GetHighestUnlockedStageIndex()),
             difficulty = ActiveDifficulty,
             playTimeSeconds = tm.ElapsedSeconds,
             ecoCoins = tm.ecoCoins,
@@ -538,6 +610,7 @@ public class GameProgressManager : MonoBehaviour
         ActiveDifficulty = Mathf.Clamp(data.difficulty, 0, 2);
         GameSettings.Difficulty = ActiveDifficulty;
         if (slotIndex > 0) ActiveSaveSlot = slotIndex;
+        SyncStageUnlocksWithSaves(data);
         CurrentUpgrades = new int[UpgradeCount];
         if (data.upgradeLevels != null)
             Array.Copy(data.upgradeLevels, CurrentUpgrades, Mathf.Min(UpgradeCount, data.upgradeLevels.Length));
@@ -553,6 +626,7 @@ public class GameProgressManager : MonoBehaviour
     {
         string path = SlotPath(slotIndex);
         if (File.Exists(path)) File.Delete(path);
+        SyncStageUnlocksWithSaves();
         OnProgressUpdated?.Invoke();
     }
 
@@ -560,8 +634,35 @@ public class GameProgressManager : MonoBehaviour
     {
         for (int i = 0; i < TotalSlots; i++)
             DeleteSlot(i);
+
+        try
+        {
+            if (File.Exists(GameSaveManager.SavePath))
+                File.Delete(GameSaveManager.SavePath);
+            if (File.Exists(ProfilePath))
+                File.Delete(ProfilePath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[GameProgressManager] Gagal menghapus file save: " + e.Message);
+        }
+
+        ImpactAndAchievementsManager.ResetAllPrefs();
+        PrestigeManager.ResetAllPrefs();
+        ExtendedDisasterManager.ResetAllPrefs();
+        PakKadesNPC.ResetAllPrefs();
+        TechTreeManager.Instance?.ResetProgress();
+
+        pendingLoadData = null;
+        ActiveStageIndex = 0;
+        ActiveSaveSlot = 1;
+        windBuiltInRun = false;
+        hydroBuiltInRun = false;
+        orbsCollectedInRun = 0;
+
         Profile = new PlayerProfileData();
         EnsureProfileDefaults();
+        SyncStageUnlocksWithSaves();
         SaveProfile();
         CurrentUpgrades = new int[UpgradeCount];
         OnProgressUpdated?.Invoke();

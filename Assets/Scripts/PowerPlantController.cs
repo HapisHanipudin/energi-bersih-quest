@@ -338,7 +338,7 @@ public class PowerPlantController : MonoBehaviour
             sh.radius = 0.6f;
 
             ParticleSystemRenderer psr = spObj.GetComponent<ParticleSystemRenderer>();
-            Shader pShader = Shader.Find("Particles/Standard Unlit");
+            Shader pShader = Shader.Find("Sprites/Default");
             if (pShader == null) pShader = Shader.Find("Standard");
             if (pShader != null)
             {
@@ -435,7 +435,7 @@ public class PowerPlantController : MonoBehaviour
         sh.radius = 0.6f;
 
         ParticleSystemRenderer psr = smokeGo.GetComponent<ParticleSystemRenderer>();
-        Shader pShader = Shader.Find("Particles/Standard Unlit");
+        Shader pShader = Shader.Find("Sprites/Default");
         if (pShader != null)
         {
             Material pm = new Material(pShader);

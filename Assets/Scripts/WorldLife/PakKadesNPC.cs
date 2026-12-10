@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Pak Kades di plaza desa. Lima misi berurutan menuju SDG 7, dengan dialog kaca gelap-teal.
+/// Pak Kades di plaza desa. Lima misi berurutan menuju SDG 7,
+/// lengkap dengan papan nama kartun World-Space dan dialog bertema ThemeUI.
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(180)]
@@ -50,11 +51,13 @@ public class PakKadesNPC : MonoBehaviour
 
     sealed class QuestRow
     {
+        public Image cardBg;
+        public Image badgeCircle;
+        public TMP_Text badgeNum;
         public TMP_Text title;
         public TMP_Text body;
         public TMP_Text status;
         public Button claim;
-        public Image claimImage;
         public TMP_Text claimLabel;
     }
 
@@ -63,11 +66,15 @@ public class PakKadesNPC : MonoBehaviour
     readonly System.Collections.Generic.List<Material> ownedMaterials = new System.Collections.Generic.List<Material>();
 
     Transform visualRoot;
-    TMP_Text nameLabel;
+    RectTransform signboardRoot;
+    Image signPromptBg;
+    TMP_Text signPromptText;
+    Image signMarkerBadge;
+    TMP_Text signMarkerGlyph;
+
     TMP_Text headerStats;
     TMP_Text feedbackText;
     GameObject panelRoot;
-    TMP_FontAsset uiFont;
     PlayerController cachedPlayer;
     bool wasCursorLocked;
     bool wawasanSeen;
@@ -114,6 +121,24 @@ public class PakKadesNPC : MonoBehaviour
         if (terrain != null)
             position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
         return position;
+    }
+
+    public bool HasClaimableQuest()
+    {
+        for (int i = 0; i < Quests.Length; i++)
+        {
+            bool previous = i == 0 || claimed[i - 1];
+            if (previous && !claimed[i] && GoalMet(i))
+                return true;
+        }
+        return false;
+    }
+
+    public bool AllQuestsClaimed()
+    {
+        for (int i = 0; i < claimed.Length; i++)
+            if (!claimed[i]) return false;
+        return true;
     }
 
     void Awake()
@@ -192,6 +217,17 @@ public class PakKadesNPC : MonoBehaviour
         wawasanSeen = PlayerPrefs.GetInt(WawasanKey, 0) == 1;
     }
 
+    public static void ResetAllPrefs()
+    {
+        for (int i = 0; i < 10; i++)
+            PlayerPrefs.DeleteKey(ClaimPrefix + i);
+        PlayerPrefs.DeleteKey(WawasanKey);
+        PlayerPrefs.Save();
+
+        var npc = FindObjectOfType<PakKadesNPC>();
+        if (npc != null) npc.LoadQuestState();
+    }
+
     void WatchLearning()
     {
         if (wawasanSeen) return;
@@ -218,8 +254,9 @@ public class PakKadesNPC : MonoBehaviour
         if (existing != null)
         {
             visualRoot = existing;
-            Transform label = existing.Find("PakKadesLabel");
-            if (label != null) nameLabel = label.GetComponent<TMP_Text>();
+            Transform oldLabel = existing.Find("PakKadesLabel");
+            if (oldLabel != null) Destroy(oldLabel.gameObject);
+            BuildWorldSignboard(visualRoot);
             visualsBuilt = true;
             return;
         }
@@ -250,12 +287,65 @@ public class PakKadesNPC : MonoBehaviour
         AddPart(PrimitiveType.Sphere, "HandL", visualRoot, new Vector3(-0.36f, 0.78f, 0.02f), Vector3.one * 0.12f, Vector3.zero, skin);
         AddPart(PrimitiveType.Sphere, "HandR", visualRoot, new Vector3(0.36f, 0.78f, 0.02f), Vector3.one * 0.12f, Vector3.zero, skin);
 
-        nameLabel = AssemblyVisualBuilder.CreateFloatingLabel(visualRoot, "PakKadesLabel", new Vector3(0f, 2.18f, 0f), 3.3f);
-        nameLabel.text = "Pak Kades | [E] Misi Desa";
-        nameLabel.color = new Color(0.93f, 0.98f, 0.94f);
-        RectTransform labelRect = nameLabel.GetComponent<RectTransform>();
-        if (labelRect != null) labelRect.sizeDelta = new Vector2(8.5f, 1.4f);
+        BuildWorldSignboard(visualRoot);
         visualsBuilt = true;
+    }
+
+    void BuildWorldSignboard(Transform parent)
+    {
+        Transform existingSign = parent.Find("PakKadesSignCanvas");
+        if (existingSign != null) Destroy(existingSign.gameObject);
+
+        ThemeUI.EnsureAssets();
+
+        GameObject canvasGo = new GameObject("PakKadesSignCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGo.transform.SetParent(parent, false);
+        canvasGo.transform.localPosition = new Vector3(0f, 2.38f, 0f);
+        canvasGo.transform.localScale = Vector3.one * 0.0046f;
+        canvasGo.AddComponent<BillboardText>();
+
+        Canvas worldCanvas = canvasGo.GetComponent<Canvas>();
+        worldCanvas.renderMode = RenderMode.WorldSpace;
+        worldCanvas.sortingOrder = 10;
+
+        RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+        canvasRt.sizeDelta = new Vector2(390f, 198f);
+        signboardRoot = canvasRt;
+
+        // Lencana status melayang di atas papan nama (! untuk klaim, ? untuk misi aktif, OK jika semua tuntas)
+        signMarkerBadge = ThemeUI.CreateCircleBadge("QuestMarker", canvasRt, ThemeUI.Colors.GoldBanner,
+            new Vector2(0.5f, 1f), new Vector2(0f, -6f), 46f);
+        signMarkerBadge.rectTransform.pivot = new Vector2(0.5f, 1f);
+        signMarkerGlyph = ThemeUI.CreateLabel("MarkerGlyph", signMarkerBadge.transform, "!", 24f, FontStyles.Bold,
+            ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(40f, 40f));
+        ThemeUI.AddTextShadow(signMarkerGlyph);
+
+        // Kartu papan nama kartun krem dengan border putih/emas
+        RectTransform card = ThemeUI.CreateCard("SignCard", canvasRt, new Vector2(0.5f, 0f), new Vector2(0f, 4f),
+            new Vector2(368f, 118f), false);
+        card.pivot = new Vector2(0.5f, 0f);
+
+        // Pita hijau lime di sisi atas kartu
+        RectTransform roleRibbon = ThemeUI.CreateSlicedBox("RoleRibbon", card, ThemeUI.RibbonSprite,
+            ThemeUI.Colors.GreenRibbon, new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(182f, 32f));
+        roleRibbon.pivot = new Vector2(0.5f, 1f);
+        var roleLbl = ThemeUI.CreateLabel("RoleText", roleRibbon, "KEPALA DESA", 14.5f, FontStyles.Bold,
+            ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(170f, 28f));
+        ThemeUI.AddTextShadow(roleLbl);
+
+        // Nama tegas Pak Kades
+        var nameLbl = ThemeUI.CreateLabel("NameText", card, "Pak Kades", 30f, FontStyles.Bold,
+            ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(336f, 40f));
+        nameLbl.rectTransform.pivot = new Vector2(0.5f, 1f);
+
+        // Pil interaksi [E] dinamis di bawah nama
+        RectTransform promptPill = ThemeUI.CreateSlicedBox("PromptPill", card, ThemeUI.ButtonSprite,
+            ThemeUI.Colors.CreamInset, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(320f, 36f));
+        promptPill.pivot = new Vector2(0.5f, 0f);
+        signPromptBg = promptPill.GetComponent<Image>();
+
+        signPromptText = ThemeUI.CreateLabel("PromptText", promptPill, "[E] Misi Desa", 17f, FontStyles.Bold,
+            ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(304f, 32f));
     }
 
     Material Lit(Color albedo, float metallic, float smoothness, Color emission = default)
@@ -309,8 +399,53 @@ public class PakKadesNPC : MonoBehaviour
             }
         }
 
-        if (nameLabel != null)
-            nameLabel.color = near ? new Color(0.62f, 1f, 0.78f) : new Color(0.93f, 0.98f, 0.94f);
+        UpdateSignboardState(near);
+    }
+
+    void UpdateSignboardState(bool near)
+    {
+        if (signPromptBg == null || signPromptText == null) return;
+
+        bool claimable = HasClaimableQuest();
+        bool allDone = AllQuestsClaimed();
+
+        if (claimable)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5.2f);
+            signPromptBg.color = Color.Lerp(ThemeUI.Colors.GoldBanner, ThemeUI.Colors.BtnNormal, pulse * 0.45f);
+            signPromptText.color = ThemeUI.Colors.TextDark;
+            signPromptText.text = near ? "[E] KLAIM HADIAH MISI!" : "MISI SIAP DIKLAIM! [E]";
+            if (signMarkerBadge != null)
+            {
+                signMarkerBadge.color = ThemeUI.Colors.GoldBanner;
+                signMarkerBadge.rectTransform.anchoredPosition = new Vector2(0f, -4f + Mathf.Sin(Time.time * 5f) * 5f);
+            }
+            if (signMarkerGlyph != null) signMarkerGlyph.text = "!";
+        }
+        else if (allDone)
+        {
+            signPromptBg.color = near ? ThemeUI.Colors.BtnNormal : ThemeUI.Colors.CreamInset;
+            signPromptText.color = near ? ThemeUI.Colors.TextWhite : ThemeUI.Colors.GreenDark;
+            signPromptText.text = near ? "[E] Lihat Riwayat Misi" : "Semua Misi Tuntas!";
+            if (signMarkerBadge != null)
+            {
+                signMarkerBadge.color = ThemeUI.Colors.GreenRibbon;
+                signMarkerBadge.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+            }
+            if (signMarkerGlyph != null) signMarkerGlyph.text = "OK";
+        }
+        else
+        {
+            signPromptBg.color = near ? ThemeUI.Colors.BtnNormal : ThemeUI.Colors.CreamInset;
+            signPromptText.color = near ? ThemeUI.Colors.TextWhite : ThemeUI.Colors.TextDark;
+            signPromptText.text = near ? "[E] Buka Misi Desa" : "Dekati & Tekan [E] • Misi";
+            if (signMarkerBadge != null)
+            {
+                signMarkerBadge.color = ThemeUI.Colors.BtnInfoNormal;
+                signMarkerBadge.rectTransform.anchoredPosition = new Vector2(0f, -6f + Mathf.Sin(Time.time * 3f) * 3f);
+            }
+            if (signMarkerGlyph != null) signMarkerGlyph.text = "?";
+        }
     }
 
     bool IsPlayerInRange()
@@ -366,7 +501,7 @@ public class PakKadesNPC : MonoBehaviour
             IsOpen = true;
             panelRoot.SetActive(true);
             panelRoot.transform.SetAsLastSibling();
-            if (feedbackText != null) feedbackText.text = "Selesaikan misi berurutan, lalu klaim hadiah Pak Kades.";
+            if (feedbackText != null) feedbackText.text = "Selesaikan misi berurutan, lalu klik Klaim untuk menerima hadiah Pak Kades.";
             RefreshQuests();
             return;
         }
@@ -418,11 +553,11 @@ public class PakKadesNPC : MonoBehaviour
         int builds = tycoon != null ? tycoon.completedBuilds : 0;
         switch (index)
         {
-            case 0: return "Progres: " + builds + "/1 pembangkit";
-            case 1: return "Progres: " + clean.ToString("0") + "% / 35%";
-            case 2: return wawasanSeen ? "Progres: Codex atau Kuis sudah dibuka" : "Progres: belum membuka Codex atau Kuis";
-            case 3: return "Progres: " + clean.ToString("0") + "% / 75%";
-            default: return "Progres: " + clean.ToString("0") + "% / 100%";
+            case 0: return "Progres: " + builds + "/1 pembangkit dibangun";
+            case 1: return "Progres: " + clean.ToString("0") + "% / 35% energi bersih";
+            case 2: return wawasanSeen ? "Progres: Codex atau Kuis sudah dibuka" : "Progres: buka Codex [Tab] atau Kuis [K]";
+            case 3: return "Progres: " + clean.ToString("0") + "% / 75% energi bersih";
+            default: return "Progres: " + clean.ToString("0") + "% / 100% energi bersih";
         }
     }
 
@@ -456,7 +591,7 @@ public class PakKadesNPC : MonoBehaviour
         if (tycoon.hudManager != null)
             tycoon.hudManager.ShowEducationToast("[MISI] Hadiah Pak Kades diterima!");
         if (feedbackText != null)
-            feedbackText.text = "Hadiah masuk: +" + quest.coins + " EcoCoin, +" + quest.xp + " XP, +" + quest.rp + " RP.";
+            feedbackText.text = "Hadiah masuk: +" + quest.coins + " EcoCoin, +" + quest.xp + " XP, +" + quest.rp + " RP!";
         RefreshQuests();
     }
 
@@ -472,9 +607,7 @@ public class PakKadesNPC : MonoBehaviour
             int homes = ImpactAndAchievementsManager.Instance != null ? ImpactAndAchievementsManager.Instance.PoweredHomesCount : 0;
             int badges = ImpactAndAchievementsManager.Instance != null ? ImpactAndAchievementsManager.Instance.UnlockedCount : 0;
             headerStats.text =
-                "Level " + level + " (" + xp + " XP) | EcoCoin " + coins +
-                " | Energi bersih " + clean.ToString("0") + "% | CO2 " + co2.ToString("0") +
-                " kg | Rumah " + homes + " | Lencana " + badges;
+                $"<b>Level {level}</b> ({xp} XP)  •  <b>EcoCoin {coins}</b>  •  Energi Bersih <color=#1C4F12><b>{clean:0}%</b></color>  •  CO2 {co2:0} kg  •  Rumah {homes}  •  Lencana {badges}";
         }
 
         for (int i = 0; i < rows.Length; i++)
@@ -485,34 +618,52 @@ public class PakKadesNPC : MonoBehaviour
             bool done = claimed[i];
             bool ready = previous && !done && GoalMet(i);
             row.status.text = ProgressLine(i);
-            if (row.claim == null || row.claimLabel == null || row.claimImage == null) continue;
+            row.status.color = done || ready ? ThemeUI.Colors.GreenDark : ThemeUI.Colors.TextMuted;
+
+            if (row.cardBg != null)
+            {
+                row.cardBg.color = ready
+                    ? new Color(0.86f, 0.94f, 0.76f, 1f)
+                    : done
+                        ? new Color(0.91f, 0.92f, 0.80f, 1f)
+                        : ThemeUI.Colors.CreamRow;
+            }
+            if (row.badgeCircle != null)
+            {
+                row.badgeCircle.color = done
+                    ? ThemeUI.Colors.GreenRibbon
+                    : ready
+                        ? ThemeUI.Colors.GoldBanner
+                        : previous
+                            ? ThemeUI.Colors.BtnInfoNormal
+                            : ThemeUI.Colors.CreamDeep;
+            }
+            if (row.badgeNum != null)
+                row.badgeNum.text = done ? "OK" : (i + 1).ToString();
+
+            if (row.claim == null || row.claimLabel == null) continue;
 
             row.claim.interactable = ready;
             if (done)
             {
-                row.claimLabel.text = "Selesai";
-                row.claimImage.color = new Color(0.12f, 0.32f, 0.24f, 0.9f);
+                row.claimLabel.text = "SELESAI";
+                ThemeUI.ApplyGlossyButtonRole(row.claim, ThemeUI.ButtonRole.Secondary, false);
             }
             else if (!previous)
             {
-                row.claimLabel.text = "Terkunci";
-                row.claimImage.color = new Color(1f, 1f, 1f, 0.08f);
+                row.claimLabel.text = "TERKUNCI";
+                ThemeUI.ApplyGlossyButtonRole(row.claim, ThemeUI.ButtonRole.Secondary, false);
             }
             else if (ready)
             {
-                row.claimLabel.text = "Klaim";
-                row.claimImage.color = new Color(0.24f, 0.86f, 0.52f, 0.95f);
-                row.claimLabel.color = new Color(0.04f, 0.16f, 0.10f);
+                row.claimLabel.text = "KLAIM!";
+                ThemeUI.ApplyGlossyButtonRole(row.claim, ThemeUI.ButtonRole.Primary, true);
             }
             else
             {
-                row.claimLabel.text = "Berjalan";
-                row.claimImage.color = new Color(1f, 1f, 1f, 0.12f);
-                row.claimLabel.color = Color.white;
+                row.claimLabel.text = "BERJALAN";
+                ThemeUI.ApplyGlossyButtonRole(row.claim, ThemeUI.ButtonRole.Secondary, false);
             }
-
-            if (done || !ready)
-                row.claimLabel.color = new Color(0.82f, 0.90f, 0.88f);
         }
     }
 
@@ -526,7 +677,7 @@ public class PakKadesNPC : MonoBehaviour
             es.AddComponent<StandaloneInputModule>();
         }
 
-        uiFont = AssemblyVisualBuilder.ResolveProjectFont();
+        ThemeUI.EnsureAssets();
 
         GameObject canvasGo = new GameObject("PakKadesQuestCanvas");
         canvasGo.transform.SetParent(transform, false);
@@ -539,85 +690,101 @@ public class PakKadesNPC : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        panelRoot = new GameObject("QuestOverlay", typeof(RectTransform), typeof(Image));
-        RectTransform overlay = panelRoot.GetComponent<RectTransform>();
-        overlay.SetParent(canvasGo.transform, false);
-        overlay.anchorMin = Vector2.zero;
-        overlay.anchorMax = Vector2.one;
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
-        panelRoot.GetComponent<Image>().color = new Color(0.02f, 0.05f, 0.07f, 0.78f);
+        RectTransform overlay = ThemeUI.CreateOverlay("QuestOverlay", canvasGo.transform, ThemeUI.Colors.OverlayDim, true);
+        panelRoot = overlay.gameObject;
 
-        GameObject window = new GameObject("QuestWindow", typeof(RectTransform), typeof(Image));
-        RectTransform windowRt = window.GetComponent<RectTransform>();
-        windowRt.SetParent(overlay, false);
-        windowRt.anchorMin = windowRt.anchorMax = windowRt.pivot = new Vector2(0.5f, 0.5f);
-        windowRt.sizeDelta = new Vector2(980f, 760f);
-        window.GetComponent<Image>().color = new Color(0.06f, 0.11f, 0.14f, 0.97f);
+        RectTransform card = ThemeUI.CreateRibbonCard("QuestWindow", overlay, "MISI PAK KADES",
+            new Vector2(1040f, 796f), 360f, () =>
+            {
+                SetOpen(false, true);
+                UndoAccidentalPause();
+            });
 
-        CreateText("Title", windowRt, "MISI DESA", 30f, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(32f, -22f), new Vector2(640f, 40f));
-        CreateText("Subtitle", windowRt, "Pak Kades mencatat langkah desa menuju SDG 7.", 16f, FontStyles.Normal,
-            new Color(0.74f, 0.86f, 0.88f), TextAlignmentOptions.TopLeft, new Vector2(0f, 1f),
-            new Vector2(32f, -60f), new Vector2(700f, 28f));
-        headerStats = CreateText("Stats", windowRt, "", 15f, FontStyles.Normal, new Color(0.84f, 0.93f, 0.90f),
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(32f, -92f), new Vector2(760f, 28f));
+        var sub = ThemeUI.CreateLabel("Subtitle", card, "Pak Kades mencatat langkah desa menuju kemandirian energi bersih (SDG 7).",
+            15.5f, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(960f, 26f));
+        sub.rectTransform.pivot = new Vector2(0.5f, 1f);
 
-        Button closeBtn = CreateButton("CloseBtn", windowRt, "Tutup [Esc]",
-            new Vector2(1f, 1f), new Vector2(-28f, -28f), new Vector2(168f, 44f),
-            new Color(1f, 1f, 1f, 0.14f), Color.white);
-        closeBtn.onClick.AddListener(() =>
-        {
-            SetOpen(false, true);
-            UndoAccidentalPause();
-        });
+        // Bar statistik inset krem
+        RectTransform statsBox = ThemeUI.CreateCard("StatsBar", card, new Vector2(0.5f, 1f), new Vector2(0f, -86f),
+            new Vector2(976f, 44f), true);
+        statsBox.pivot = new Vector2(0.5f, 1f);
+        headerStats = ThemeUI.CreateLabel("Stats", statsBox, "", 14.5f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(944f, 34f));
 
-        GameObject list = new GameObject("QuestList", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        // Container daftar 5 misi
+        RectTransform listBox = ThemeUI.CreateCard("QuestListBox", card, new Vector2(0.5f, 1f), new Vector2(0f, -142f),
+            new Vector2(976f, 588f), true);
+        listBox.pivot = new Vector2(0.5f, 1f);
+
+        GameObject list = new GameObject("QuestList", typeof(RectTransform), typeof(VerticalLayoutGroup));
         RectTransform listRt = list.GetComponent<RectTransform>();
-        listRt.SetParent(windowRt, false);
-        listRt.anchorMin = new Vector2(0f, 1f);
-        listRt.anchorMax = new Vector2(1f, 1f);
-        listRt.pivot = new Vector2(0.5f, 1f);
-        listRt.anchoredPosition = new Vector2(0f, -132f);
-        listRt.sizeDelta = new Vector2(-48f, 0f);
+        listRt.SetParent(listBox, false);
+        listRt.anchorMin = Vector2.zero;
+        listRt.anchorMax = Vector2.one;
+        listRt.offsetMin = new Vector2(12f, 12f);
+        listRt.offsetMax = new Vector2(-12f, -12f);
+
         VerticalLayoutGroup layout = list.GetComponent<VerticalLayoutGroup>();
-        layout.spacing = 8f;
+        layout.spacing = 10f;
         layout.childAlignment = TextAnchor.UpperCenter;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
-        ContentSizeFitter fitter = list.GetComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        layout.childForceExpandHeight = true;
 
         for (int i = 0; i < Quests.Length; i++)
             rows[i] = CreateQuestRow(listRt, i);
 
-        feedbackText = CreateText("Feedback", windowRt, "", 15f, FontStyles.Italic, new Color(0.70f, 0.86f, 0.78f),
-            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(32f, 18f), new Vector2(900f, 32f));
+        feedbackText = ThemeUI.CreateLabel("Feedback", card, "", 14.5f, FontStyles.Italic, ThemeUI.Colors.GreenDark,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(34f, 18f), new Vector2(960f, 30f));
+        feedbackText.rectTransform.pivot = new Vector2(0f, 0f);
     }
 
     QuestRow CreateQuestRow(RectTransform parent, int index)
     {
         QuestSpec spec = Quests[index];
         QuestRow row = new QuestRow();
+
         GameObject go = new GameObject("Quest_" + index, typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.SetParent(parent, false);
-        go.GetComponent<Image>().color = new Color(0.04f, 0.09f, 0.11f, 0.94f);
+
+        Image bg = go.GetComponent<Image>();
+        bg.sprite = ThemeUI.CardSprite;
+        bg.type = Image.Type.Sliced;
+        bg.color = ThemeUI.Colors.CreamRow;
+        row.cardBg = bg;
+
         LayoutElement rowLayout = go.GetComponent<LayoutElement>();
-        rowLayout.minHeight = 104f;
+        rowLayout.minHeight = 102f;
         rowLayout.preferredHeight = 104f;
+
         HorizontalLayoutGroup h = go.GetComponent<HorizontalLayoutGroup>();
         h.padding = new RectOffset(16, 16, 10, 10);
-        h.spacing = 12f;
+        h.spacing = 14f;
         h.childAlignment = TextAnchor.MiddleLeft;
         h.childControlWidth = true;
         h.childControlHeight = true;
         h.childForceExpandWidth = false;
         h.childForceExpandHeight = false;
 
+        // Lencana nomor melingkar
+        GameObject badgeHolder = new GameObject("BadgeHolder", typeof(RectTransform), typeof(LayoutElement));
+        badgeHolder.transform.SetParent(rt, false);
+        LayoutElement bhLe = badgeHolder.GetComponent<LayoutElement>();
+        bhLe.minWidth = 46f;
+        bhLe.preferredWidth = 46f;
+        bhLe.minHeight = 46f;
+        bhLe.preferredHeight = 46f;
+
+        row.badgeCircle = ThemeUI.CreateCircleBadge("Badge", badgeHolder.transform, ThemeUI.Colors.BtnInfoNormal,
+            new Vector2(0.5f, 0.5f), Vector2.zero, 44f);
+        row.badgeNum = ThemeUI.CreateLabel("Num", row.badgeCircle.transform, (index + 1).ToString(), 17f, FontStyles.Bold,
+            ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 36f));
+        ThemeUI.AddTextShadow(row.badgeNum);
+
+        // Kolom teks misi
         GameObject textCol = new GameObject("Text", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
         textCol.transform.SetParent(rt, false);
         LayoutElement textLayout = textCol.GetComponent<LayoutElement>();
@@ -631,28 +798,24 @@ public class PakKadesNPC : MonoBehaviour
         v.childForceExpandWidth = true;
         v.childForceExpandHeight = false;
 
-        row.title = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Title", (index + 1) + ". " + spec.title, 18f, FontStyles.Bold, Color.white, 24f);
-        row.body = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Goal", spec.goal + " Hadiah: +" + spec.coins + " EcoCoin, +" + spec.xp + " XP, +" + spec.rp + " RP.", 14f, FontStyles.Normal, new Color(0.78f, 0.88f, 0.86f), 36f);
-        row.status = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Status", "", 14f, FontStyles.Normal, new Color(0.55f, 0.86f, 0.74f), 22f);
+        row.title = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Title", (index + 1) + ". " + spec.title, 18f, FontStyles.Bold, ThemeUI.ActiveTextColor, 24f);
+        row.body = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Goal",
+            $"{spec.goal}  <color=#945905><b>Hadiah: +{spec.coins} Coin, +{spec.xp} XP, +{spec.rp} RP</b></color>",
+            14f, FontStyles.Normal, ThemeUI.ActiveTextColor, 34f);
+        row.status = CreateLayoutText(textCol.GetComponent<RectTransform>(), "Status", "", 13.5f, FontStyles.Bold, ThemeUI.Colors.GreenDark, 22f);
 
-        GameObject buttonGo = new GameObject("Claim", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-        buttonGo.transform.SetParent(rt, false);
-        row.claimImage = buttonGo.GetComponent<Image>();
-        row.claimImage.color = new Color(1f, 1f, 1f, 0.12f);
-        LayoutElement buttonLayout = buttonGo.GetComponent<LayoutElement>();
-        buttonLayout.minWidth = 150f;
-        buttonLayout.preferredWidth = 150f;
-        buttonLayout.minHeight = 42f;
-        buttonLayout.preferredHeight = 42f;
-        row.claim = buttonGo.GetComponent<Button>();
-        row.claim.targetGraphic = row.claimImage;
-        Navigation nav = row.claim.navigation;
-        nav.mode = Navigation.Mode.None;
-        row.claim.navigation = nav;
+        // Tombol klaim glossy bertema ThemeUI
         int captured = index;
-        row.claim.onClick.AddListener(() => Claim(captured));
-        row.claimLabel = CreateText("Label", buttonGo.GetComponent<RectTransform>(), "Berjalan", 16f, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 36f));
+        Button claimBtn = ThemeUI.CreateGlossyButton("Claim", rt, "BERJALAN", new Vector2(0.5f, 0.5f), Vector2.zero,
+            new Vector2(154f, 44f), ThemeUI.ButtonRole.Secondary, () => Claim(captured), 15f);
+        LayoutElement btnLe = claimBtn.gameObject.AddComponent<LayoutElement>();
+        btnLe.minWidth = 154f;
+        btnLe.preferredWidth = 154f;
+        btnLe.minHeight = 44f;
+        btnLe.preferredHeight = 44f;
+        row.claim = claimBtn;
+        row.claimLabel = claimBtn.GetComponentInChildren<TMP_Text>();
+
         return row;
     }
 
@@ -664,57 +827,16 @@ public class PakKadesNPC : MonoBehaviour
         layout.minHeight = height;
         layout.preferredHeight = height;
         TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) tmp.font = uiFont;
+        bool bold = (style & FontStyles.Bold) != 0;
+        TMP_FontAsset font = bold ? ThemeUI.FontBold : ThemeUI.FontRegular;
+        if (font != null) tmp.font = font;
         tmp.text = text;
-        tmp.fontSize = size;
-        tmp.fontStyle = style;
+        tmp.fontSize = size * ThemeUI.FontScaleMultiplier;
+        tmp.fontStyle = bold ? (style & ~FontStyles.Bold) : style;
         tmp.color = color;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
         tmp.enableWordWrapping = true;
         tmp.raycastTarget = false;
         return tmp;
-    }
-
-    TMP_Text CreateText(
-        string name, RectTransform parent, string text, float size, FontStyles style, Color color,
-        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 box)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = box;
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) tmp.font = uiFont;
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.fontStyle = style;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.enableWordWrapping = true;
-        tmp.raycastTarget = false;
-        return tmp;
-    }
-
-    Button CreateButton(
-        string name, RectTransform parent, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color textColor)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        Image image = go.GetComponent<Image>();
-        image.color = bg;
-        Button button = go.GetComponent<Button>();
-        button.targetGraphic = image;
-        Navigation nav = button.navigation;
-        nav.mode = Navigation.Mode.None;
-        button.navigation = nav;
-        CreateText("Label", rt, label, 16f, FontStyles.Bold, textColor,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
-        return button;
     }
 }

@@ -524,9 +524,19 @@ public static class FeatureModals
                 var (titleLbl, metaLbl, primaryBtn, primaryLbl, delBtn) = rows[i];
 
                 string slotTag = i == 0 ? "AUTO-SAVE" : $"SLOT {i}";
+                titleLbl.enableWordWrapping = false;
+                titleLbl.overflowMode = TextOverflowModes.Ellipsis;
                 if (data.exists)
                 {
-                    titleLbl.text = $"{slotTag} · {data.slotName}";
+                    string displaySlotName = (data.slotName ?? "").Trim();
+                    if (i == 0)
+                    {
+                        if (displaySlotName.StartsWith("Auto-Save · ", StringComparison.OrdinalIgnoreCase))
+                            displaySlotName = displaySlotName.Substring("Auto-Save · ".Length).Trim();
+                        else if (displaySlotName.StartsWith("Auto-Save", StringComparison.OrdinalIgnoreCase))
+                            displaySlotName = displaySlotName.Substring("Auto-Save".Length).Trim(' ', '·', '-', ':');
+                    }
+                    titleLbl.text = string.IsNullOrEmpty(displaySlotName) ? slotTag : $"{slotTag} · {displaySlotName}";
                     metaLbl.text = $"Energi {Mathf.RoundToInt(data.cleanEnergyPercent)}%  ·  {data.ecoCoins} EcoCoin  ·  {FormatTime(data.playTimeSeconds)}  ·  {data.savedAt}";
                 }
                 else

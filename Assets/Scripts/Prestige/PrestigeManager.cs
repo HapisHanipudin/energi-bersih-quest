@@ -578,6 +578,29 @@ public class PrestigeManager : MonoBehaviour
             perkLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(KeyPerk + i, 0), 0, MaxPerkLevel);
     }
 
+    public static void ResetAllPrefs()
+    {
+        PlayerPrefs.DeleteKey(KeyRebirth);
+        PlayerPrefs.DeleteKey(KeyCredits);
+        PlayerPrefs.DeleteKey(KeyResearch);
+        PlayerPrefs.DeleteKey(KeyCo2);
+        PlayerPrefs.DeleteKey(KeyLevel);
+        PlayerPrefs.DeleteKey(KeyXp);
+        PlayerPrefs.DeleteKey(KeyCodex);
+        PlayerPrefs.DeleteKey(KeyBrokenLast);
+        PlayerPrefs.DeleteKey(KeyBrokenLog);
+        PlayerPrefs.DeleteKey(KeyStarterPending);
+        for (int i = 0; i < 16; i++)
+            PlayerPrefs.DeleteKey(KeyPerk + i);
+        PlayerPrefs.Save();
+
+        if (Instance != null)
+        {
+            Instance.Load();
+            Instance.OnPrestigeChanged?.Invoke();
+        }
+    }
+
     void Save()
     {
         PlayerPrefs.SetInt(KeyRebirth, RebirthCount);

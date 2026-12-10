@@ -379,17 +379,28 @@ public class HUDManager : MonoBehaviour
         TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : TMP_Settings.defaultFontAsset;
         if (compassPanel == null)
         {
-            Transform missionPill = transform.Find("MissionPill");
+            Transform coinCard = transform.Find("CoinCard");
             compassPanel = new GameObject("CompassPanel", typeof(RectTransform), typeof(Image));
             RectTransform rect = compassPanel.GetComponent<RectTransform>();
-            rect.SetParent(missionPill != null ? missionPill : transform, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, missionPill != null ? 0f : 1f);
-            rect.anchoredPosition = new Vector2(0f, missionPill != null ? 8f : -18f);
-            rect.sizeDelta = new Vector2(184f, 25f);
+            if (coinCard != null)
+            {
+                rect.SetParent(coinCard, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(1f, 0.56f);
+                rect.pivot = new Vector2(1f, 0.5f);
+                rect.anchoredPosition = new Vector2(-14f, 0f);
+                rect.sizeDelta = new Vector2(142f, 30f);
+            }
+            else
+            {
+                rect.SetParent(transform, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+                rect.pivot = new Vector2(0.5f, 1f);
+                rect.anchoredPosition = new Vector2(0f, -18f);
+                rect.sizeDelta = new Vector2(160f, 26f);
+            }
 
             Image background = compassPanel.GetComponent<Image>();
-            background.color = new Color(0.06f, 0.11f, 0.14f, 0.88f);
+            background.color = new Color(0.14f, 0.19f, 0.22f, 0.90f);
             background.raycastTarget = false;
 
             GameObject label = new GameObject("CompassText", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -397,13 +408,14 @@ public class HUDManager : MonoBehaviour
             labelRect.SetParent(rect, false);
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            labelRect.offsetMin = new Vector2(4f, 0f);
+            labelRect.offsetMax = new Vector2(-4f, 0f);
             compassText = label.GetComponent<TMP_Text>();
             if (sharedFont != null) compassText.font = sharedFont;
-            compassText.fontSize = 16f;
+            compassText.fontSize = 13.5f;
             compassText.fontStyle = FontStyles.Bold;
             compassText.alignment = TextAlignmentOptions.Center;
-            compassText.color = new Color(0.88f, 0.96f, 1f);
+            compassText.color = new Color(0.92f, 0.98f, 1f);
             compassText.raycastTarget = false;
             compassPanel.SetActive(false);
         }

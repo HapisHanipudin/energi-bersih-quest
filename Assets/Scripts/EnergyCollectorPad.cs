@@ -15,8 +15,10 @@ public class EnergyCollectorPad : MonoBehaviour
     public Color readyColor = new Color(1f, 0.82f, 0.2f);
     public Color emptyColor = new Color(0.35f, 0.55f, 0.75f);
     public AudioClip collectClip;
+    [Tooltip("Jika diisi, tombol biru ini menyinkronkan saldo dengan Collector utama di Desa Pusat.")]
+    public EnergyCollectorPad syncSource;
 
-    public int StoredCoins => storedCoins;
+    public int StoredCoins => syncSource != null ? syncSource.StoredCoins : storedCoins;
 
     private int baseMaxStorage = 1000;
     private int storedCoins = 0;
@@ -115,6 +117,22 @@ public class EnergyCollectorPad : MonoBehaviour
             }
         }
 
+        if (syncSource != null)
+        {
+            if (storedCoins != syncSource.StoredCoins)
+            {
+                storedCoins = syncSource.StoredCoins;
+                UpdateVisuals();
+            }
+            if (playerInside && storedCoins > 0)
+            {
+                syncSource.ClaimStoredCoins();
+                storedCoins = syncSource.StoredCoins;
+                UpdateVisuals();
+            }
+            return;
+        }
+
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         int rate = TycoonManager.Instance.incomePerTick;
         if (rate <= 0) return;
@@ -149,8 +167,15 @@ public class EnergyCollectorPad : MonoBehaviour
         playerInside = false;
     }
 
-    void ClaimStoredCoins()
+    public void ClaimStoredCoins()
     {
+        if (syncSource != null)
+        {
+            syncSource.ClaimStoredCoins();
+            storedCoins = syncSource.StoredCoins;
+            UpdateVisuals();
+            return;
+        }
         if (storedCoins <= 0 || TycoonManager.Instance == null) return;
 
         int claimed = storedCoins;

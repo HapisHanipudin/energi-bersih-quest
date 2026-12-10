@@ -23,6 +23,7 @@ public class HomeScreenManager : MonoBehaviour
     [Header("Buttons")]
     public UnityEngine.UI.Button continueButton;
     public UnityEngine.UI.Button newGameButton;
+    public UnityEngine.UI.Button resetProgressButton;
     public UnityEngine.UI.Button loadGameButton;
     public UnityEngine.UI.Button levelsButton;
     public UnityEngine.UI.Button achievementsButton;
@@ -122,7 +123,8 @@ public class HomeScreenManager : MonoBehaviour
             IsAtHome = true;
         }
 
-        if (homePanel == null || homePanel.transform.Find("HomeHeroCard/ContinueButton") == null)
+        if (homePanel == null || homePanel.transform.Find("HomeHeroCard/ContinueButton") == null ||
+            homePanel.transform.Find("HomeHeroCard/ResetProgressButton") == null)
         {
             BuildRuntimeFromCanvasResources();
         }
@@ -241,6 +243,30 @@ public class HomeScreenManager : MonoBehaviour
             FeatureUIManager.Instance.OpenNewGame();
         else
             StartGame();
+    }
+
+    public void ResetAllProgress()
+    {
+        if (!IsAtHome || isTransitioning) return;
+        if (FeatureUIManager.Instance != null)
+        {
+            FeatureUIManager.Instance.ShowConfirm(
+                GameSettings.Tr("Reset Semua Progres?", "Reset All Progress?"),
+                GameSettings.Tr(
+                    "Semua data save, level, bintang, pencapaian (achievement), lencana, dan profil akan dihapus dan kembali kosong dari awal. Lanjutkan?",
+                    "All saves, levels, stars, achievements, badges, and profile data will be erased back to zero. Continue?"),
+                ExecuteResetProgress);
+            return;
+        }
+        ExecuteResetProgress();
+    }
+
+    void ExecuteResetProgress()
+    {
+        PlayClick();
+        GameProgressManager.Instance?.ClearAllProgressData();
+        RefreshHomeSummary();
+        ExitToHomeScreen();
     }
 
     public void OpenLoadGame()
@@ -503,6 +529,7 @@ public class HomeScreenManager : MonoBehaviour
     {
         BindButton(continueButton, ContinueGame);
         BindButton(newGameButton, OpenNewGame);
+        BindButton(resetProgressButton, ResetAllProgress);
         BindButton(loadGameButton, OpenLoadGame);
         BindButton(levelsButton, OpenLevels);
         BindButton(achievementsButton, OpenAchievements);
@@ -570,7 +597,7 @@ public class HomeScreenManager : MonoBehaviour
         mgr.homeCanvasGroup = cg;
 
         // --- Left Hero Card (Warm Cream + Green Ribbon) ---
-        var hero = ThemeUI.CreateCard("HomeHeroCard", homeRt, new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(580f, 770f), false);
+        var hero = ThemeUI.CreateCard("HomeHeroCard", homeRt, new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(580f, 800f), false);
         hero.pivot = new Vector2(0f, 0.5f);
         hero.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
@@ -606,27 +633,31 @@ public class HomeScreenManager : MonoBehaviour
 
         // Primary Menu Buttons Stack
         mgr.continueButton = ThemeUI.CreateGlossyButton("ContinueButton", hero, "LANJUTKAN",
-            new Vector2(0.5f, 1f), new Vector2(0f, -306f), new Vector2(500f, 58f), ThemeUI.ButtonRole.Primary, null, 20f);
+            new Vector2(0.5f, 1f), new Vector2(0f, -304f), new Vector2(500f, 54f), ThemeUI.ButtonRole.Primary, null, 20f);
         mgr.continueButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
 
         mgr.newGameButton = ThemeUI.CreateGlossyButton("NewGameButton", hero, "MULAI BARU (NEW GAME)",
-            new Vector2(0.5f, 1f), new Vector2(0f, -376f), new Vector2(500f, 54f), ThemeUI.ButtonRole.Primary, null, 19f);
+            new Vector2(0.5f, 1f), new Vector2(0f, -368f), new Vector2(500f, 52f), ThemeUI.ButtonRole.Primary, null, 19f);
         mgr.newGameButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
 
+        mgr.resetProgressButton = ThemeUI.CreateGlossyButton("ResetProgressButton", hero, "RESET PROGRES (DARI AWAL)",
+            new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(500f, 46f), ThemeUI.ButtonRole.Danger, null, 17f);
+        mgr.resetProgressButton.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
+
         mgr.loadGameButton = ThemeUI.CreateGlossyButton("LoadGameButton", hero, "MUAT GAME (LOAD)",
-            new Vector2(0f, 1f), new Vector2(40f, -444f), new Vector2(242f, 50f), ThemeUI.ButtonRole.Secondary, null, 17f);
+            new Vector2(0f, 1f), new Vector2(40f, -490f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
         mgr.loadGameButton.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
 
         mgr.levelsButton = ThemeUI.CreateGlossyButton("LevelsButton", hero, "PILIH TAHAP",
-            new Vector2(1f, 1f), new Vector2(-40f, -444f), new Vector2(242f, 50f), ThemeUI.ButtonRole.Secondary, null, 17f);
+            new Vector2(1f, 1f), new Vector2(-40f, -490f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
         mgr.levelsButton.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
 
         mgr.aboutButton = ThemeUI.CreateGlossyButton("AboutButton", hero, "CARA MAIN",
-            new Vector2(0f, 1f), new Vector2(40f, -508f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
+            new Vector2(0f, 1f), new Vector2(40f, -550f), new Vector2(242f, 46f), ThemeUI.ButtonRole.Secondary, null, 17f);
         mgr.aboutButton.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
 
         mgr.settingsButton = ThemeUI.CreateGlossyButton("SettingsButton", hero, "PENGATURAN",
-            new Vector2(1f, 1f), new Vector2(-40f, -508f), new Vector2(242f, 48f), ThemeUI.ButtonRole.Secondary, null, 17f);
+            new Vector2(1f, 1f), new Vector2(-40f, -550f), new Vector2(242f, 46f), ThemeUI.ButtonRole.Secondary, null, 17f);
         mgr.settingsButton.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
 
         // Bottom circular icon row matching PNG (Achievements, Profile, Credits, Quit)
