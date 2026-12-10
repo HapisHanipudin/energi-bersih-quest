@@ -126,10 +126,9 @@ public class PilotSiteController : MonoBehaviour
         contentRoot.transform.SetParent(transform, false);
 
         Vector3 worldPos = transform.position;
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
+        if (Terrain.activeTerrains != null && Terrain.activeTerrains.Length > 0)
         {
-            worldPos.y = terrain.SampleHeight(worldPos) + terrain.transform.position.y;
+            worldPos.y = StageZoneSpawnController.SampleTerrainHeight(worldPos, worldPos.y);
             contentRoot.transform.position = worldPos;
         }
 
@@ -199,7 +198,7 @@ public class PilotSiteController : MonoBehaviour
     {
         if (activePowerPlant == null || !activePowerPlant.gameObject.activeInHierarchy || activePowerPlant.isBroken)
             return;
-        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted)
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || TycoonManager.Instance == null)
             return;
 
         incomeTimer += Time.deltaTime;

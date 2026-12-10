@@ -95,10 +95,9 @@ public class EndgameResearchSite : MonoBehaviour
         content = new GameObject("Tapak Riset");
         content.transform.SetParent(transform, false);
         Vector3 position = transform.position;
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
+        if (kind != EndgameSiteKind.Otec && Terrain.activeTerrains != null && Terrain.activeTerrains.Length > 0)
         {
-            position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
+            position.y = StageZoneSpawnController.SampleTerrainHeight(position, position.y);
             content.transform.position = position;
         }
         trigger.center = transform.InverseTransformPoint(position) + Vector3.up * 0.8f;
@@ -177,7 +176,16 @@ public class EndgameResearchSite : MonoBehaviour
             return;
         }
 
+        string techNodeId = kind == EndgameSiteKind.Otec ? "otec" : (kind == EndgameSiteKind.Sbsp ? "sbsp" : "fusi_smr");
+        if (TechTreeManager.Instance != null && !TechTreeManager.Instance.IsUnlocked(techNodeId))
+        {
+            tycoon.hudManager?.ShowEducationToast($"Buka node {current.displayName} di Tech Tree [T] terlebih dahulu.");
+            return;
+        }
+
         int coinCost = prestige != null ? prestige.ScaleCoinCost(current.coinCost) : current.coinCost;
+        if (TechTreeManager.Instance != null)
+            coinCost = TechTreeManager.Instance.GetDiscountedCoinCost(techNodeId, coinCost);
         if (tycoon.ecoCoins < coinCost)
         {
             tycoon.hudManager?.ShowEducationToast($"Kurang {coinCost - tycoon.ecoCoins} EcoCoin untuk tapak riset ini.");

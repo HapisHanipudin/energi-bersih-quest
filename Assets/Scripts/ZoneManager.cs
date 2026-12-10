@@ -96,11 +96,16 @@ public class ZoneManager : MonoBehaviour
     {
         if (tycoon == null || progression == null) return;
 
+        int lifetimeCoins = GameProgressManager.Instance != null && GameProgressManager.Instance.Profile != null
+            ? GameProgressManager.Instance.Profile.totalCoinsEarned
+            : 0;
+        int effectiveCoins = Mathf.Max(tycoon.ecoCoins, lifetimeCoins);
+
         bool changed = false;
         for (int i = 1; i < Zones.Count; i++)
         {
             ZoneDefinition zone = Zones[i];
-            if (unlocked[i] || progression.Level < zone.RequiredLevel || tycoon.ecoCoins < zone.RequiredEcoCoins ||
+            if (unlocked[i] || progression.Level < zone.RequiredLevel || effectiveCoins < zone.RequiredEcoCoins ||
                 tycoon.cleanEnergyPercent < zone.RequiredCleanPercent) continue;
 
             // Gerbang yang sudah dibuka tetap terbuka selama sesi ini.

@@ -66,10 +66,9 @@ public class Zone5GeothermalSite : MonoBehaviour
         content = new GameObject("Tapak Kawah Vulkanik");
         content.transform.SetParent(transform, false);
         Vector3 position = transform.position;
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
+        if (Terrain.activeTerrains != null && Terrain.activeTerrains.Length > 0)
         {
-            position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
+            position.y = StageZoneSpawnController.SampleTerrainHeight(position, position.y);
             content.transform.position = position;
         }
         trigger.center = transform.InverseTransformPoint(position) + Vector3.up * .6f;
@@ -111,9 +110,12 @@ public class Zone5GeothermalSite : MonoBehaviour
             Debug.LogError("Model GeothermalPlant belum dipasang pada tapak Zona 5.", this);
             return;
         }
-        if (!tycoon.TrySpendCoins(recipe.coinCost))
+        int effectiveCost = TechTreeManager.Instance != null
+            ? TechTreeManager.Instance.GetDiscountedCoinCost("pltp_konvensional", recipe.coinCost)
+            : recipe.coinCost;
+        if (!tycoon.TrySpendCoins(effectiveCost))
         {
-            tycoon.hudManager?.ShowEducationToast($"Kurang {recipe.coinCost - tycoon.ecoCoins} EcoCoin untuk merakit PLTP.");
+            tycoon.hudManager?.ShowEducationToast($"Kurang {effectiveCost - tycoon.ecoCoins} EcoCoin untuk merakit PLTP.");
             return;
         }
 

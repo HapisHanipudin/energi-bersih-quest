@@ -140,8 +140,8 @@ public class ImpactAndAchievementsManager : MonoBehaviour
         TycoonManager t = TycoonManager.Instance;
         if (!visible || t == null) return;
 
-        // Akumulasi CO2: pembangkit bersih + income per tick
-        if (!PauseMenu.IsPaused && !t.IsCompleted)
+        // Akumulasi CO2: pembangkit bersih + income per tick (tetap aktif pasca-100% untuk riset/endgame)
+        if (!PauseMenu.IsPaused)
             CO2AvoidedKg += (t.incomePerTick * 0.05f + t.cleanEnergyPercent * 0.02f) * Time.deltaTime;
 
         // Lencana teknisi: pembangkit rusak -> semua pulih

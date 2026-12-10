@@ -133,7 +133,7 @@ public class PowerPlantUpgradeManager : MonoBehaviour
 
         ShowUpgradePrompt(candidate, nextLevel, cost);
 
-        if (Input.GetKeyDown(GameSettings.KeyUpgrades))
+        if (Input.GetKeyDown(GameSettings.KeyUpgrades) || GamepadInput.GetUpgradeToggleDown())
         {
             TryUpgradePlant(candidate);
         }
@@ -206,7 +206,7 @@ public class PowerPlantUpgradeManager : MonoBehaviour
     {
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused) return;
         TycoonManager tycoon = TycoonManager.Instance;
-        if (tycoon == null || tycoon.IsCompleted) return;
+        if (tycoon == null) return;
 
         bonusTimer += Time.deltaTime;
         if (bonusTimer < BonusTickInterval) return;

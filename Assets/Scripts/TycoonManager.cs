@@ -69,6 +69,7 @@ public class TycoonManager : MonoBehaviour
     public AudioClip victoryClip;
 
     public bool IsCompleted => isCompleted;
+    public bool LoadedFromSave { get; private set; }
     public float ElapsedSeconds => elapsedSeconds;
 
     private int solarBaseIncome = 0;
@@ -134,6 +135,7 @@ public class TycoonManager : MonoBehaviour
     void ApplySaveData(GameProgressManager.SaveSlotData data)
     {
         if (data == null) return;
+        LoadedFromSave = true;
 
         ecoCoins = data.ecoCoins;
         elapsedSeconds = data.playTimeSeconds;

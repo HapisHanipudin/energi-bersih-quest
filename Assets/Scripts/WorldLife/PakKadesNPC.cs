@@ -117,9 +117,7 @@ public class PakKadesNPC : MonoBehaviour
 
     public static Vector3 SnapToTerrain(Vector3 position)
     {
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
-            position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
+        position.y = StageZoneSpawnController.SampleTerrainHeight(position, position.y);
         return position;
     }
 

@@ -133,7 +133,7 @@ public class EnergyCollectorPad : MonoBehaviour
             return;
         }
 
-        if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
+        if (TycoonManager.Instance == null || HomeScreenManager.IsAtHome || PauseMenu.IsPaused) return;
         int rate = TycoonManager.Instance.incomePerTick;
         if (rate <= 0) return;
 
@@ -219,12 +219,10 @@ public class EnergyCollectorPad : MonoBehaviour
             collectorGlowLight.enabled = hasCoins;
 
         if (collectorLabel == null) return;
-        if (gameCompleted)
-        {
-            collectorLabel.text = "<b>COLLECTOR ENERGI</b>\n<color=#80FFAA>100% ENERGI BERSIH</color>\n<size=65%>Target SDG 7 Tercapai</size>";
-            return;
-        }
-        string hint = hasCoins ? "<color=#FFE066>[OK] Injak tombol untuk klaim!</color>" : "Bangun pembangkit untuk mulai menghasilkan";
-        collectorLabel.text = $"<b>COLLECTOR ENERGI</b>\n<color=#FFE066>{storedCoins} EcoCoin</color>\n<size=65%>{hint}</size>";
+        string hint = hasCoins
+            ? "<color=#FFE066>[OK] Injak tombol untuk klaim!</color>"
+            : (gameCompleted ? "<color=#80FFAA>100% Bersih • Dana Upgrade & Riset</color>" : "Bangun pembangkit untuk mulai menghasilkan");
+        string header = gameCompleted ? "<b>COLLECTOR ENERGI</b> <color=#80FFAA>(100%)</color>" : "<b>COLLECTOR ENERGI</b>";
+        collectorLabel.text = $"{header}\n<color=#FFE066>{storedCoins} EcoCoin</color>\n<size=65%>{hint}</size>";
     }
 }

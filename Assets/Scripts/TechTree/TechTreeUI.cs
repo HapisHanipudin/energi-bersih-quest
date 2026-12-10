@@ -78,7 +78,8 @@ public class TechTreeUI : MonoBehaviour
     {
         if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || EnergyCodexUI.IsOpen
             || AssemblyMiniPuzzleUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
-            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen || Input.GetKeyDown(KeyCode.Escape)))
+            || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen
+            || Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown()))
         {
             SetOpen(false);
             return;

@@ -240,14 +240,28 @@ public class ExtendedDisasterManager : MonoBehaviour
         switch (type)
         {
             case EnergyType.Wind:
-            case EnergyType.Airborne:
                 nodeId = "pltb_angin";
+                break;
+            case EnergyType.Airborne:
+                nodeId = "awe_skykite";
                 break;
             case EnergyType.Hydro:
                 nodeId = "pltmh_mikrohidro";
                 break;
             case EnergyType.Geothermal:
                 nodeId = "pltp_konvensional";
+                break;
+            case EnergyType.Wave:
+                nodeId = "gelombang_laut";
+                break;
+            case EnergyType.Osmotic:
+                nodeId = "osmotik";
+                break;
+            case EnergyType.Ocean:
+                nodeId = "otec";
+                break;
+            case EnergyType.Future:
+                nodeId = "fusi_smr";
                 break;
         }
         return tech.GetBreakdownRiskMultiplier(nodeId);
@@ -814,7 +828,7 @@ public class ExtendedDisasterManager : MonoBehaviour
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown())
             {
                 SetShopOpen(false, true);
                 if (PauseMenu.IsPaused)
@@ -913,15 +927,18 @@ public class ExtendedDisasterManager : MonoBehaviour
             ShopRow row = shopRows[i];
             if (row == null || row.status == null || row.buy == null) continue;
             bool owned = row.owned != null && row.owned();
+            bool demoLocked = GameSettings.DemoMode && !owned;
             row.status.text = owned
                 ? "<color=#1C4F12><b>Status: Dimiliki — melindungi desa secara permanen.</b></color>"
-                : "<color=#755E38>Status: Belum dibeli.</color>";
+                : (demoLocked
+                    ? "<color=#945905>Status: Nonaktif pada Mode Demo (bencana tidak berjalan).</color>"
+                    : "<color=#755E38>Status: Belum dibeli.</color>");
             if (row.cardBg != null)
                 row.cardBg.color = owned ? new Color(0.89f, 0.94f, 0.78f, 1f) : ThemeUI.Colors.CreamRow;
-            row.buy.interactable = !owned;
+            row.buy.interactable = !owned && !demoLocked;
             if (row.buyLabel != null)
-                row.buyLabel.text = owned ? "DIMILIKI" : "BELI " + row.cost;
-            ThemeUI.ApplyGlossyButtonRole(row.buy, owned ? ThemeUI.ButtonRole.Secondary : ThemeUI.ButtonRole.Primary, !owned);
+                row.buyLabel.text = owned ? "DIMILIKI" : (demoLocked ? "MODE DEMO" : "BELI " + row.cost);
+            ThemeUI.ApplyGlossyButtonRole(row.buy, (owned || demoLocked) ? ThemeUI.ButtonRole.Secondary : ThemeUI.ButtonRole.Primary, !owned && !demoLocked);
         }
     }
 

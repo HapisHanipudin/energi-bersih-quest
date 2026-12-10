@@ -381,11 +381,13 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
 
         if (GamepadInput.IsUsingController)
         {
-            // Mode Controller: 5 minigame acak bila controller mendukung mic tiup (mis. DualSense PS5),
-            // atau 4 minigame acak (Hit Bar, Circle Hit, Wire Match, Gyro Balance) bila tidak mendukung tiup (mis. PS4 DualShock 4).
+            // Mode Controller: hanya masukkan GyroBalance bila DualShock HID/IMU terhubung & BlowWind bila mic DualSense tersedia
+            bool allowGyro = DualShockHidReader.IsConnected;
             bool allowBlow = SupportsControllerBlow();
-            int poolCount = allowBlow ? 5 : 4;
-            int pick = UnityEngine.Random.Range(0, poolCount);
+            var pool = new System.Collections.Generic.List<int> { 0, 1, 2 };
+            if (allowGyro) pool.Add(3);
+            if (allowBlow) pool.Add(4);
+            int pick = pool[UnityEngine.Random.Range(0, pool.Count)];
             if (pick == 0)
             {
                 run.mode = PuzzleMode.HitBar;
@@ -885,7 +887,7 @@ public class AssemblyMiniPuzzleUI : MonoBehaviour
         if (blowFillBar != null) blowFillBar.fillAmount = blowProgress;
         if (blowStatusText != null)
         {
-            string micInfo = !string.IsNullOrEmpty(activeMicDevice) ? "Mic aktif: Tiup sekarang!" : "Mic tidak terdeteksi — tahan [R2] / [X]";
+            string micInfo = !string.IsNullOrEmpty(activeMicDevice) ? "Mic aktif: Tiup sekarang!" : "Mic tidak terdeteksi — tahan [Space] / [R2] / [X]";
             blowStatusText.text = $"{Mathf.RoundToInt(blowProgress * 100f)}%   |   {micInfo}";
         }
     }

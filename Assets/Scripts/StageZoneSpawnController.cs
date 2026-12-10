@@ -4,12 +4,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Mengelola 5 pulau bertema (Zona 1–5):
-/// - Membangun 4 pulau bertema (Bukit Angin, Sungai Hulu, Pesisir, Kawah Vulkanik) dengan plaza tengah datar (y=0)
-///   agar rumah, pohon, tombol, dan pembangkit tidak pernah mengambang di lereng miring.
-/// - Mengkloning aset ASLI utuh dari Desa Pusat (Rumah, Pohon lengkap batang+daun, Lampu Jalan, Batu, Tombol Biru Collector).
-/// - Memindahkan spawn karakter, seluruh TycoonBuyPad + BuildSiteAnchor + pembangkit bertema, dan EnergyOrb ke pulau level aktif,
-///   sambil tetap mempertahankan pembangkit Level 1 yang sudah selesai tetap aktif & berputar di Pulau 1!
+/// Mengelola 5 pulau bertema (Zona 1–5) saat runtime:
+/// - Menyediakan helper multi-terrain <see cref="SampleTerrainHeight"/> agar objek di Zona 1–5
+///   selalu menapak tepat di atas terrain masing-masing (tidak pernah tenggelam ke y = -6 atau mengambang di atap).
+/// - Menggunakan 4 pulau bertema yang sudah di-bake pada scene (<c>ThemedZoneIslands_Root</c>) atau membangun fallback aman jika belum ada.
+/// - Menonaktifkan tembok batas Pulau 1 agar 4 jembatan antar pulau selalu dapat dilintasi bebas.
+/// - Memasang Collector tersinkronisasi di setiap pulau serta memindahkan spawn, BuyPad, BuildSite, dan EnergyOrb
+///   rapi di dalam plaza datar (radius &lt;= 18m) saat pemain memilih Stage 2–5.
 /// </summary>
 public class StageZoneSpawnController : MonoBehaviour
 {
@@ -25,6 +26,39 @@ public class StageZoneSpawnController : MonoBehaviour
         GameObject host = new GameObject("StageZoneSpawnController");
         DontDestroyOnLoad(host);
         host.AddComponent<StageZoneSpawnController>();
+    }
+
+    /// <summary>
+    /// Mengambil ketinggian terrain yang mencakup titik worldPos (mendukung semua 5 pulau Terrain).
+    /// Tidak pernah mengenai atap rumah, pohon, atau lampu jalan.
+    /// </summary>
+    public static float SampleTerrainHeight(Vector3 worldPos, float fallbackY = 0f)
+    {
+        Terrain[] terrains = Terrain.activeTerrains;
+        if (terrains != null && terrains.Length > 0)
+        {
+            for (int i = 0; i < terrains.Length; i++)
+            {
+                Terrain t = terrains[i];
+                if (t == null || t.terrainData == null) continue;
+                Vector3 tp = t.transform.position;
+                Vector3 size = t.terrainData.size;
+                if (worldPos.x >= tp.x && worldPos.x <= tp.x + size.x &&
+                    worldPos.z >= tp.z && worldPos.z <= tp.z + size.z)
+                {
+                    return t.SampleHeight(worldPos) + tp.y;
+                }
+            }
+        }
+
+        RaycastHit[] hits = Physics.RaycastAll(new Vector3(worldPos.x, 45f, worldPos.z), Vector3.down, 90f);
+        float bestY = float.NegativeInfinity;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider is TerrainCollider && hits[i].point.y > bestY)
+                bestY = hits[i].point.y;
+        }
+        return bestY > float.NegativeInfinity ? bestY : fallbackY;
     }
 
     void OnEnable()
@@ -56,7 +90,7 @@ public class StageZoneSpawnController : MonoBehaviour
         EnsureCollectorsOnAllIslands();
 
         int stageIdx = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
-        if (stageIdx <= 0) yield break; // Level 1 tetap memakai layout asli Desa Pusat
+        if (stageIdx <= 0) yield break; // Stage 1 tetap memakai layout asli Desa Pusat
 
         PlayerController player = FindObjectOfType<PlayerController>();
         if (player == null) yield break;
@@ -70,36 +104,36 @@ public class StageZoneSpawnController : MonoBehaviour
         {
             case 1: // Zona 2: Bukit Angin
                 islandCenter = new Vector3(94f, 0f, 12f);
-                spawnXZ = new Vector3(74f, 0f, 12f);
+                spawnXZ = new Vector3(70f, 0f, 12f);
                 yaw = 90f;
                 zoneLabel = "Zona 2: Bukit Angin";
                 break;
             case 2: // Zona 3: Sungai Hulu
                 islandCenter = new Vector3(-94f, 0f, 4f);
-                spawnXZ = new Vector3(-74f, 0f, 4f);
+                spawnXZ = new Vector3(-70f, 0f, 4f);
                 yaw = -90f;
                 zoneLabel = "Zona 3: Sungai Hulu";
                 break;
             case 3: // Zona 4: Pesisir
                 islandCenter = new Vector3(0f, 0f, -96f);
-                spawnXZ = new Vector3(0f, 0f, -76f);
+                spawnXZ = new Vector3(0f, 0f, -72f);
                 yaw = 180f;
                 zoneLabel = "Zona 4: Pesisir";
                 break;
             default: // Zona 5: Kawah Vulkanik
                 islandCenter = new Vector3(0f, 0f, 98f);
-                spawnXZ = new Vector3(0f, 0f, 78f);
+                spawnXZ = new Vector3(0f, 0f, 74f);
                 yaw = 0f;
                 zoneLabel = "Zona 5: Kawah Vulkanik";
                 break;
         }
 
-        // Pindahkan seluruh BuyPad + BuildSiteAnchor + pembangkit bertema + EnergyOrb ke plaza datar pulau level aktif!
         RelocatePlayableStageToIsland(islandCenter, stageIdx);
 
-        float groundY = SampleHighestGroundY(spawnXZ);
+        float groundY = SampleTerrainHeight(spawnXZ, 0f);
         Vector3 finalPos = new Vector3(spawnXZ.x, groundY + 0.35f, spawnXZ.z);
-        player.SetSpawnPoint(finalPos, Quaternion.Euler(0f, yaw, 0f), true);
+        bool loadedFromSave = TycoonManager.Instance != null && TycoonManager.Instance.LoadedFromSave;
+        player.SetSpawnPoint(finalPos, Quaternion.Euler(0f, yaw, 0f), !loadedFromSave);
 
         if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
         {
@@ -116,48 +150,70 @@ public class StageZoneSpawnController : MonoBehaviour
             string id = (p.techNodeId ?? "").ToLowerInvariant();
             Vector3 targetXZ;
             if (id.Contains("perovskite") || id.Contains("tandem") || p.requiredZoneId == 1)
-                targetXZ = new Vector3(14f, 0f, -14f); // Zona 1: Desa Pusat
+                targetXZ = new Vector3(7f, 0f, 3f);
             else if (id.Contains("awe") || id.Contains("kite") || p.requiredZoneId == 2)
-                targetXZ = new Vector3(106f, 0f, 18f); // Zona 2: Bukit Angin
+                targetXZ = new Vector3(113f, 0f, 12f);
             else if (id.Contains("gelombang") || id.Contains("wave"))
-                targetXZ = new Vector3(-16f, 0f, -104f); // Zona 4: Pesisir
+                targetXZ = new Vector3(-18f, 0f, -108f);
             else if (id.Contains("osmotik") || id.Contains("osmotic"))
-                targetXZ = new Vector3(16f, 0f, -104f); // Zona 4: Pesisir
+                targetXZ = new Vector3(18f, 0f, -108f);
             else if (id.Contains("egs") || p.requiredZoneId == 5)
-                targetXZ = new Vector3(16f, 0f, 108f); // Zona 5: Kawah Vulkanik
+                targetXZ = new Vector3(18f, 0f, 108f);
             else
                 continue;
 
-            p.transform.position = new Vector3(targetXZ.x, SampleHighestGroundY(targetXZ), targetXZ.z);
+            Vector3 snapped = new Vector3(targetXZ.x, SampleTerrainHeight(targetXZ, 0f), targetXZ.z);
+            p.transform.position = snapped;
+            Transform content = p.transform.Find("PilotContent");
+            if (content != null) content.position = snapped;
         }
 
         Zone5GeothermalSite geo = FindObjectOfType<Zone5GeothermalSite>(true);
         if (geo != null)
         {
-            Vector3 geoXZ = new Vector3(-16f, 0f, 108f);
-            geo.transform.position = new Vector3(geoXZ.x, SampleHighestGroundY(geoXZ), geoXZ.z);
+            Vector3 geoXZ = new Vector3(-18f, 0f, 108f);
+            Vector3 snapped = new Vector3(geoXZ.x, SampleTerrainHeight(geoXZ, 0f), geoXZ.z);
+            geo.transform.position = snapped;
+            Transform content = geo.transform.Find("Tapak Kawah Vulkanik");
+            if (content != null) content.position = snapped;
         }
 
         foreach (EndgameResearchSite r in FindObjectsOfType<EndgameResearchSite>(true))
         {
             if (r == null) continue;
+            Vector3 snapped;
             if (r.kind == EndgameSiteKind.Otec)
-                r.transform.position = new Vector3(0f, 0.55f, -124f);
+            {
+                snapped = new Vector3(0f, 0.45f, -126f);
+            }
             else if (r.kind == EndgameSiteKind.Sbsp)
             {
-                Vector3 xz = new Vector3(-16f, 0f, 118f);
-                r.transform.position = new Vector3(xz.x, SampleHighestGroundY(xz), xz.z);
+                Vector3 xz = new Vector3(-16f, 0f, 116f);
+                snapped = new Vector3(xz.x, SampleTerrainHeight(xz, 0f), xz.z);
             }
             else if (r.kind == EndgameSiteKind.Fusi)
             {
-                Vector3 xz = new Vector3(16f, 0f, 118f);
-                r.transform.position = new Vector3(xz.x, SampleHighestGroundY(xz), xz.z);
+                Vector3 xz = new Vector3(16f, 0f, 116f);
+                snapped = new Vector3(xz.x, SampleTerrainHeight(xz, 0f), xz.z);
             }
+            else continue;
+
+            r.transform.position = snapped;
+            Transform content = r.transform.Find("Tapak Riset");
+            if (content != null) content.position = snapped;
         }
     }
 
     static void PreserveCompletedIsland1Visuals(TycoonBuyPad[] pads)
     {
+        // Hanya tampilkan pembangkit Pulau 1 yang memang sudah dituntaskan (Stage 1 selesai) agar tidak palsu!
+        bool stage1Done = GameProgressManager.Instance != null
+            && GameProgressManager.Instance.Profile != null
+            && GameProgressManager.Instance.Profile.stages != null
+            && GameProgressManager.Instance.Profile.stages.Count > 0
+            && GameProgressManager.Instance.Profile.stages[0].completed;
+        if (!stage1Done) return;
+
         if (GameObject.Find("Island1_CompletedVisuals") != null) return;
         GameObject holder = new GameObject("Island1_CompletedVisuals");
 
@@ -257,28 +313,56 @@ public class StageZoneSpawnController : MonoBehaviour
             recipes[3] = FindRecipeInScene("fusi", "smr");
         }
 
+        // Tukar visual objectToUnlock agar pembangkit pertama di Bukit Angin = Turbin Angin, di Sungai Hulu = Mikrohidro
+        if (pads.Length >= 3)
+        {
+            if (stageIdx == 1 && pads[0].objectToUnlock != null && pads[1].objectToUnlock != null)
+            {
+                GameObject tmp = pads[0].objectToUnlock;
+                pads[0].objectToUnlock = pads[1].objectToUnlock;
+                pads[1].objectToUnlock = tmp;
+            }
+            else if (stageIdx == 2 && pads[0].objectToUnlock != null && pads[2].objectToUnlock != null)
+            {
+                GameObject tmp = pads[0].objectToUnlock;
+                pads[0].objectToUnlock = pads[2].objectToUnlock;
+                pads[2].objectToUnlock = tmp;
+            }
+        }
+
         for (int i = 0; i < pads.Length && i < 5; i++)
         {
             TycoonBuyPad pad = pads[i];
             if (pad == null) continue;
             pad.buildTitle = titles[i];
             pad.energyType = types[i];
-            if (recipes[i] != null) pad.assemblyRecipe = recipes[i];
-            if (i == 0 && pad.cost > 90) pad.cost = 80;
+            if (recipes[i] != null) pad.assemblyRecipe = Instantiate(recipes[i]);
+            if (i == 0 && pad.cost > 80) pad.cost = 80;
+            // Lepaskan referensi lampu/asap Pulau 1 agar pembelian di Stage 2-5 tidak memengaruhi Pulau 1
+            pad.villageLightsToTurnOn = System.Array.Empty<Light>();
+            pad.smokeToDisable = System.Array.Empty<ParticleSystem>();
             pad.UpdatePadVisual();
         }
     }
 
     static void RelocatePlayableStageToIsland(Vector3 center, int stageIdx)
     {
-        // 5 posisi 100% datar di dalam plaza tengah pulau (radius <= 16m, worldY = 0) agar tidak mengambang!
+        // 5 pasang posisi (pad + buildAnchor) semuanya berada aman di dalam plaza datar radius <= 16.5m (y = 0)!
         Vector3[] padOffsets =
         {
-            new Vector3(9f, 0f, 8f),
-            new Vector3(9f, 0f, -8f),
-            new Vector3(-7f, 0f, 10f),
-            new Vector3(-7f, 0f, -10f),
-            new Vector3(-14f, 0f, 0f)
+            new Vector3(6.5f, 0f, 6.5f),
+            new Vector3(6.5f, 0f, -6.5f),
+            new Vector3(-5.5f, 0f, 7.5f),
+            new Vector3(-5.5f, 0f, -7.5f),
+            new Vector3(-9.5f, 0f, 0f)
+        };
+        Vector3[] buildOffsets =
+        {
+            new Vector3(11.0f, 0f, 10.5f),
+            new Vector3(11.0f, 0f, -10.5f),
+            new Vector3(-10.0f, 0f, 12.0f),
+            new Vector3(-10.0f, 0f, -12.0f),
+            new Vector3(-14.5f, 0f, 0f)
         };
 
         TycoonBuyPad[] pads = FindObjectsOfType<TycoonBuyPad>(true);
@@ -287,6 +371,8 @@ public class StageZoneSpawnController : MonoBehaviour
         PreserveCompletedIsland1Visuals(pads);
         ApplyThemedZoneToPads(pads, stageIdx);
 
+        GameObject oldAnchors = GameObject.Find("ActiveStage_BuildAnchors");
+        if (oldAnchors != null) Destroy(oldAnchors);
         GameObject anchorHolder = new GameObject("ActiveStage_BuildAnchors");
 
         for (int i = 0; i < pads.Length; i++)
@@ -294,16 +380,12 @@ public class StageZoneSpawnController : MonoBehaviour
             TycoonBuyPad pad = pads[i];
             if (pad == null) continue;
 
-            Vector3 offset = padOffsets[i % padOffsets.Length];
-            Vector3 targetPadXZ = center + offset;
-            float padY = SampleHighestGroundY(targetPadXZ);
-            Vector3 newPadPos = new Vector3(targetPadXZ.x, padY + 0.02f, targetPadXZ.z);
-            pad.transform.position = newPadPos;
+            Vector3 targetPadXZ = center + padOffsets[i % padOffsets.Length];
+            float padY = SampleTerrainHeight(targetPadXZ, 0f);
+            pad.transform.position = new Vector3(targetPadXZ.x, padY + 0.02f, targetPadXZ.z);
 
-            // Buat BuildSiteAnchor baru tepat di samping tombol di pulau ini (100% tidak pernah spawn di Pulau 1!)
-            Vector3 dirOut = offset.sqrMagnitude > 0.1f ? offset.normalized : Vector3.forward;
-            Vector3 buildXZ = targetPadXZ + dirOut * 4.5f;
-            float buildY = SampleHighestGroundY(buildXZ);
+            Vector3 buildXZ = center + buildOffsets[i % buildOffsets.Length];
+            float buildY = SampleTerrainHeight(buildXZ, 0f);
             Vector3 buildPos = new Vector3(buildXZ.x, buildY, buildXZ.z);
 
             GameObject anchorGo = new GameObject($"StageAnchor_{i}");
@@ -317,7 +399,7 @@ public class StageZoneSpawnController : MonoBehaviour
             }
         }
 
-        // Jika sudah ada BuildSite yang terlanjur spawn di Pulau 1 (mis. dari save/frame awal), pindahkan ke anchor pulau aktif!
+        // Pindahkan BuildSite yang mungkin sudah terlanjur spawn di Pulau 1 ke anchor pulau aktif
         foreach (BuildSiteController site in FindObjectsOfType<BuildSiteController>(true))
         {
             if (site == null) continue;
@@ -329,24 +411,26 @@ public class StageZoneSpawnController : MonoBehaviour
                     site.transform.position = site.buyPadOwner.buildSiteAnchor.position;
                     foreach (AssemblyComponentItem item in FindObjectsOfType<AssemblyComponentItem>(true))
                     {
-                        if (item != null && !item.IsInstalled && !item.IsCarried)
+                        if (item != null && item.ownerSite == site && !item.IsInstalled && !item.IsCarried)
                         {
-                            item.transform.position += delta;
+                            Vector3 p = item.transform.position + delta;
+                            p.y = SampleTerrainHeight(p, 0f) + 0.08f;
+                            item.transform.position = p;
                         }
                     }
                 }
             }
         }
 
-        // Pindahkan EnergyOrbPickup tepat di plaza datar pulau aktif
+        // Sebar EnergyOrbPickup rapi di plaza datar pulau aktif
         EnergyOrbPickup[] orbs = FindObjectsOfType<EnergyOrbPickup>(true);
         for (int i = 0; i < orbs.Length; i++)
         {
             if (orbs[i] == null) continue;
             float angle = (i / (float)Mathf.Max(1, orbs.Length)) * Mathf.PI * 2f;
-            float radius = 5.5f + (i % 3) * 3.8f;
+            float radius = 4.5f + (i % 3) * 3.0f;
             Vector3 orbXZ = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
-            float orbY = SampleHighestGroundY(orbXZ);
+            float orbY = SampleTerrainHeight(orbXZ, 0f);
             orbs[i].MoveTo(new Vector3(orbXZ.x, orbY + 1.25f, orbXZ.z));
         }
     }
@@ -369,13 +453,12 @@ public class StageZoneSpawnController : MonoBehaviour
         GameObject root = GameObject.Find(RootName);
         Transform parent = root != null ? root.transform : mainCollector.transform.parent;
 
-        // Letakkan tepat di plaza datar dekat pintu masuk tiap pulau (y = 0 datar)
         var targets = new (string name, Vector3 xz)[]
         {
-            ("Collector_Zona2_BukitAngin", new Vector3(84f, 0f, 12f)),
-            ("Collector_Zona3_SungaiHulu", new Vector3(-84f, 0f, 10f)),
-            ("Collector_Zona4_Pesisir", new Vector3(0f, 0f, -86f)),
-            ("Collector_Zona5_KawahVulkanik", new Vector3(0f, 0f, 88f))
+            ("Collector_Zona2_BukitAngin", new Vector3(77f, 0f, 12f)),
+            ("Collector_Zona3_SungaiHulu", new Vector3(-77f, 0f, 4f)),
+            ("Collector_Zona4_Pesisir", new Vector3(0f, 0f, -79f)),
+            ("Collector_Zona5_KawahVulkanik", new Vector3(0f, 0f, 81f))
         };
 
         for (int i = 0; i < targets.Length; i++)
@@ -383,229 +466,45 @@ public class StageZoneSpawnController : MonoBehaviour
             if (GameObject.Find(targets[i].name) != null) continue;
             GameObject clone = Instantiate(mainCollector.gameObject, parent);
             clone.name = targets[i].name;
-            float y = SampleHighestGroundY(targets[i].xz);
+            float y = SampleTerrainHeight(targets[i].xz, 0f);
             clone.transform.position = new Vector3(targets[i].xz.x, y + 0.02f, targets[i].xz.z);
             EnergyCollectorPad pad = clone.GetComponent<EnergyCollectorPad>();
             if (pad != null) pad.syncSource = mainCollector;
         }
     }
 
-    static float SampleHighestGroundY(Vector3 xz)
-    {
-        if (Physics.Raycast(new Vector3(xz.x, 40f, xz.z), Vector3.down, out RaycastHit hit, 80f))
-            return hit.point.y;
-        return 0.0f;
-    }
-
-    // ==================== Kloning Aset Utuh dari Desa Pusat ====================
-
-    static GameObject FindFullAssetInVillage(bool isTree, params string[] keywords)
-    {
-        GameObject[] all = FindObjectsOfType<GameObject>(false);
-        for (int i = 0; i < all.Length; i++)
-        {
-            GameObject go = all[i];
-            if (go == null) continue;
-            if (go.transform.position.sqrMagnitude > 2200f) continue;
-            if (go.GetComponentInParent<TycoonBuyPad>() != null) continue;
-            if (go.transform.parent != null && go.transform.parent.name == RootName) continue;
-
-            string n = go.name.ToLowerInvariant();
-            // Hindari sub-mesh parsial (seperti daun saja atau tembok saja)
-            if (n.Contains("leaf") || n.Contains("foliage") || n.Contains("crown") || n.Contains("wall") || n.Contains("roof") || n.Contains("bulb"))
-                continue;
-
-            bool matched = false;
-            for (int k = 0; k < keywords.Length; k++)
-            {
-                if (n.Contains(keywords[k])) { matched = true; break; }
-            }
-            if (!matched) continue;
-
-            // Naik ke root objek aset jika ini masih child dari objek pohon/rumah/lampu
-            Transform candidate = go.transform;
-            while (candidate.parent != null)
-            {
-                string pn = candidate.parent.name.ToLowerInvariant();
-                if (pn.Contains("village_zone") || pn.Contains("environment") || pn.Contains("structures") || pn.Contains("props"))
-                    break;
-                if (pn.Contains("tree") || pn.Contains("oak") || pn.Contains("house") || pn.Contains("lamp"))
-                    candidate = candidate.parent;
-                else
-                    break;
-            }
-
-            Renderer[] renderers = candidate.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0) continue;
-            if (isTree && renderers.Length < 1) continue;
-            return candidate.gameObject;
-        }
-        return null;
-    }
-
-    static void CloneVillageAsset(GameObject template, Transform parent, Terrain terrain, Vector3 xz, float rotY,
-        float scaleMul = 1f, float sinkOffset = 0.05f, bool addFoundationPlinth = false)
-    {
-        if (template == null) return;
-        GameObject clone = Instantiate(template, parent);
-        float y = terrain != null ? terrain.SampleHeight(xz) + terrain.transform.position.y : SampleHighestGroundY(xz);
-        clone.transform.SetPositionAndRotation(new Vector3(xz.x, y - sinkOffset, xz.z), Quaternion.Euler(0f, rotY, 0f));
-        clone.transform.localScale = template.transform.lossyScale * scaleMul;
-
-        // Tambahkan pondasi tanah/batu di bawah rumah agar tidak pernah terlihat mengambang di tepi lereng!
-        if (addFoundationPlinth)
-        {
-            GameObject plinth = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plinth.name = "HouseFoundation";
-            plinth.transform.SetParent(parent, false);
-            plinth.transform.SetPositionAndRotation(new Vector3(xz.x, y - 0.65f, xz.z), Quaternion.Euler(0f, rotY, 0f));
-            plinth.transform.localScale = new Vector3(5.6f, 1.35f, 5.2f);
-            plinth.GetComponent<MeshRenderer>().material = MakeRuntimeMat(new Color(0.42f, 0.40f, 0.36f));
-        }
-    }
+    // ==================== FALLBACK RUNTIME (hanya jika scene belum di-bake) ====================
 
     static void EnsureThemedIslandsAtRuntime()
     {
-        if (GameObject.Find(RootName) != null) return;
-
-        GameObject root = new GameObject(RootName);
-
-        GameObject ocean = GameObject.Find("Ocean") ?? GameObject.Find("WaterPlane") ?? GameObject.Find("Sea");
+        GameObject ocean = GameObject.Find("Ocean_Water")
+            ?? GameObject.Find("Ocean")
+            ?? GameObject.Find("WaterPlane")
+            ?? GameObject.Find("Sea");
         if (ocean != null)
         {
             Vector3 s = ocean.transform.localScale;
-            ocean.transform.localScale = new Vector3(Mathf.Max(s.x, 460f), s.y, Mathf.Max(s.z, 460f));
+            ocean.transform.localScale = new Vector3(Mathf.Max(s.x, 200f), s.y, Mathf.Max(s.z, 200f));
         }
 
-        Terrain z2 = CreateRuntimeIsland(root.transform, "Terrain_Zona2_BukitAngin", new Vector3(94f, 0f, 12f), 84f, 2, new Color(0.42f, 0.78f, 0.34f));
-        Terrain z3 = CreateRuntimeIsland(root.transform, "Terrain_Zona3_SungaiHulu", new Vector3(-94f, 0f, 4f), 84f, 3, new Color(0.22f, 0.56f, 0.27f));
-        Terrain z4 = CreateRuntimeIsland(root.transform, "Terrain_Zona4_Pesisir", new Vector3(0f, 0f, -96f), 86f, 4, new Color(0.92f, 0.83f, 0.58f));
-        Terrain z5 = CreateRuntimeIsland(root.transform, "Terrain_Zona5_KawahVulkanik", new Vector3(0f, 0f, 98f), 92f, 5, new Color(0.24f, 0.22f, 0.24f));
+        if (GameObject.Find(RootName) != null) return;
 
-        CreateRuntimeBridge(root.transform, "Bridge_Zona2", new Vector3(36f, 0.35f, 12f), new Vector3(62f, 0.35f, 12f), 5.4f, new Color(0.56f, 0.42f, 0.27f));
-        CreateRuntimeBridge(root.transform, "Bridge_Zona3", new Vector3(-36f, 0.35f, 4f), new Vector3(-62f, 0.35f, 4f), 5.4f, new Color(0.46f, 0.33f, 0.20f));
-        CreateRuntimeBridge(root.transform, "Bridge_Zona4", new Vector3(0f, 0.35f, -36f), new Vector3(0f, 0.35f, -62f), 5.6f, new Color(0.72f, 0.58f, 0.38f));
-        CreateRuntimeBridge(root.transform, "Bridge_Zona5", new Vector3(0f, 0.35f, 36f), new Vector3(0f, 0.35f, 62f), 5.6f, new Color(0.28f, 0.29f, 0.33f));
+        GameObject root = new GameObject(RootName);
+        Terrain island1 = GameObject.Find("Island_Terrain")?.GetComponent<Terrain>();
+        Material sharedMat = island1 != null ? island1.materialTemplate : null;
 
-        PopulateFromVillageAssets(root.transform, z2, z3, z4, z5);
+        CreateRuntimeIsland(root.transform, "Terrain_Zona2_BukitAngin", new Vector3(94f, 0f, 12f), 84f, 2, new Color(0.42f, 0.78f, 0.34f), sharedMat);
+        CreateRuntimeIsland(root.transform, "Terrain_Zona3_SungaiHulu", new Vector3(-94f, 0f, 4f), 84f, 3, new Color(0.26f, 0.60f, 0.30f), sharedMat);
+        CreateRuntimeIsland(root.transform, "Terrain_Zona4_Pesisir", new Vector3(0f, 0f, -96f), 86f, 4, new Color(0.92f, 0.83f, 0.58f), sharedMat);
+        CreateRuntimeIsland(root.transform, "Terrain_Zona5_KawahVulkanik", new Vector3(0f, 0f, 98f), 92f, 5, new Color(0.24f, 0.22f, 0.24f), sharedMat);
+
+        CreateRuntimeBridge(root.transform, "Bridge_Zona2", new Vector3(35.5f, 0.22f, 12f), new Vector3(59.5f, 0.22f, 12f), 5.4f, new Color(0.56f, 0.42f, 0.27f));
+        CreateRuntimeBridge(root.transform, "Bridge_Zona3", new Vector3(-35.5f, 0.22f, 4f), new Vector3(-59.5f, 0.22f, 4f), 5.4f, new Color(0.46f, 0.33f, 0.20f));
+        CreateRuntimeBridge(root.transform, "Bridge_Zona4", new Vector3(0f, 0.22f, -35.5f), new Vector3(0f, 0.22f, -59.5f), 5.6f, new Color(0.72f, 0.58f, 0.38f));
+        CreateRuntimeBridge(root.transform, "Bridge_Zona5", new Vector3(0f, 0.22f, 35.5f), new Vector3(0f, 0.22f, 59.5f), 5.6f, new Color(0.28f, 0.29f, 0.33f));
     }
 
-    static void PopulateFromVillageAssets(Transform root, Terrain z2, Terrain z3, Terrain z4, Terrain z5)
-    {
-        GameObject houseTpl = FindFullAssetInVillage(false, "villagehouse", "house", "rumah");
-        GameObject treeTpl = FindFullAssetInVillage(true, "oak 01", "tree_a", "tree_b", "stylized", "tree");
-        GameObject lampTpl = FindFullAssetInVillage(false, "streetlamp", "lamp");
-        GameObject rockTpl = FindFullAssetInVillage(false, "rock");
-
-        // --- Zona 2: Bukit Angin (plaza datar + bukit di sisi timur) ---
-        CreatePathStrip(root, new Vector3(84f, 0.04f, 12f), new Vector3(30f, 0.06f, 4.2f), new Color(0.62f, 0.56f, 0.44f));
-        CloneVillageAsset(houseTpl, root, z2, new Vector3(76f, 0f, -2f), 25f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z2, new Vector3(86f, 0f, -8f), 10f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z2, new Vector3(76f, 0f, 24f), 155f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z2, new Vector3(96f, 0f, 26f), 175f, 1f, 0.1f, true);
-        CloneVillageAsset(lampTpl, root, z2, new Vector3(70f, 0f, 9f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z2, new Vector3(82f, 0f, 15f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z2, new Vector3(94f, 0f, 9f), 0f, 1f, 0.05f);
-        Vector3[] z2Trees = {
-            new Vector3(70f, 0f, 24f), new Vector3(72f, 0f, -10f), new Vector3(92f, 0f, -14f),
-            new Vector3(108f, 0f, -6f), new Vector3(114f, 0f, 14f), new Vector3(106f, 0f, 28f),
-            new Vector3(88f, 0f, 30f), new Vector3(102f, 0f, 4f), new Vector3(110f, 0f, 22f),
-            new Vector3(82f, 0f, -16f)
-        };
-        for (int i = 0; i < z2Trees.Length; i++) CloneVillageAsset(treeTpl, root, z2, z2Trees[i], i * 47f, 1f, 0.25f);
-        CloneVillageAsset(rockTpl, root, z2, new Vector3(110f, 0f, 22f), 30f, 1.3f, 0.2f);
-
-        // --- Zona 3: Sungai Hulu (plaza datar + sungai + air terjun + rumah + banyak pohon & lampu) ---
-        CreatePathStrip(root, new Vector3(-84f, 0.04f, 10f), new Vector3(28f, 0.06f, 4.0f), new Color(0.58f, 0.52f, 0.40f));
-
-        GameObject river = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        river.transform.SetParent(root, false);
-        river.transform.position = new Vector3(-94f, -0.35f, 4f);
-        river.transform.localScale = new Vector3(64f, 0.16f, 6.2f);
-        Destroy(river.GetComponent<Collider>());
-        river.GetComponent<MeshRenderer>().material = MakeRuntimeMat(new Color(0.14f, 0.64f, 0.82f));
-
-        GameObject wf = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wf.transform.SetParent(root, false);
-        wf.transform.position = new Vector3(-122f, 3.2f, 4f);
-        wf.transform.localScale = new Vector3(1.6f, 7.2f, 5.5f);
-        Destroy(wf.GetComponent<Collider>());
-        wf.GetComponent<MeshRenderer>().material = MakeRuntimeMat(new Color(0.62f, 0.90f, 1.0f));
-
-        CreateRuntimeBridge(root, "Bridge_Lembah", new Vector3(-84f, 0.35f, -1f), new Vector3(-84f, 0.35f, 9f), 4.0f, new Color(0.52f, 0.36f, 0.22f));
-        CloneVillageAsset(houseTpl, root, z3, new Vector3(-76f, 0f, 16f), 175f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z3, new Vector3(-96f, 0f, 18f), 165f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z3, new Vector3(-78f, 0f, -10f), 10f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z3, new Vector3(-98f, 0f, -12f), 5f, 1f, 0.1f, true);
-        CloneVillageAsset(lampTpl, root, z3, new Vector3(-72f, 0f, 8f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z3, new Vector3(-84f, 0f, 12f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z3, new Vector3(-96f, 0f, 10f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z3, new Vector3(-84f, 0f, -6f), 0f, 1f, 0.05f);
-        Vector3[] z3Trees = {
-            new Vector3(-70f, 0f, 20f), new Vector3(-86f, 0f, 22f), new Vector3(-106f, 0f, 20f),
-            new Vector3(-114f, 0f, 14f), new Vector3(-72f, 0f, -16f), new Vector3(-88f, 0f, -18f),
-            new Vector3(-108f, 0f, -14f), new Vector3(-116f, 0f, -6f), new Vector3(-104f, 0f, 12f),
-            new Vector3(-110f, 0f, -2f), new Vector3(-78f, 0f, 24f), new Vector3(-92f, 0f, -20f)
-        };
-        for (int i = 0; i < z3Trees.Length; i++) CloneVillageAsset(treeTpl, root, z3, z3Trees[i], i * 53f, 1f, 0.25f);
-        CloneVillageAsset(rockTpl, root, z3, new Vector3(-114f, 0f, 9f), 20f, 1.4f, 0.2f);
-        CloneVillageAsset(rockTpl, root, z3, new Vector3(-114f, 0f, -2f), 75f, 1.4f, 0.2f);
-
-        // --- Zona 4: Pesisir ---
-        CreatePathStrip(root, new Vector3(0f, 0.04f, -86f), new Vector3(4.2f, 0.06f, 28f), new Color(0.76f, 0.66f, 0.46f));
-        GameObject pier = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        pier.transform.SetParent(root, false);
-        pier.transform.position = new Vector3(0f, 0.25f, -120f);
-        pier.transform.localScale = new Vector3(6.8f, 0.4f, 22f);
-        pier.GetComponent<MeshRenderer>().material = MakeRuntimeMat(new Color(0.62f, 0.45f, 0.28f));
-
-        CloneVillageAsset(houseTpl, root, z4, new Vector3(-16f, 0f, -78f), 165f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z4, new Vector3(16f, 0f, -78f), 195f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z4, new Vector3(22f, 0f, -94f), 220f, 1f, 0.1f, true);
-        CloneVillageAsset(lampTpl, root, z4, new Vector3(-3f, 0f, -108f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z4, new Vector3(3f, 0f, -108f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z4, new Vector3(-4f, 0f, -84f), 0f, 1f, 0.05f);
-        Vector3[] z4Trees = {
-            new Vector3(-24f, 0f, -84f), new Vector3(-26f, 0f, -102f), new Vector3(24f, 0f, -84f),
-            new Vector3(26f, 0f, -102f), new Vector3(-12f, 0f, -108f), new Vector3(12f, 0f, -108f),
-            new Vector3(-22f, 0f, -72f), new Vector3(22f, 0f, -72f)
-        };
-        for (int i = 0; i < z4Trees.Length; i++) CloneVillageAsset(treeTpl, root, z4, z4Trees[i], i * 41f, 1f, 0.25f);
-
-        // --- Zona 5: Kawah Vulkanik ---
-        CreatePathStrip(root, new Vector3(0f, 0.04f, 88f), new Vector3(4.4f, 0.06f, 26f), new Color(0.34f, 0.33f, 0.36f));
-        GameObject lava = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        lava.transform.SetParent(root, false);
-        lava.transform.position = new Vector3(0f, 0.15f, 114f);
-        lava.transform.localScale = new Vector3(11f, 0.12f, 11f);
-        Destroy(lava.GetComponent<Collider>());
-        Material lavaMat = MakeRuntimeMat(new Color(0.98f, 0.34f, 0.08f));
-        lavaMat.EnableKeyword("_EMISSION");
-        lavaMat.SetColor("_EmissionColor", new Color(1.0f, 0.35f, 0.06f) * 2.0f);
-        lava.GetComponent<MeshRenderer>().material = lavaMat;
-
-        CloneVillageAsset(houseTpl, root, z5, new Vector3(-14f, 0f, 78f), 20f, 1f, 0.1f, true);
-        CloneVillageAsset(houseTpl, root, z5, new Vector3(14f, 0f, 78f), -20f, 1f, 0.1f, true);
-        CloneVillageAsset(lampTpl, root, z5, new Vector3(-4f, 0f, 74f), 0f, 1f, 0.05f);
-        CloneVillageAsset(lampTpl, root, z5, new Vector3(4f, 0f, 74f), 0f, 1f, 0.05f);
-        Vector3[] z5Trees = { new Vector3(-22f, 0f, 76f), new Vector3(22f, 0f, 76f), new Vector3(-26f, 0f, 88f), new Vector3(26f, 0f, 88f) };
-        for (int i = 0; i < z5Trees.Length; i++) CloneVillageAsset(treeTpl, root, z5, z5Trees[i], i * 67f, 1f, 0.25f);
-        CloneVillageAsset(rockTpl, root, z5, new Vector3(-24f, 0f, 110f), 15f, 1.8f, 0.25f);
-        CloneVillageAsset(rockTpl, root, z5, new Vector3(24f, 0f, 110f), 85f, 1.8f, 0.25f);
-    }
-
-    static void CreatePathStrip(Transform parent, Vector3 pos, Vector3 scale, Color color)
-    {
-        GameObject strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        strip.name = "IslandPath";
-        strip.transform.SetParent(parent, false);
-        strip.transform.position = pos;
-        strip.transform.localScale = scale;
-        Destroy(strip.GetComponent<Collider>());
-        strip.GetComponent<MeshRenderer>().material = MakeRuntimeMat(color);
-    }
-
-    static Terrain CreateRuntimeIsland(Transform parent, string name, Vector3 centerXZ, float size, int zoneId, Color groundColor)
+    static Terrain CreateRuntimeIsland(Transform parent, string name, Vector3 centerXZ, float size, int zoneId, Color groundColor, Material templateMat)
     {
         TerrainData data = new TerrainData();
         data.heightmapResolution = HeightRes;
@@ -621,34 +520,16 @@ public class StageZoneSpawnController : MonoBehaviour
             {
                 float wx = ((float)x / (HeightRes - 1) - 0.5f) * size;
                 float dist = Mathf.Sqrt(wx * wx + wz * wz);
-                float worldY;
+                float worldY = 0f;
                 if (dist <= radius)
                 {
-                    worldY = 0f;
-                    // Plaza tengah datar (radius <= 19m) agar rumah, tombol, & BuildSite 100% rata dan tidak mengambang!
-                    float outerMask = Mathf.Clamp01((dist - 19f) / 10f);
-
+                    float outerMask = Mathf.Clamp01((dist - 19.5f) / 10f);
                     if (zoneId == 2)
-                    {
-                        float h1 = Mathf.Exp(-((wx - 22f) * (wx - 22f) + (wz - 14f) * (wz - 14f)) / 180f) * 6.8f;
-                        float h2 = Mathf.Exp(-((wx - 18f) * (wx - 18f) + (wz + 16f) * (wz + 16f)) / 160f) * 4.5f;
-                        worldY += (h1 + h2) * outerMask;
-                    }
+                        worldY += Mathf.Exp(-((wx - 22f) * (wx - 22f) + (wz - 14f) * (wz - 14f)) / 180f) * 6.8f * outerMask;
                     else if (zoneId == 3)
-                    {
-                        float riverCut = Mathf.Exp(-(wz * wz) / 16f) * 0.85f;
-                        float nWall = Mathf.Clamp01((wz - 18f) / 14f) * 7.2f;
-                        float sWall = Mathf.Clamp01((-wz - 18f) / 14f) * 6.5f;
-                        float wCliff = Mathf.Clamp01((-wx - 22f) / 12f) * 7.5f;
-                        worldY += (nWall + sWall + wCliff) - riverCut;
-                    }
+                        worldY += (Mathf.Clamp01((wz - 19f) / 14f) * 6.8f + Mathf.Clamp01((-wx - 19f) / 12f) * 7.5f);
                     else if (zoneId == 5)
-                    {
-                        float peakN = Mathf.Exp(-((wx) * (wx) + (wz - 28f) * (wz - 28f)) / 210f) * 13.0f;
-                        float peakE = Mathf.Exp(-((wx - 28f) * (wx - 28f) + (wz - 10f) * (wz - 10f)) / 180f) * 9.0f;
-                        float peakW = Mathf.Exp(-((wx + 28f) * (wx + 28f) + (wz - 10f) * (wz - 10f)) / 180f) * 9.0f;
-                        worldY += (peakN + peakE + peakW) * outerMask;
-                    }
+                        worldY += Mathf.Exp(-((wx) * (wx) + (wz - 34f) * (wz - 34f)) / 180f) * 13.0f * outerMask;
                 }
                 else
                 {
@@ -673,7 +554,9 @@ public class StageZoneSpawnController : MonoBehaviour
         go.name = name;
         go.transform.SetParent(parent, false);
         go.transform.position = new Vector3(centerXZ.x - size * 0.5f, BaseY, centerXZ.z - size * 0.5f);
-        return go.GetComponent<Terrain>();
+        Terrain terrain = go.GetComponent<Terrain>();
+        if (templateMat != null) terrain.materialTemplate = templateMat;
+        return terrain;
     }
 
     static void CreateRuntimeBridge(Transform parent, string name, Vector3 start, Vector3 end, float width, Color color)
@@ -685,15 +568,13 @@ public class StageZoneSpawnController : MonoBehaviour
 
         GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
         deck.transform.SetParent(bridge.transform, false);
-        deck.transform.localScale = new Vector3(width, 0.45f, Vector3.Distance(start, end) + 4.5f);
-        deck.GetComponent<MeshRenderer>().material = MakeRuntimeMat(color);
-    }
-
-    static Material MakeRuntimeMat(Color color)
-    {
-        Shader sh = Shader.Find("Standard");
-        Material m = new Material(sh) { color = color };
-        m.SetFloat("_Glossiness", 0.2f);
-        return m;
+        deck.transform.localScale = new Vector3(width, 0.35f, Vector3.Distance(start, end) + 4.5f);
+        Shader sh = Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+        if (sh != null)
+        {
+            Material m = new Material(sh) { color = color };
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.2f);
+            deck.GetComponent<MeshRenderer>().material = m;
+        }
     }
 }

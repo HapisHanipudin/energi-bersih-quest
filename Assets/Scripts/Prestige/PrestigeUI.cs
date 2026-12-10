@@ -58,7 +58,7 @@ public class PrestigeUI : MonoBehaviour
             || EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen
             || TechTreeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen;
-        if (IsOpen && (blocked || Input.GetKeyDown(KeyCode.Escape)))
+        if (IsOpen && (blocked || Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown()))
         {
             SetOpen(false);
             return;

@@ -339,6 +339,7 @@ public class PrestigeManager : MonoBehaviour
 
         Time.timeScale = 1f;
         AudioListener.pause = false;
+        GameProgressManager.Instance?.PrepareForRebirthRun();
         StartCoroutine(ReloadNextIsland());
         return true;
     }
@@ -356,9 +357,9 @@ public class PrestigeManager : MonoBehaviour
 
     void AccumulateTick()
     {
-        if (HomeScreenManager.IsAtHome || rebirthing) return;
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || rebirthing) return;
         TycoonManager tycoon = TycoonManager.Instance;
-        if (tycoon == null || tycoon.IsCompleted) return;
+        if (tycoon == null) return;
         int income = tycoon.incomePerTick;
         if (income <= 0) return;
 

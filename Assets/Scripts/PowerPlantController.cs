@@ -456,20 +456,21 @@ public class PowerPlantController : MonoBehaviour
 
     static Material CreateRedGlowMaterial()
     {
-        Shader sh = Shader.Find("Standard");
+        Shader sh = Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+        if (sh == null) return null;
         Material m = new Material(sh);
         // Setup Standard Fade/Transparent mode
-        m.SetFloat("_Mode", 3f);
-        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        m.SetInt("_ZWrite", 0);
+        if (m.HasProperty("_Mode")) m.SetFloat("_Mode", 3f);
+        if (m.HasProperty("_SrcBlend")) m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (m.HasProperty("_DstBlend")) m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (m.HasProperty("_ZWrite")) m.SetInt("_ZWrite", 0);
         m.DisableKeyword("_ALPHATEST_ON");
         m.DisableKeyword("_ALPHABLEND_ON");
         m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
         m.renderQueue = 3000;
         m.color = new Color(1f, 0.14f, 0.10f, 0.52f);
         m.EnableKeyword("_EMISSION");
-        m.SetColor("_EmissionColor", new Color(1f, 0.12f, 0.08f) * 2.0f);
+        if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(1f, 0.12f, 0.08f) * 2.0f);
         return m;
     }
 

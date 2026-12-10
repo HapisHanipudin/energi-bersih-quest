@@ -630,6 +630,43 @@ public class GameProgressManager : MonoBehaviour
         OnProgressUpdated?.Invoke();
     }
 
+    /// <summary>
+    /// Membersihkan seluruh status run (slot save, file JSON legacy, upgrade sementara, quest & mitigasi run)
+    /// sebelum reload pulau baru pada Rebirth, sambil tetap mempertahankan meta Prestige, Level, & Profil.
+    /// </summary>
+    public void PrepareForRebirthRun()
+    {
+        for (int i = 0; i < TotalSlots; i++)
+        {
+            string path = SlotPath(i);
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        try
+        {
+            if (File.Exists(GameSaveManager.SavePath))
+                File.Delete(GameSaveManager.SavePath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[GameProgressManager] Gagal menghapus legacy save saat Rebirth: " + e.Message);
+        }
+
+        GameSaveManager.Instance?.UseManagedRun();
+        PakKadesNPC.ResetAllPrefs();
+        ExtendedDisasterManager.ResetAllPrefs();
+
+        pendingLoadData = null;
+        ActiveStageIndex = 0;
+        windBuiltInRun = false;
+        hydroBuiltInRun = false;
+        orbsCollectedInRun = 0;
+        CurrentUpgrades = new int[UpgradeCount];
+
+        SyncStageUnlocksWithSaves();
+        OnProgressUpdated?.Invoke();
+    }
+
     public void ClearAllProgressData()
     {
         for (int i = 0; i < TotalSlots; i++)

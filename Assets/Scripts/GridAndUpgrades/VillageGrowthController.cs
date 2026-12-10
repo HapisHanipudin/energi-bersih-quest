@@ -279,10 +279,7 @@ public class VillageGrowthController : MonoBehaviour
 
     static Vector3 SampleGround(float x, float z)
     {
-        float y = 0f;
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
-            y = terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
+        float y = StageZoneSpawnController.SampleTerrainHeight(new Vector3(x, 0f, z), 0f);
         return new Vector3(x, y, z);
     }
 

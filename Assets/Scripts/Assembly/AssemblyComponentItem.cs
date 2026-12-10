@@ -85,13 +85,13 @@ public class AssemblyComponentItem : MonoBehaviour
         stepOrder = stepData.stepIndex;
         if (model != null) prefabOverride = model;
 
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
-            worldSpawnPos.y = terrain.SampleHeight(worldSpawnPos) + terrain.transform.position.y + 0.08f;
+        bool hasTerrain = Terrain.activeTerrains != null && Terrain.activeTerrains.Length > 0;
+        if (hasTerrain)
+            worldSpawnPos.y = StageZoneSpawnController.SampleTerrainHeight(worldSpawnPos, worldSpawnPos.y) + 0.08f;
         transform.SetPositionAndRotation(worldSpawnPos, Quaternion.identity);
         EnsureComponentsSetup(forceRebuildVisuals: true);
 
-        if (terrain != null && prefabOverride != null && visualRenderers.Count > 0)
+        if (hasTerrain && prefabOverride != null && visualRenderers.Count > 0)
         {
             float bottom = float.PositiveInfinity;
             foreach (Renderer renderer in visualRenderers)

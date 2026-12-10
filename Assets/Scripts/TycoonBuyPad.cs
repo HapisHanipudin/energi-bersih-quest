@@ -51,7 +51,31 @@ public class TycoonBuyPad : MonoBehaviour
         {
             if (GameSettings.DemoMode || GameProgressManager.Instance == null) return cost;
             float mult = GameProgressManager.Instance.GetCostMultiplierForRun();
-            return Mathf.Max(10, Mathf.RoundToInt((cost * mult) / 5f) * 5);
+            int scaled = Mathf.Max(10, Mathf.RoundToInt((cost * mult) / 5f) * 5);
+            if (TechTreeManager.Instance != null)
+            {
+                string nodeId = GetTechNodeIdForType(energyType);
+                if (!string.IsNullOrEmpty(nodeId))
+                    scaled = Mathf.Max(10, TechTreeManager.Instance.GetDiscountedCoinCost(nodeId, scaled));
+            }
+            return scaled;
+        }
+    }
+
+    static string GetTechNodeIdForType(EnergyType type)
+    {
+        switch (type)
+        {
+            case EnergyType.Solar: return "plts_silikon";
+            case EnergyType.Wind: return "pltb_angin";
+            case EnergyType.Hydro: return "pltmh_mikrohidro";
+            case EnergyType.Geothermal: return "pltp_konvensional";
+            case EnergyType.Airborne: return "awe_skykite";
+            case EnergyType.Wave: return "gelombang_laut";
+            case EnergyType.Osmotic: return "osmotik";
+            case EnergyType.Ocean: return "otec";
+            case EnergyType.Future: return "fusi_smr";
+            default: return null;
         }
     }
 
