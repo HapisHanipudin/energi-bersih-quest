@@ -51,10 +51,19 @@ public static class AssemblyVisualBuilder
 
         TextMeshPro tmp = labelObj.AddComponent<TextMeshPro>();
         tmp.fontSize = fontSize;
+        tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.enableWordWrapping = false;
         tmp.richText = true;
-        tmp.font = ResolveProjectFont();
+        TMP_FontAsset boldFont = Application.isPlaying ? ThemeUI.FontBold : ResolveProjectFont();
+        tmp.font = boldFont != null ? boldFont : ResolveProjectFont();
+
+        if (Application.isPlaying && tmp.font != null)
+        {
+            // Beri outline gelap tipis agar teks 3D selalu tajam terhadap langit dan pepohonan
+            tmp.outlineWidth = 0.20f;
+            tmp.outlineColor = new Color32(28, 20, 10, 235);
+        }
 
         RectTransform rt = labelObj.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(10f, 3f);

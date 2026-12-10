@@ -537,33 +537,17 @@ public class PrestigeManager : MonoBehaviour
             canvas = FindObjectOfType<Canvas>();
         if (canvas == null) return;
 
-        badgeRoot = new GameObject("PrestigeIslandBadge", typeof(RectTransform), typeof(Image));
-        RectTransform rect = badgeRoot.GetComponent<RectTransform>();
-        rect.SetParent(canvas.transform, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        ThemeUI.EnsureAssets();
+        // Ditempatkan rapi tepat di bawah ProgressCard agar tidak menumpuk di atas kartu progres
+        RectTransform rect = ThemeUI.CreateSlicedBox("PrestigeIslandBadge", canvas.transform, ThemeUI.RibbonSprite,
+            ThemeUI.Colors.GoldBanner, new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(300f, 36f));
         rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -14f);
-        rect.sizeDelta = new Vector2(280f, 34f);
-        Image image = badgeRoot.GetComponent<Image>();
-        image.color = new Color(0.05f, 0.16f, 0.18f, 0.9f);
-        image.raycastTarget = false;
+        badgeRoot = rect.gameObject;
 
-        GameObject labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform labelRect = labelGo.GetComponent<RectTransform>();
-        labelRect.SetParent(rect, false);
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = new Vector2(12f, 2f);
-        labelRect.offsetMax = new Vector2(-12f, -2f);
-        badgeLabel = labelGo.GetComponent<TextMeshProUGUI>();
-        TMP_FontAsset font = AssemblyVisualBuilder.ResolveProjectFont();
-        if (font != null) badgeLabel.font = font;
-        badgeLabel.fontSize = 16f;
-        badgeLabel.fontStyle = FontStyles.Bold;
-        badgeLabel.alignment = TextAlignmentOptions.Center;
-        badgeLabel.color = new Color(0.78f, 0.96f, 0.88f, 1f);
-        badgeLabel.raycastTarget = false;
-        badgeLabel.text = $"Pulau #{IslandNumber}  •  Rebirth: {RebirthCount}";
+        badgeLabel = ThemeUI.CreateLabel("Label", rect, $"Pulau #{IslandNumber}  •  Rebirth: {RebirthCount}",
+            15.5f, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(280f, 30f));
+        ThemeUI.AddTextShadow(badgeLabel);
         rect.SetAsLastSibling();
     }
 

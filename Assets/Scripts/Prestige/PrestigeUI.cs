@@ -4,31 +4,21 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Overlay Rebirth. Tombol [P], terkunci saat beranda, jeda, codex, atau puzzle rakit terbuka.
+/// Overlay Rebirth bertema kartun (ThemeUI). Tombol [P], terkunci saat beranda, jeda, codex, atau puzzle rakit terbuka.
 /// </summary>
 [DisallowMultipleComponent]
 public class PrestigeUI : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
 
-    static readonly Color Panel = new Color(0.05f, 0.12f, 0.15f, 0.96f);
-    static readonly Color Card = new Color(0.08f, 0.18f, 0.20f, 0.94f);
-    static readonly Color Ink = new Color(0.95f, 0.97f, 0.96f, 1f);
-    static readonly Color Muted = new Color(0.66f, 0.78f, 0.80f, 1f);
-    static readonly Color Green = new Color(0.24f, 0.86f, 0.52f, 1f);
-    static readonly Color GreenInk = new Color(0.03f, 0.16f, 0.10f, 1f);
-
     GameObject panelRoot;
-    TMP_FontAsset uiFont;
     TMP_Text summaryText;
     TMP_Text scaleText;
     TMP_Text rewardText;
     TMP_Text reasonText;
     Button rebirthButton;
-    Image rebirthImage;
     readonly TMP_Text[] perkBody = new TMP_Text[PrestigeManager.PerkCount];
     readonly Button[] perkButtons = new Button[PrestigeManager.PerkCount];
-    readonly Image[] perkButtonImages = new Image[PrestigeManager.PerkCount];
 
     bool wasCursorLocked;
     PlayerController cachedPlayer;
@@ -129,7 +119,8 @@ public class PrestigeUI : MonoBehaviour
             eventSystem.AddComponent<StandaloneInputModule>();
         }
 
-        uiFont = AssemblyVisualBuilder.ResolveProjectFont();
+        ThemeUI.EnsureAssets();
+
         GameObject canvasGo = new GameObject("PrestigeCanvas");
         canvasGo.transform.SetParent(transform, false);
         Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -141,44 +132,54 @@ public class PrestigeUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        panelRoot = CreateImage("Overlay", canvasGo.transform, Vector2.zero, Vector2.one, new Color(0.02f, 0.06f, 0.08f, 0.78f));
-        RectTransform overlay = panelRoot.GetComponent<RectTransform>();
-        overlay.offsetMin = Vector2.zero;
-        overlay.offsetMax = Vector2.zero;
+        RectTransform overlay = ThemeUI.CreateOverlay("Overlay", canvasGo.transform, ThemeUI.Colors.OverlayDim, true);
+        panelRoot = overlay.gameObject;
 
-        GameObject window = CreateImage("Window", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Panel);
-        RectTransform windowRect = window.GetComponent<RectTransform>();
-        windowRect.sizeDelta = new Vector2(1160f, 820f);
+        RectTransform windowRect = ThemeUI.CreateRibbonCard("Window", overlay, "REBIRTH & PRESTIGE PULAU",
+            new Vector2(1180f, 840f), 450f, () => SetOpen(false));
 
-        CreateText("Title", windowRect, "[REBIRTH] Prestige Pulau", 30f, FontStyles.Bold, Ink,
-            new Vector2(0f, 1f), new Vector2(32f, -28f), new Vector2(760f, 40f), TextAlignmentOptions.MidlineLeft);
-        CreateText("Hint", windowRect, "Tekan [P] untuk menutup", 16f, FontStyles.Normal, Muted,
-            new Vector2(1f, 1f), new Vector2(-32f, -32f), new Vector2(280f, 28f), TextAlignmentOptions.MidlineRight);
+        // Kartu ringkasan atas inset krem
+        RectTransform summaryBox = ThemeUI.CreateCard("SummaryBox", windowRect, new Vector2(0.5f, 1f), new Vector2(0f, -58f),
+            new Vector2(1116f, 174f), true);
+        summaryBox.pivot = new Vector2(0.5f, 1f);
 
-        summaryText = CreateText("Summary", windowRect, "", 18f, FontStyles.Normal, Ink,
-            new Vector2(0f, 1f), new Vector2(32f, -78f), new Vector2(1096f, 56f), TextAlignmentOptions.TopLeft);
-        scaleText = CreateText("Scales", windowRect, "", 15f, FontStyles.Normal, Muted,
-            new Vector2(0f, 1f), new Vector2(32f, -136f), new Vector2(1096f, 24f), TextAlignmentOptions.MidlineLeft);
-        rewardText = CreateText("Reward", windowRect, "", 18f, FontStyles.Normal, Ink,
-            new Vector2(0f, 1f), new Vector2(32f, -168f), new Vector2(700f, 52f), TextAlignmentOptions.TopLeft);
+        summaryText = ThemeUI.CreateLabel("Summary", summaryBox, "", 18f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -14f), new Vector2(680f, 54f));
+        summaryText.rectTransform.pivot = new Vector2(0f, 1f);
 
-        rebirthButton = CreateButton("RebirthButton", windowRect, "[Lakukan Rebirth -> Pulau Baru]",
-            new Vector2(1f, 1f), new Vector2(-32f, -168f), new Vector2(360f, 52f), Green, GreenInk, out rebirthImage);
-        rebirthButton.onClick.AddListener(OnRebirthClicked);
-        reasonText = CreateText("Reason", windowRect, "", 15f, FontStyles.Italic, Muted,
-            new Vector2(1f, 1f), new Vector2(-32f, -224f), new Vector2(360f, 36f), TextAlignmentOptions.TopRight);
+        scaleText = ThemeUI.CreateLabel("Scales", summaryBox, "", 14.5f, FontStyles.Normal, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(22f, -72f), new Vector2(680f, 24f));
+        scaleText.rectTransform.pivot = new Vector2(0f, 1f);
 
-        CreateText("PerkHeading", windowRect, "Perk permanen Kredit Karbon", 20f, FontStyles.Bold, Green,
-            new Vector2(0f, 1f), new Vector2(32f, -236f), new Vector2(640f, 32f), TextAlignmentOptions.MidlineLeft);
+        rewardText = ThemeUI.CreateLabel("Reward", summaryBox, "", 17f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(22f, -104f), new Vector2(680f, 56f));
+        rewardText.rectTransform.pivot = new Vector2(0f, 1f);
+
+        rebirthButton = ThemeUI.CreateGlossyButton("RebirthButton", summaryBox, "REBIRTH → PULAU BARU",
+            new Vector2(1f, 1f), new Vector2(-22f, -34f), new Vector2(360f, 56f),
+            ThemeUI.ButtonRole.Primary, OnRebirthClicked, 18f);
+        rebirthButton.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
+
+        reasonText = ThemeUI.CreateLabel("Reason", summaryBox, "", 14f, FontStyles.Italic, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.TopRight, new Vector2(1f, 1f), new Vector2(-22f, -100f), new Vector2(360f, 54f));
+        reasonText.rectTransform.pivot = new Vector2(1f, 1f);
+
+        var perkHead = ThemeUI.CreateLabel("PerkHeading", windowRect, "PERK PERMANEN KREDIT KARBON", 18.5f, FontStyles.Bold,
+            ThemeUI.Colors.GreenDark, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(34f, -244f), new Vector2(640f, 32f));
+        perkHead.rectTransform.pivot = new Vector2(0f, 1f);
 
         for (int i = 0; i < PrestigeManager.PerkCount; i++)
         {
             int column = i % 3;
             int row = i / 3;
-            float x = 32f + column * 372f;
-            float y = -280f - row * 250f;
+            float x = 32f + column * 376f;
+            float y = -284f - row * 252f;
             CreatePerkCard(windowRect, i, new Vector2(x, y));
         }
+
+        var footer = ThemeUI.CreateLabel("Hint", windowRect, "Tekan <b>[P]</b> atau <b>[Esc]</b> untuk menutup.", 14f, FontStyles.Italic,
+            ThemeUI.Colors.TextMuted, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(34f, 16f), new Vector2(460f, 26f));
+        footer.rectTransform.pivot = new Vector2(0f, 0f);
 
         panelRoot.SetActive(false);
     }
@@ -186,22 +187,25 @@ public class PrestigeUI : MonoBehaviour
     void CreatePerkCard(RectTransform parent, int index, Vector2 position)
     {
         PrestigePerk perk = (PrestigePerk)index;
-        GameObject card = CreateImage("Perk_" + index, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), Card);
-        RectTransform rect = card.GetComponent<RectTransform>();
+        RectTransform rect = ThemeUI.CreateCard("Perk_" + index, parent, new Vector2(0f, 1f), position,
+            new Vector2(360f, 236f), true);
         rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(356f, 234f);
+        rect.GetComponent<Image>().color = ThemeUI.Colors.CreamRow;
 
-        CreateText("Name", rect, PrestigeManager.PerkTitle(perk), 20f, FontStyles.Bold, Ink,
-            new Vector2(0f, 1f), new Vector2(18f, -16f), new Vector2(320f, 30f), TextAlignmentOptions.MidlineLeft);
-        perkBody[index] = CreateText("Body", rect, "", 16f, FontStyles.Normal, Muted,
-            new Vector2(0f, 1f), new Vector2(18f, -52f), new Vector2(320f, 110f), TextAlignmentOptions.TopLeft);
-        perkButtons[index] = CreateButton("Buy", rect, "[Beli Perk]",
-            new Vector2(0f, 0f), new Vector2(18f, 16f), new Vector2(320f, 44f), Green, GreenInk, out perkButtonImages[index]);
-        RectTransform buttonRect = perkButtons[index].GetComponent<RectTransform>();
-        buttonRect.pivot = new Vector2(0f, 0f);
+        var title = ThemeUI.CreateLabel("Name", rect, PrestigeManager.PerkTitle(perk), 19f, FontStyles.Bold,
+            ThemeUI.ActiveTextColor, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(18f, -14f), new Vector2(324f, 32f));
+        title.rectTransform.pivot = new Vector2(0f, 1f);
+
+        perkBody[index] = ThemeUI.CreateLabel("Body", rect, "", 15f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(18f, -52f), new Vector2(324f, 114f));
+        perkBody[index].rectTransform.pivot = new Vector2(0f, 1f);
+        perkBody[index].lineSpacing = 4f;
+
         int captured = index;
-        perkButtons[index].onClick.AddListener(() => OnBuyPerk((PrestigePerk)captured));
+        perkButtons[index] = ThemeUI.CreateGlossyButton("Buy", rect, "BELI PERK",
+            new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(324f, 44f),
+            ThemeUI.ButtonRole.Primary, () => OnBuyPerk((PrestigePerk)captured), 15.5f);
+        perkButtons[index].GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
     }
 
     void Refresh()
@@ -210,26 +214,23 @@ public class PrestigeUI : MonoBehaviour
         if (prestige == null || summaryText == null) return;
 
         summaryText.text =
-            $"Pulau saat ini: <b>Pulau #{prestige.IslandNumber}</b>    Jumlah Rebirth: <b>{prestige.RebirthCount}</b>\n" +
-            $"Kredit Karbon: <b>{prestige.CarbonCredits}</b>    Poin Riset: <b>{prestige.PrestigeResearchPoints}</b>";
+            $"Pulau saat ini: <b>Pulau #{prestige.IslandNumber}</b>    •    Jumlah Rebirth: <b>{prestige.RebirthCount}</b>\n" +
+            $"Kredit Karbon: <color=#1C4F12><b>{prestige.CarbonCredits}</b></color>    •    Poin Riset: <color=#1A5C8F><b>{prestige.PrestigeResearchPoints} RP</b></color>";
         scaleText.text =
-            $"Skala pulau baru  |  Harga x{prestige.PriceScale:0.00}  |  Frekuensi bencana x{prestige.DisasterFrequencyScale:0.00}  |  Permintaan daya x{prestige.PowerDemandScale:0.00}";
+            $"Skala pulau baru  |  Harga x{prestige.PriceScale:0.00}  |  Bencana x{prestige.DisasterFrequencyScale:0.00}  |  Permintaan daya x{prestige.PowerDemandScale:0.00}";
 
         TycoonManager tycoon = TycoonManager.Instance;
         float elapsed = tycoon != null ? tycoon.ElapsedSeconds : 0f;
         int credits = prestige.EstimateCarbonCredits(elapsed, prestige.AverageStars, prestige.TotalCO2AvoidedKg);
         int points = prestige.EstimateResearchPoints();
         rewardText.text =
-            $"Estimasi hadiah Rebirth\n<b>+{credits} Kredit Karbon</b>    <b>+{points} Poin Riset</b>";
+            $"<b>Estimasi Hadiah Rebirth:</b>  <color=#1C4F12><b>+{credits} Kredit Karbon</b></color>   •   <color=#1A5C8F><b>+{points} Poin Riset</b></color>";
 
         bool ready = prestige.CanRebirth(out string reason);
         reasonText.text = reason;
-        reasonText.color = ready ? Green : Muted;
+        reasonText.color = ready ? ThemeUI.Colors.GreenDark : ThemeUI.Colors.TextMuted;
         rebirthButton.interactable = ready;
-        rebirthImage.color = ready ? Green : new Color(0.16f, 0.24f, 0.22f, 1f);
-        TMP_Text rebirthLabel = rebirthButton.GetComponentInChildren<TMP_Text>();
-        if (rebirthLabel != null)
-            rebirthLabel.color = ready ? GreenInk : Muted;
+        ThemeUI.ApplyGlossyButtonRole(rebirthButton, ready ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Secondary);
 
         for (int i = 0; i < PrestigeManager.PerkCount; i++)
         {
@@ -237,18 +238,15 @@ public class PrestigeUI : MonoBehaviour
             int level = prestige.GetPerkLevel(perk);
             int cost = prestige.NextPerkCost(perk);
             string costLine = level >= PrestigeManager.MaxPerkLevel
-                ? "Level maksimal"
-                : $"Biaya berikutnya: {cost} Kredit Karbon";
-            perkBody[i].text = $"Level {level}/{PrestigeManager.MaxPerkLevel}\n{PrestigeManager.PerkEffect(perk)}\n{costLine}";
+                ? "<color=#1C4F12><b>Level maksimal tercapai</b></color>"
+                : $"<color=#945905><b>Biaya berikutnya: {cost} Kredit Karbon</b></color>";
+            perkBody[i].text = $"<b>Level {level}/{PrestigeManager.MaxPerkLevel}</b>\n{PrestigeManager.PerkEffect(perk)}\n{costLine}";
             bool canBuy = cost > 0 && prestige.CarbonCredits >= cost;
             perkButtons[i].interactable = canBuy;
-            perkButtonImages[i].color = canBuy ? Green : new Color(0.16f, 0.24f, 0.22f, 1f);
             TMP_Text label = perkButtons[i].GetComponentInChildren<TMP_Text>();
             if (label != null)
-            {
-                label.text = level >= PrestigeManager.MaxPerkLevel ? "[MAKS]" : "[Beli Perk]";
-                label.color = canBuy ? GreenInk : Muted;
-            }
+                label.text = level >= PrestigeManager.MaxPerkLevel ? "MAKSIMAL" : "BELI PERK";
+            ThemeUI.ApplyGlossyButtonRole(perkButtons[i], canBuy ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Secondary);
         }
     }
 
@@ -275,65 +273,5 @@ public class PrestigeUI : MonoBehaviour
         PauseMenu pause = FindObjectOfType<PauseMenu>();
         if (pause == null || pause.clickClip == null || TycoonManager.Instance == null) return;
         TycoonManager.Instance.PlaySfx(pause.clickClip, 0.85f);
-    }
-
-    GameObject CreateImage(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Color color)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = anchorMin;
-        Image image = go.GetComponent<Image>();
-        image.color = color;
-        return go;
-    }
-
-    TMP_Text CreateText(
-        string name, RectTransform parent, string text, float size, FontStyles style, Color color,
-        Vector2 anchor, Vector2 position, Vector2 box, TextAlignmentOptions align)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = box;
-        TextMeshProUGUI label = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) label.font = uiFont;
-        label.text = text;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
-        label.alignment = align;
-        label.enableWordWrapping = true;
-        label.raycastTarget = false;
-        return label;
-    }
-
-    Button CreateButton(
-        string name, RectTransform parent, string caption, Vector2 anchor, Vector2 position, Vector2 size,
-        Color background, Color ink, out Image image)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-        image = go.GetComponent<Image>();
-        image.color = background;
-        Button button = go.GetComponent<Button>();
-        Navigation navigation = button.navigation;
-        navigation.mode = Navigation.Mode.None;
-        button.navigation = navigation;
-        ColorBlock colors = button.colors;
-        colors.disabledColor = new Color(0.75f, 0.75f, 0.75f, 0.55f);
-        colors.fadeDuration = 0.06f;
-        button.colors = colors;
-        CreateText("Label", rect, caption, 16f, FontStyles.Bold, ink,
-            new Vector2(0.5f, 0.5f), Vector2.zero, size, TextAlignmentOptions.Center);
-        return button;
     }
 }

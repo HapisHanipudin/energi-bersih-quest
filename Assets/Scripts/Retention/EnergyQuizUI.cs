@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Overlay kuis energi (tombol K). 10 soal pilihan ganda berbasis Codex.</summary>
+/// <summary>Overlay kuis energi bertema kartun (tombol K). 10 soal pilihan ganda berbasis Codex.</summary>
 public class EnergyQuizUI : MonoBehaviour
 {
     public static EnergyQuizUI Instance { get; private set; }
@@ -90,7 +90,7 @@ public class EnergyQuizUI : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.K)) SetOpen(!IsOpen);
     }
 
-    void SetOpen(bool open)
+    public void SetOpen(bool open)
     {
         if (IsOpen == open) return;
         IsOpen = open;
@@ -102,6 +102,7 @@ public class EnergyQuizUI : MonoBehaviour
             if (player != null) player.SetInputEnabled(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            root.transform.SetAsLastSibling();
             Shuffle();
             ShowQuestion();
         }
@@ -124,22 +125,19 @@ public class EnergyQuizUI : MonoBehaviour
     {
         Q q = Bank[order[idx]];
         answered = false;
-        progress.text = $"[KUIS] Soal {idx + 1}/{Bank.Length}   (K / Esc = tutup)";
+        progress.text = $"Soal <b>{idx + 1}/{Bank.Length}</b>   •   Jawab benar untuk +20 XP & +10 RP   •   <b>[K / Esc]</b> Tutup";
         qText.text = q.q;
-        feedback.text = "";
+        feedback.text = "<color=#755E38>Pilih salah satu jawaban di atas.</color>";
         nextBtn.gameObject.SetActive(false);
-        for (int i = 0; i < 4; i++)
-        {
-            optBtns[i].interactable = true;
-            optBtns[i].image.color = new Color(0.16f, 0.24f, 0.30f, 1f);
-            optTexts[i].text = $"{(char)('A' + i)}. {q.opt[i]}";
-        }
-        // opsi diacak per-soal: jawaban benar selalu di index 0 pada bank, geser posisinya
+
         int shift = Random.Range(0, 4);
         for (int i = 0; i < 4; i++)
         {
+            optBtns[i].interactable = true;
+            ThemeUI.ApplyGlossyButtonRole(optBtns[i], ThemeUI.ButtonRole.Secondary, false);
             int src = (i + shift) % 4;
-            optTexts[i].text = $"{(char)('A' + i)}. {q.opt[src]}";
+            optTexts[i].text = $"  {(char)('A' + i)}.  {q.opt[src]}";
+            optTexts[i].alignment = TextAlignmentOptions.MidlineLeft;
             int chosen = src;
             optBtns[i].onClick.RemoveAllListeners();
             int slot = i;
@@ -152,25 +150,42 @@ public class EnergyQuizUI : MonoBehaviour
         if (answered) return;
         answered = true;
         for (int i = 0; i < 4; i++) optBtns[i].interactable = false;
+
         int correctSlot = (q.ans - shift + 4) % 4;
-        optBtns[correctSlot].image.color = new Color(0.15f, 0.55f, 0.28f);
+        TintAnswerButton(optBtns[correctSlot], ThemeUI.Colors.BtnNormal, ThemeUI.Colors.TextWhite);
+
         PlayerProgressionManager prog = PlayerProgressionManager.Instance;
         if (correct)
         {
             prog?.AddXP(20, "Kuis Energi");
             OnQuizResearchPointsAwarded?.Invoke(10);
             ImpactAndAchievementsManager.RegisterQuizCorrect();
-            feedback.color = new Color(0.45f, 1f, 0.55f);
-            feedback.text = $"[OK] Benar! +20 XP, +10 Poin Riset.\n{q.why}";
+            feedback.color = ThemeUI.Colors.GreenDark;
+            feedback.text = $"<b>Benar! +20 XP, +10 Poin Riset.</b>\n{q.why}";
         }
         else
         {
-            optBtns[slot].image.color = new Color(0.65f, 0.2f, 0.2f);
+            TintAnswerButton(optBtns[slot], ThemeUI.Colors.BtnDangerNormal, ThemeUI.Colors.TextWhite);
             prog?.AddXP(5, "Kuis Energi");
-            feedback.color = new Color(1f, 0.8f, 0.45f);
-            feedback.text = $"Belum tepat. +5 XP untuk usahamu.\n{q.why}";
+            feedback.color = ThemeUI.Colors.ErrorRed;
+            feedback.text = $"<b>Belum tepat (+5 XP untuk usahamu).</b>\n<color=#3D2E17>{q.why}</color>";
         }
         nextBtn.gameObject.SetActive(true);
+    }
+
+    static void TintAnswerButton(Button btn, Color bg, Color fg)
+    {
+        var cb = btn.colors;
+        cb.disabledColor = bg;
+        cb.normalColor = bg;
+        btn.colors = cb;
+        if (btn.image != null) btn.image.color = Color.white;
+        var lbl = btn.GetComponentInChildren<TMP_Text>();
+        if (lbl != null)
+        {
+            lbl.color = fg;
+            ThemeUI.AddTextShadow(lbl);
+        }
     }
 
     void Next()
@@ -185,6 +200,8 @@ public class EnergyQuizUI : MonoBehaviour
         if (FindObjectOfType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
+        ThemeUI.EnsureAssets();
+
         root = new GameObject("QuizCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         root.transform.SetParent(transform, false);
         Canvas c = root.GetComponent<Canvas>();
@@ -195,45 +212,43 @@ public class EnergyQuizUI : MonoBehaviour
         cs.referenceResolution = new Vector2(1920f, 1080f);
         cs.matchWidthOrHeight = 0.5f;
 
-        RectTransform panel = Rect("Panel", root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(900f, 620f));
-        panel.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.11f, 0.15f, 0.96f);
+        RectTransform overlay = ThemeUI.CreateOverlay("QuizOverlay", root.transform, ThemeUI.Colors.OverlayDim, true);
+        RectTransform card = ThemeUI.CreateRibbonCard("Panel", overlay, "KUIS ENERGI BERSIH",
+            new Vector2(960f, 690f), 380f, () => SetOpen(false));
 
-        progress = Label("Progress", panel, new Vector2(0f, 280f), new Vector2(840f, 36f), 20f, TextAlignmentOptions.Left, new Color(0.6f, 0.9f, 1f));
-        qText = Label("Question", panel, new Vector2(0f, 190f), new Vector2(840f, 120f), 28f, TextAlignmentOptions.TopLeft, Color.white);
+        progress = ThemeUI.CreateLabel("Progress", card, "", 15f, FontStyles.Normal, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(880f, 28f));
+        progress.rectTransform.pivot = new Vector2(0.5f, 1f);
+
+        // Kotak pertanyaan inset krem
+        RectTransform qBox = ThemeUI.CreateCard("QuestionBox", card, new Vector2(0.5f, 1f), new Vector2(0f, -90f),
+            new Vector2(888f, 118f), true);
+        qBox.pivot = new Vector2(0.5f, 1f);
+        qText = ThemeUI.CreateLabel("Question", qBox, "", 22f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(844f, 98f));
+
+        // 4 tombol jawaban glossy bertema ThemeUI
         for (int i = 0; i < 4; i++)
         {
-            RectTransform b = Rect("Opt" + i, panel, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f - i * 62f), new Vector2(840f, 54f));
-            Image img = b.gameObject.AddComponent<Image>();
-            optBtns[i] = b.gameObject.AddComponent<Button>();
-            optBtns[i].targetGraphic = img;
-            optTexts[i] = Label("T", b, Vector2.zero, new Vector2(800f, 50f), 24f, TextAlignmentOptions.Left, Color.white);
+            Button btn = ThemeUI.CreateGlossyButton("Opt" + i, card, "", new Vector2(0.5f, 1f),
+                new Vector2(0f, -224f - i * 62f), new Vector2(888f, 52f), ThemeUI.ButtonRole.Secondary, null, 19f);
+            btn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
+            optBtns[i] = btn;
+            optTexts[i] = btn.GetComponentInChildren<TMP_Text>();
+            if (optTexts[i] != null) optTexts[i].alignment = TextAlignmentOptions.MidlineLeft;
         }
-        feedback = Label("Feedback", panel, new Vector2(0f, -190f), new Vector2(840f, 120f), 22f, TextAlignmentOptions.TopLeft, Color.white);
-        RectTransform nb = Rect("Next", panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -275f), new Vector2(260f, 48f));
-        Image nimg = nb.gameObject.AddComponent<Image>();
-        nimg.color = new Color(0.12f, 0.45f, 0.65f);
-        nextBtn = nb.gameObject.AddComponent<Button>();
-        nextBtn.targetGraphic = nimg;
-        nextBtn.onClick.AddListener(Next);
-        Label("T", nb, Vector2.zero, new Vector2(240f, 44f), 22f, TextAlignmentOptions.Center, Color.white).text = "Soal Berikutnya";
-    }
 
-    static RectTransform Rect(string n, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        GameObject go = new GameObject(n, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        return rt;
-    }
+        // Kotak penjelasan inset krem
+        RectTransform fbBox = ThemeUI.CreateCard("FeedbackBox", card, new Vector2(0.5f, 0f), new Vector2(0f, 88f),
+            new Vector2(888f, 108f), true);
+        fbBox.pivot = new Vector2(0.5f, 0f);
+        feedback = ThemeUI.CreateLabel("Feedback", fbBox, "", 17f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(844f, 90f));
+        feedback.lineSpacing = 4f;
 
-    static TMP_Text Label(string n, Transform parent, Vector2 pos, Vector2 size, float fs, TextAlignmentOptions al, Color col)
-    {
-        RectTransform rt = Rect(n, parent, new Vector2(0.5f, 0.5f), pos, size);
-        TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        t.fontSize = fs; t.alignment = al; t.color = col; t.raycastTarget = false;
-        return t;
+        nextBtn = ThemeUI.CreateGlossyButton("Next", card, "SOAL BERIKUTNYA →",
+            new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(280f, 52f),
+            ThemeUI.ButtonRole.Primary, Next, 18f);
+        nextBtn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0f);
     }
 }

@@ -82,9 +82,13 @@ public static class HudStyler
 
         // --- Crosshair & controls ---
         Img("Crosshair", root, circle, new Color(1, 1, 1, 0.8f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
-        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 28), new Vector2(450, 42), false);
+        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 24), new Vector2(512, 54), false);
         hint.pivot = new Vector2(0, 0);
-        ThemeUI.CreateLabel("ControlsHintText", hint, "<b>WASD</b> gerak  |  <b>Shift</b> lari  |  <b>Space</b> lompat  |  <b>Esc</b> jeda", 14, FontStyles.Normal, ThemeUI.Colors.TextMuted, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(430, 34));
+        var hintLbl = ThemeUI.CreateLabel("ControlsHintText", hint,
+            "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
+            "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda",
+            12.5f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(490, 44));
+        hintLbl.lineSpacing = 4f;
 
         // --- Toast: energy fact (Deep forest green banner) ---
         var toast = ThemeUI.CreateSlicedBox("ToastPanel", root, ThemeUI.CardSprite, ThemeUI.Colors.ToastBg, new Vector2(0.5f, 0), new Vector2(0, 106), new Vector2(860, 116));
