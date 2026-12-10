@@ -22,6 +22,7 @@ public static class ThemeUI
         public static readonly Color GreenDark = new Color(0.11f, 0.31f, 0.07f, 1f);        // #1C4F12
         public static readonly Color GoldBanner = new Color(0.97f, 0.68f, 0.10f, 1f);       // #F7AD1A
         public static readonly Color GoldStar = new Color(1.00f, 0.82f, 0.18f, 1f);         // #FFD12E
+        public static readonly Color GoldDark = new Color(0.58f, 0.35f, 0.02f, 1f);         // #945905
         public static readonly Color StarOff = new Color(0.75f, 0.66f, 0.44f, 0.55f);
 
         // 4-state button tint palette (multiplied with glossy white sprite)
@@ -32,6 +33,7 @@ public static class ThemeUI
 
         public static readonly Color BtnSecondaryNormal = new Color(0.87f, 0.76f, 0.48f, 1f);
         public static readonly Color BtnDangerNormal = new Color(0.92f, 0.34f, 0.25f, 1f);
+        public static readonly Color BtnInfoNormal = new Color(0.22f, 0.63f, 0.89f, 1f);
 
         // Semantic & energy colors
         public static readonly Color TextDark = new Color(0.24f, 0.18f, 0.09f, 1f);         // #3D2E17
@@ -41,6 +43,7 @@ public static class ThemeUI
         public static readonly Color SolarGold = new Color(0.96f, 0.72f, 0.12f, 1f);
         public static readonly Color WindGreen = new Color(0.32f, 0.78f, 0.30f, 1f);
         public static readonly Color HydroBlue = new Color(0.22f, 0.63f, 0.89f, 1f);
+        public static readonly Color HydroDark = new Color(0.10f, 0.36f, 0.56f, 1f);        // #1A5C8F
         public static readonly Color ErrorRed = new Color(0.78f, 0.17f, 0.14f, 1f);
 
         // Toast notification banner (deep forest green for crisp contrast)
@@ -67,6 +70,9 @@ public static class ThemeUI
     private static Sprite buttonSprite;
     private static Sprite bannerSprite;
     private static Sprite circleSprite;
+    private static Sprite compassDialSprite;
+    private static Sprite compassNeedleSprite;
+    private static Sprite compassTargetArrowSprite;
     private static TMP_FontAsset cachedFont;
     private static TMP_FontAsset cachedFontBold;
 
@@ -82,6 +88,9 @@ public static class ThemeUI
         if (buttonSprite == null) buttonSprite = BuildGlossyPillSprite("Theme_Button", 96, 18f, 3f, true);
         if (bannerSprite == null) bannerSprite = BuildBorderedCardSprite("Theme_Banner", 96, 20f, 4f, Color.white, new Color(0.85f, 0.56f, 0.05f), true);
         if (circleSprite == null) circleSprite = BuildCircleGlossSprite("Theme_Circle", 64);
+        if (compassDialSprite == null) compassDialSprite = BuildCompassDialSprite("Theme_CompassDial", 128);
+        if (compassNeedleSprite == null) compassNeedleSprite = BuildCompassNeedleSprite("Theme_CompassNeedle", 128);
+        if (compassTargetArrowSprite == null) compassTargetArrowSprite = BuildCompassTargetArrowSprite("Theme_CompassTargetArrow", 128);
     }
 
     public static Sprite CardSprite { get { EnsureAssets(); return cardSprite; } }
@@ -90,6 +99,9 @@ public static class ThemeUI
     public static Sprite ButtonSprite { get { EnsureAssets(); return buttonSprite; } }
     public static Sprite BannerSprite { get { EnsureAssets(); return bannerSprite; } }
     public static Sprite CircleSprite { get { EnsureAssets(); return circleSprite; } }
+    public static Sprite CompassDialSprite { get { EnsureAssets(); return compassDialSprite; } }
+    public static Sprite CompassNeedleSprite { get { EnsureAssets(); return compassNeedleSprite; } }
+    public static Sprite CompassTargetArrowSprite { get { EnsureAssets(); return compassTargetArrowSprite; } }
     public static TMP_FontAsset FontRegular { get { EnsureAssets(); return cachedFont; } }
     public static TMP_FontAsset FontBold { get { EnsureAssets(); return cachedFontBold != null ? cachedFontBold : cachedFont; } }
 
@@ -706,5 +718,235 @@ public static class ThemeUI
 
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    public static void ApplyGlossyButtonRole(UnityEngine.UI.Button btn, ButtonRole role, bool? setTextShadow = null)
+    {
+        if (btn == null) return;
+        EnsureAssets();
+        if (btn.targetGraphic is UnityEngine.UI.Image img)
+        {
+            if (img.sprite == null) img.sprite = buttonSprite;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.color = Color.white;
+        }
+        var colors = btn.colors;
+        colors.normalColor = role == ButtonRole.Primary
+            ? Colors.BtnNormal
+            : (role == ButtonRole.Danger ? Colors.BtnDangerNormal : Colors.BtnSecondaryNormal);
+        colors.highlightedColor = Colors.BtnHover;
+        colors.pressedColor = Colors.BtnClicked;
+        colors.disabledColor = Colors.BtnDisabled;
+        colors.selectedColor = colors.normalColor;
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.08f;
+        btn.colors = colors;
+
+        TMP_Text label = btn.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+        {
+            label.color = role == ButtonRole.Secondary ? ActiveTextColor : Colors.TextWhite;
+            bool wantShadow = setTextShadow ?? (role != ButtonRole.Secondary);
+            var sh = label.GetComponent<UnityEngine.UI.Shadow>();
+            if (wantShadow) AddTextShadow(label);
+            else if (sh != null) UnityEngine.Object.Destroy(sh);
+        }
+    }
+
+    static Sprite BuildCompassDialSprite(string name, int size)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = name,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        float half = size * 0.5f;
+        float outerR = half - 2f;
+        float bezelInner = outerR - 8f;
+        float faceR = bezelInner - 2f;
+
+        Color rimWhite = new Color(1f, 0.99f, 0.94f, 1f);
+        Color brassGold = new Color(0.84f, 0.63f, 0.22f, 1f);
+        Color brassDark = new Color(0.52f, 0.36f, 0.12f, 1f);
+        Color faceTop = new Color(0.99f, 0.95f, 0.83f, 1f);
+        Color faceBot = new Color(0.90f, 0.82f, 0.58f, 1f);
+        Color tickDark = new Color(0.32f, 0.23f, 0.11f, 0.9f);
+        Color tickRed = new Color(0.84f, 0.22f, 0.16f, 1f);
+
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float px = x + 0.5f - half;
+            float py = y + 0.5f - half;
+            float r = Mathf.Sqrt(px * px + py * py);
+            float alpha = Mathf.Clamp01(0.5f - (r - outerR));
+            if (alpha <= 0.001f)
+            {
+                tex.SetPixel(x, y, Color.clear);
+                continue;
+            }
+
+            Color c;
+            if (r > outerR - 2.4f)
+            {
+                c = rimWhite;
+            }
+            else if (r > bezelInner)
+            {
+                float ny = (py / outerR) * 0.5f + 0.5f;
+                c = Color.Lerp(brassDark, brassGold, Mathf.Clamp01(ny * 1.15f));
+            }
+            else if (r > faceR)
+            {
+                c = brassDark;
+            }
+            else
+            {
+                float ny = (py / faceR) * 0.5f + 0.5f;
+                c = Color.Lerp(faceBot, faceTop, ny);
+
+                // Subtle inner compass ring
+                float innerRing = Mathf.Abs(r - faceR * 0.72f);
+                if (innerRing < 1.2f)
+                    c = Color.Lerp(c, brassDark, (1f - innerRing / 1.2f) * 0.28f);
+
+                // 8 directional ticks around perimeter
+                float ang = Mathf.Atan2(px, py); // 0 = top (North)
+                float sectorStep = Mathf.PI * 0.25f;
+                float nearest = Mathf.Round(ang / sectorStep) * sectorStep;
+                float dAng = Mathf.Abs(ang - nearest) * r;
+                bool isCardinal = Mathf.Abs(Mathf.Round(ang / sectorStep)) % 2 == 0;
+                float tickLen = isCardinal ? 9f : 5.5f;
+                float tickHalfW = isCardinal ? 1.8f : 1.15f;
+                if (r > faceR - tickLen && r < faceR - 1.5f && dAng < tickHalfW)
+                {
+                    bool isNorth = Mathf.Abs(nearest) < 0.05f && py > 0f;
+                    float tAlpha = Mathf.Clamp01(1f - (dAng / tickHalfW) * 0.4f);
+                    c = Color.Lerp(c, isNorth ? tickRed : tickDark, tAlpha);
+                }
+            }
+
+            tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    static Sprite BuildCompassNeedleSprite(string name, int size)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = name,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        float half = size * 0.5f;
+        float scale = half - 6f;
+
+        Color northLight = new Color(0.96f, 0.28f, 0.20f, 1f);
+        Color northDark = new Color(0.76f, 0.15f, 0.12f, 1f);
+        Color southLight = new Color(0.96f, 0.93f, 0.84f, 1f);
+        Color southDark = new Color(0.70f, 0.64f, 0.52f, 1f);
+        Color outlineCol = new Color(0.24f, 0.16f, 0.07f, 1f);
+        Color pinGold = new Color(1.00f, 0.82f, 0.20f, 1f);
+
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float nx = (x + 0.5f - half) / scale;
+            float ny = (y + 0.5f - half) / scale;
+
+            // Diamond needle pointing UP (+Y = North tip at +0.76, South tail at -0.62)
+            float halfWidth = 0.21f;
+            float dNorth = TriangleSdf(nx, ny, new Vector2(-halfWidth, 0f), new Vector2(halfWidth, 0f), new Vector2(0f, 0.78f));
+            float dSouth = TriangleSdf(nx, ny, new Vector2(-halfWidth * 0.88f, 0f), new Vector2(halfWidth * 0.88f, 0f), new Vector2(0f, -0.62f));
+            float dPin = Mathf.Sqrt(nx * nx + ny * ny) - 0.16f;
+            float dAll = Mathf.Min(Mathf.Min(dNorth, dSouth), dPin);
+
+            float alpha = Mathf.Clamp01(0.5f - dAll * scale);
+            if (alpha <= 0.001f)
+            {
+                tex.SetPixel(x, y, Color.clear);
+                continue;
+            }
+
+            Color c;
+            if (dPin < 0.02f)
+            {
+                c = dPin > -0.045f ? outlineCol : pinGold;
+            }
+            else if (dAll > -0.045f)
+            {
+                c = outlineCol;
+            }
+            else if (ny >= 0f)
+            {
+                c = nx < 0f ? northLight : northDark;
+            }
+            else
+            {
+                c = nx < 0f ? southLight : southDark;
+            }
+
+            tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    static Sprite BuildCompassTargetArrowSprite(string name, int size)
+    {
+        // Orbiting chevron marker near the top rim (+Y) that rotates around compass center to point at objective
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = name,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        float half = size * 0.5f;
+        float scale = half - 2f;
+
+        Color fill = new Color(0.45f, 0.90f, 0.22f, 1f);
+        Color rim = new Color(0.11f, 0.31f, 0.07f, 1f);
+
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float nx = (x + 0.5f - half) / scale;
+            float ny = (y + 0.5f - half) / scale;
+
+            float dTri = TriangleSdf(nx, ny, new Vector2(-0.18f, 0.72f), new Vector2(0.18f, 0.72f), new Vector2(0f, 0.99f));
+            float alpha = Mathf.Clamp01(0.5f - dTri * scale);
+            if (alpha <= 0.001f)
+            {
+                tex.SetPixel(x, y, Color.clear);
+                continue;
+            }
+
+            Color c = dTri > -0.045f ? rim : fill;
+            tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    static float TriangleSdf(float px, float py, Vector2 p0, Vector2 p1, Vector2 p2)
+    {
+        Vector2 p = new Vector2(px, py);
+        Vector2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+        Vector2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+        Vector2 pq0 = v0 - e0 * Mathf.Clamp01(Vector2.Dot(v0, e0) / Mathf.Max(0.0001f, Vector2.Dot(e0, e0)));
+        Vector2 pq1 = v1 - e1 * Mathf.Clamp01(Vector2.Dot(v1, e1) / Mathf.Max(0.0001f, Vector2.Dot(e1, e1)));
+        Vector2 pq2 = v2 - e2 * Mathf.Clamp01(Vector2.Dot(v2, e2) / Mathf.Max(0.0001f, Vector2.Dot(e2, e2)));
+        float s = Mathf.Sign(e0.x * e2.y - e0.y * e2.x);
+        Vector2 d = Vector2.Min(
+            Vector2.Min(new Vector2(pq0.sqrMagnitude, s * (v0.x * e0.y - v0.y * e0.x)),
+                        new Vector2(pq1.sqrMagnitude, s * (v1.x * e1.y - v1.y * e1.x))),
+            new Vector2(pq2.sqrMagnitude, s * (v2.x * e2.y - v2.y * e2.x)));
+        return -Mathf.Sqrt(d.x) * Mathf.Sign(d.y);
     }
 }

@@ -117,7 +117,8 @@ public class ImpactAndAchievementsManager : MonoBehaviour
     {
         Subscribe();
         bool visible = !HomeScreenManager.IsAtHome;
-        if (readout != null && readout.gameObject.activeSelf != visible) readout.gameObject.SetActive(visible);
+        if (readoutCard != null && readoutCard.activeSelf != visible) readoutCard.SetActive(visible);
+        else if (readoutCard == null && readout != null && readout.gameObject.activeSelf != visible) readout.gameObject.SetActive(visible);
         TycoonManager t = TycoonManager.Instance;
         if (!visible || t == null) return;
 
@@ -149,33 +150,42 @@ public class ImpactAndAchievementsManager : MonoBehaviour
 
     void OnApplicationQuit() { PlayerPrefs.SetFloat("impact_co2", CO2AvoidedKg); PlayerPrefs.Save(); }
 
+    GameObject readoutCard;
+
     void RefreshReadout()
     {
         UnlockedCount = 0;
         for (int i = 0; i < Ids.Length; i++) if (IsUnlocked(Ids[i])) UnlockedCount++;
+        if (readoutCard != null)
+        {
+            bool show = !HomeScreenManager.IsAtHome;
+            if (readoutCard.activeSelf != show) readoutCard.SetActive(show);
+        }
         if (readout != null)
-            readout.text = $"CO2 Dihindari: {CO2AvoidedKg:0} kg  |  Rumah Teraliri: {PoweredHomesCount}/{TotalHomes}  |  Lencana: {UnlockedCount}/{Ids.Length}";
+            readout.text = $"CO2: <color=#1C4F12><b>{CO2AvoidedKg:0} kg</b></color>  •  Rumah: <b>{PoweredHomesCount}/{TotalHomes}</b>  •  Lencana: <color=#945905><b>{UnlockedCount}/{Ids.Length}</b></color>";
     }
 
     void BuildReadout()
     {
-        GameObject cgo = new GameObject("ImpactCanvas", typeof(Canvas));
+        ThemeUI.EnsureAssets();
+        GameObject cgo = new GameObject("ImpactCanvas", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
         cgo.transform.SetParent(transform, false);
         Canvas c = cgo.GetComponent<Canvas>();
         c.renderMode = RenderMode.ScreenSpaceOverlay;
         c.sortingOrder = 5;
+        var scaler = cgo.GetComponent<UnityEngine.UI.CanvasScaler>();
+        scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
 
-        GameObject go = new GameObject("ImpactReadout", typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.transform.SetParent(cgo.transform, false);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
-        rt.anchoredPosition = new Vector2(-12f, 8f);
-        rt.sizeDelta = new Vector2(560f, 22f);
-        readout = go.GetComponent<TextMeshProUGUI>();
-        readout.fontSize = 14f;
-        readout.alignment = TextAlignmentOptions.BottomRight;
-        readout.color = new Color(0.85f, 1f, 0.9f, 0.9f);
-        readout.raycastTarget = false;
+        RectTransform card = ThemeUI.CreateCard("ImpactReadoutCard", cgo.transform, new Vector2(1f, 0f),
+            new Vector2(-28f, 24f), new Vector2(506f, 44f), false);
+        card.pivot = new Vector2(1f, 0f);
+        readoutCard = card.gameObject;
+
+        readout = ThemeUI.CreateLabel("ImpactReadout", card, "", 13.5f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480f, 32f));
         readout.enableWordWrapping = false;
+        readoutCard.SetActive(!HomeScreenManager.IsAtHome);
     }
 }

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Overlay Energy Codex & Panduan Rakit yang dibangun otomatis saat runtime.
+/// Overlay Energy Codex & Panduan Rakit bertema kartun (ThemeUI) yang dibangun otomatis saat runtime.
 /// Dibuka/ditutup dengan tombol Tab atau B (aman terhadap HomeScreen dan PauseMenu).
 /// </summary>
 public class EnergyCodexUI : MonoBehaviour
@@ -34,7 +34,6 @@ public class EnergyCodexUI : MonoBehaviour
     private bool wasCursorLocked;
     private PlayerController cachedPlayer;
     private GeneratorRecipe fallbackPltsRecipe;
-    private TMP_FontAsset uiFont;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void RegisterBootstrap()
@@ -91,6 +90,12 @@ public class EnergyCodexUI : MonoBehaviour
             return;
         }
 
+        if (IsOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1)) SwitchTab(ActiveTab.PanduanRakit);
+            else if (Input.GetKeyDown(KeyCode.Alpha2)) SwitchTab(ActiveTab.CodexEnergi);
+        }
+
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || AssemblyMiniPuzzleUI.IsOpen
             || TechTreeUI.IsOpen || PrestigeUI.IsOpen || EnergyQuizUI.IsOpen
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
@@ -127,7 +132,6 @@ public class EnergyCodexUI : MonoBehaviour
             panelRoot.SetActive(true);
             panelRoot.transform.SetAsLastSibling();
 
-            // Jika ada BuildSite aktif, buka Panduan Rakit secara default; jika tidak, buka Codex Energi
             if (BuildSiteController.ActiveSite != null && !BuildSiteController.ActiveSite.IsCompleted)
                 activeTab = ActiveTab.PanduanRakit;
 
@@ -184,46 +188,21 @@ public class EnergyCodexUI : MonoBehaviour
             RenderCodexEnergi();
         }
 
+        Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(scrollContentRt);
     }
 
     void UpdateTabButtonStyles()
     {
-        StyleTabButton(tabPanduanBtn, activeTab == ActiveTab.PanduanRakit);
-        StyleTabButton(tabCodexBtn, activeTab == ActiveTab.CodexEnergi);
+        ThemeUI.ApplyGlossyButtonRole(tabPanduanBtn, activeTab == ActiveTab.PanduanRakit ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Secondary);
+        ThemeUI.ApplyGlossyButtonRole(tabCodexBtn, activeTab == ActiveTab.CodexEnergi ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Secondary);
 
         for (int i = 0; i < filterButtons.Length; i++)
         {
             if (filterButtons[i] != null)
             {
-                Image img = filterButtons[i].GetComponent<Image>();
-                if (img != null)
-                {
-                    img.color = (i == codexFilterIndex)
-                        ? new Color(0.24f, 0.86f, 0.52f, 0.92f)
-                        : new Color(1f, 1f, 1f, 0.12f);
-                }
-                TMP_Text t = filterButtons[i].GetComponentInChildren<TMP_Text>();
-                if (t != null)
-                {
-                    t.color = (i == codexFilterIndex) ? new Color(0.03f, 0.18f, 0.10f) : Color.white;
-                }
+                ThemeUI.ApplyGlossyButtonRole(filterButtons[i], i == codexFilterIndex ? ThemeUI.ButtonRole.Primary : ThemeUI.ButtonRole.Secondary);
             }
-        }
-    }
-
-    static void StyleTabButton(Button btn, bool selected)
-    {
-        if (btn == null) return;
-        Image img = btn.GetComponent<Image>();
-        if (img != null)
-        {
-            img.color = selected ? new Color(0.24f, 0.86f, 0.52f, 1f) : new Color(1f, 1f, 1f, 0.12f);
-        }
-        TMP_Text txt = btn.GetComponentInChildren<TMP_Text>();
-        if (txt != null)
-        {
-            txt.color = selected ? new Color(0.03f, 0.18f, 0.10f) : new Color(0.90f, 0.95f, 0.96f);
         }
     }
 
@@ -237,21 +216,19 @@ public class EnergyCodexUI : MonoBehaviour
         bool siteDone = hasLiveSite && site.IsCompleted;
 
         string statusLine = !hasLiveSite
-            ? "Menampilkan panduan referensi PLTS Silikon (7 langkah). Dekati Build Site untuk melihat progres live."
+            ? "<b>Panduan Rakit Referensi (PLTS Silikon, 7 langkah)</b> — Beli & dekati Tapak Bangun (Build Site) untuk melihat progres perakitan secara langsung."
             : siteDone
-                ? $"Build Site aktif: <b>{recipe.displayName}</b> — <color=#3DDC84>SELESAI ({site.LastEarnedStars}/3 Bintang)</color>"
-                : $"Build Site aktif: <b>{recipe.displayName}</b> • Langkah {Mathf.Min(currentIdx + 1, recipe.steps.Count)}/{recipe.steps.Count} • Kesalahan: {site.ErrorCount}";
+                ? $"Tapak Aktif: <b>{recipe.displayName}</b>  •  <color=#1C4F12><b>SELESAI ({site.LastEarnedStars}/3 Bintang)</b></color>"
+                : $"Tapak Aktif: <b>{recipe.displayName}</b>  •  Langkah <b>{Mathf.Min(currentIdx + 1, recipe.steps.Count)}/{recipe.steps.Count}</b>  •  Kesalahan: <b>{site.ErrorCount}</b>";
 
         headerSubtitle.text = statusLine;
 
-        // Diagram alur ringkas antar langkah
         string diagram = BuildStepFlowDiagram(recipe, currentIdx, siteDone, hasLiveSite);
-        CreateInfoBanner(
-            "DIAGRAM URUTAN PERAKITAN",
-            diagram,
-            new Color(0.10f, 0.20f, 0.27f, 0.95f));
+        CreateCard(
+            "<color=#1C4F12>DIAGRAM URUTAN PERAKITAN</color>",
+            diagram + "\n<size=88%><color=#755E38>Tip: Dekati komponen bercahaya di tapak, tekan <b>[E]</b> untuk angkat & pasang ke hologram hijau, atau <b>[Q]</b> untuk lepas.</color></size>",
+            new Color(0.90f, 0.94f, 0.76f, 1f));
 
-        // Kartu tiap langkah: nomor, nama komponen, instruksi fungsi, mini-puzzle & status
         for (int i = 0; i < recipe.steps.Count; i++)
         {
             AssemblyStepData step = recipe.steps[i];
@@ -259,25 +236,25 @@ public class EnergyCodexUI : MonoBehaviour
             bool active = hasLiveSite && !siteDone && i == currentIdx;
 
             string stateBadge = done
-                ? "<color=#3DDC84>[OK] TERPASANG</color>"
+                ? "<color=#1C4F12><b>[SELESAI]</b></color>"
                 : active
-                    ? "<color=#7CE8FF>[>] LANGKAH AKTIF</color>"
-                    : "<color=#94A3B8>[ ] MENUNGGU</color>";
+                    ? "<color=#1A5C8F><b>[LANGKAH AKTIF]</b></color>"
+                    : "<color=#755E38>[MENUNGGU]</color>";
 
             string puzzleNote = step.miniPuzzle != MiniPuzzleType.None
-                ? $"  •  <color=#FFD24D>Mini-Puzzle: {step.miniPuzzle}</color>"
+                ? $"  •  <color=#945905><b>Mini-Puzzle: {step.miniPuzzle}</b></color>"
                 : "";
 
-            string cardTitle = $"Langkah {i + 1}: {step.componentName}   <size=78%>{stateBadge}{puzzleNote}</size>";
+            string cardTitle = $"Langkah {i + 1}: {step.componentName}   <size=80%>{stateBadge}{puzzleNote}</size>";
             string cardBody =
                 $"<b>Cara Rakit:</b> {step.instruction}\n" +
                 $"<b>Fungsi Komponen:</b> {step.educationText}";
 
             Color cardBg = active
-                ? new Color(0.10f, 0.24f, 0.22f, 0.96f)
+                ? new Color(0.86f, 0.94f, 0.78f, 1f)
                 : done
-                    ? new Color(0.08f, 0.16f, 0.15f, 0.90f)
-                    : new Color(0.08f, 0.13f, 0.17f, 0.90f);
+                    ? new Color(0.91f, 0.92f, 0.78f, 1f)
+                    : ThemeUI.Colors.CreamRow;
 
             CreateCard(cardTitle, cardBody, cardBg);
         }
@@ -294,19 +271,19 @@ public class EnergyCodexUI : MonoBehaviour
             bool done = hasLiveSite && (siteDone || i < currentIdx);
             bool active = hasLiveSite && !siteDone && i == currentIdx;
 
-            if (done) sb.Append($"<color=#3DDC84><b>[{i + 1}. {st.componentName}]</b></color>");
-            else if (active) sb.Append($"<color=#7CE8FF><b>[{i + 1}. {st.componentName}]</b></color>");
-            else sb.Append($"<color=#A9BCC4>[{i + 1}. {st.componentName}]</color>");
+            if (done) sb.Append($"<color=#1C4F12><b>[{i + 1}. {st.componentName}]</b></color>");
+            else if (active) sb.Append($"<color=#1A5C8F><b>[{i + 1}. {st.componentName}]</b></color>");
+            else sb.Append($"<color=#755E38>[{i + 1}. {st.componentName}]</color>");
 
             if (i < recipe.steps.Count - 1) sb.Append("  →  ");
         }
-        sb.Append("  ->  <color=#FFD24D><b>[Uji Nyala & Skor Bintang]</b></color>");
+        sb.Append("  →  <color=#945905><b>[Uji Nyala & Skor Bintang]</b></color>");
         return sb.ToString();
     }
 
     void RenderCodexEnergi()
     {
-        headerSubtitle.text = "Ensiklopedia teknologi energi bersih & terbarukan — status kematangan dan fakta terverifikasi.";
+        headerSubtitle.text = "<b>Ensiklopedia 12 Teknologi Energi Bersih</b> — Gunakan tombol filter di kanan untuk menyaring kategori Komersial, Pilot, atau Riset.";
 
         IReadOnlyList<EnergyCodexEntry> entries = EnergyCodexData.GetAllEntries();
         int shown = 0;
@@ -319,30 +296,30 @@ public class EnergyCodexUI : MonoBehaviour
 
             shown++;
             string tierColor = e.maturityTier == MaturityTier.Komersial
-                ? "#3DDC84"
+                ? "#1C4F12"
                 : e.maturityTier == MaturityTier.Pilot
-                    ? "#FFC93C"
-                    : "#FF8566";
+                    ? "#945905"
+                    : "#B8281E";
 
             string nonRenewTag = e.isNonRenewableClean
-                ? "   <color=#FFB84D><b>[Bersih, bukan terbarukan]</b></color>"
+                ? "   <color=#945905><b>[Bersih, bukan terbarukan]</b></color>"
                 : "";
 
             string titleLine =
-                $"{e.title}   <size=76%><color=#94A3B8>({e.category})</color>   " +
+                $"{e.title}   <size=78%><color=#755E38>({e.category})</color>   " +
                 $"<color={tierColor}><b>[{e.GetMaturityBadge()}]</b></color>{nonRenewTag}</size>";
 
             string body =
                 $"{e.summary}\n" +
-                $"<color=#D8F3E5><b>Fakta Terverifikasi:</b></color> {e.verifiedFacts}\n" +
-                $"<color=#A9BCC4><b>Konteks Indonesia:</b> {e.indonesiaContext}</color>";
+                $"<color=#1C4F12><b>Fakta Terverifikasi:</b></color> {e.verifiedFacts}\n" +
+                $"<color=#1A5C8F><b>Konteks Indonesia:</b></color> {e.indonesiaContext}";
 
-            CreateCard(titleLine, body, new Color(0.08f, 0.14f, 0.18f, 0.94f));
+            CreateCard(titleLine, body, ThemeUI.Colors.CreamRow);
         }
 
         if (shown == 0)
         {
-            CreateInfoBanner("Tidak ada entri", "Tidak ada teknologi pada kategori filter ini.", new Color(0.08f, 0.13f, 0.17f, 0.90f));
+            CreateCard("Tidak ada entri", "Tidak ada teknologi pada kategori filter ini.", ThemeUI.Colors.CreamRow);
         }
     }
 
@@ -362,7 +339,7 @@ public class EnergyCodexUI : MonoBehaviour
             es.AddComponent<StandaloneInputModule>();
         }
 
-        uiFont = AssemblyVisualBuilder.ResolveProjectFont();
+        ThemeUI.EnsureAssets();
 
         GameObject canvasGo = new GameObject("EnergyCodexCanvas");
         canvasGo.transform.SetParent(transform, false);
@@ -376,85 +353,85 @@ public class EnergyCodexUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        panelRoot = new GameObject("CodexOverlay", typeof(RectTransform), typeof(Image));
-        RectTransform ort = panelRoot.GetComponent<RectTransform>();
-        ort.SetParent(canvasGo.transform, false);
-        ort.anchorMin = Vector2.zero;
-        ort.anchorMax = Vector2.one;
-        ort.offsetMin = Vector2.zero;
-        ort.offsetMax = Vector2.zero;
-        panelRoot.GetComponent<Image>().color = new Color(0.02f, 0.05f, 0.07f, 0.78f);
+        RectTransform overlay = ThemeUI.CreateOverlay("CodexOverlay", canvasGo.transform, ThemeUI.Colors.OverlayDim, true);
+        panelRoot = overlay.gameObject;
 
-        GameObject window = new GameObject("CodexWindow", typeof(RectTransform), typeof(Image));
-        RectTransform wrt = window.GetComponent<RectTransform>();
-        wrt.SetParent(ort, false);
-        wrt.anchorMin = wrt.anchorMax = wrt.pivot = new Vector2(0.5f, 0.5f);
-        wrt.sizeDelta = new Vector2(1240f, 820f);
-        window.GetComponent<Image>().color = new Color(0.06f, 0.11f, 0.14f, 0.97f);
+        RectTransform card = ThemeUI.CreateRibbonCard("CodexWindow", overlay, "CODEX & PANDUAN RAKIT",
+            new Vector2(1280f, 840f), 430f, () => SetOpen(false));
 
-        // Header
-        CreateSimpleText("Title", wrt, "CODEX ENERGI & PANDUAN RAKIT", 28f, FontStyles.Bold, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(36f, -24f), new Vector2(720f, 40f));
+        // Kotak petunjuk navigasi menu yang jelas (memudahkan pengguna baru memahami menu Tab & pintasan lain)
+        RectTransform guideBox = ThemeUI.CreateCard("TabGuideBanner", card, new Vector2(0.5f, 1f), new Vector2(0f, -54f),
+            new Vector2(1216f, 64f), true);
+        guideBox.pivot = new Vector2(0.5f, 1f);
 
-        headerSubtitle = CreateSimpleText("Subtitle", wrt, "", 16f, FontStyles.Normal, new Color(0.74f, 0.84f, 0.88f),
-            TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(36f, -64f), new Vector2(900f, 28f));
-
-        // Tombol Tutup
-        Button closeBtn = CreateSimpleButton("CloseBtn", wrt, "Tutup [Tab / B]",
-            new Vector2(1f, 1f), new Vector2(-32f, -26f), new Vector2(190f, 44f),
-            new Color(1f, 1f, 1f, 0.16f), Color.white);
-        closeBtn.onClick.AddListener(() => SetOpen(false));
+        var guideLbl = ThemeUI.CreateLabel("GuideText", guideBox,
+            "<b>Cara Pakai Menu [Tab / B]:</b>  Klik <b>[1] Panduan Rakit</b> untuk urutan komponen & mini-puzzle tapak aktif, atau <b>[2] Codex Energi</b> untuk ensiklopedia 12 teknologi.\n" +
+            "<color=#755E38>Pintasan menu lain: <b>[T]</b> Tech Tree  •  <b>[K]</b> Kuis Energi  •  <b>[M]</b> Mitigasi Bencana  •  <b>[P]</b> Rebirth  •  <b>[U]</b> Upgrade  •  <b>[E]</b> Pak Kades / Interaksi  •  <b>[Esc]</b> Tutup</color>",
+            13.5f, FontStyles.Normal, ThemeUI.ActiveTextColor, TextAlignmentOptions.MidlineLeft,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1184f, 54f));
+        guideLbl.lineSpacing = 4f;
 
         // Tab Buttons
-        tabPanduanBtn = CreateSimpleButton("TabPanduan", wrt, "Panduan Rakit",
-            new Vector2(0f, 1f), new Vector2(36f, -104f), new Vector2(240f, 46f),
-            new Color(0.24f, 0.86f, 0.52f), new Color(0.03f, 0.18f, 0.10f));
-        tabPanduanBtn.onClick.AddListener(() => SwitchTab(ActiveTab.PanduanRakit));
+        tabPanduanBtn = ThemeUI.CreateGlossyButton("TabPanduan", card, "1. PANDUAN RAKIT",
+            new Vector2(0f, 1f), new Vector2(32f, -128f), new Vector2(246f, 46f),
+            ThemeUI.ButtonRole.Primary, () => SwitchTab(ActiveTab.PanduanRakit), 16f);
+        tabPanduanBtn.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
 
-        tabCodexBtn = CreateSimpleButton("TabCodex", wrt, "Codex Energi (12)",
-            new Vector2(0f, 1f), new Vector2(290f, -104f), new Vector2(240f, 46f),
-            new Color(1f, 1f, 1f, 0.12f), Color.white);
-        tabCodexBtn.onClick.AddListener(() => SwitchTab(ActiveTab.CodexEnergi));
+        tabCodexBtn = ThemeUI.CreateGlossyButton("TabCodex", card, "2. CODEX ENERGI (12)",
+            new Vector2(0f, 1f), new Vector2(290f, -128f), new Vector2(256f, 46f),
+            ThemeUI.ButtonRole.Secondary, () => SwitchTab(ActiveTab.CodexEnergi), 16f);
+        tabCodexBtn.GetComponent<RectTransform>().pivot = new Vector2(0f, 1f);
 
         // Filter row (untuk tab Codex Energi)
         filterRow = new GameObject("FilterRow", typeof(RectTransform));
         RectTransform frt = filterRow.GetComponent<RectTransform>();
-        frt.SetParent(wrt, false);
+        frt.SetParent(card, false);
         frt.anchorMin = frt.anchorMax = frt.pivot = new Vector2(1f, 1f);
-        frt.anchoredPosition = new Vector2(-32f, -104f);
-        frt.sizeDelta = new Vector2(540f, 46f);
+        frt.anchoredPosition = new Vector2(-32f, -128f);
+        frt.sizeDelta = new Vector2(548f, 46f);
 
         string[] filterLabels = { "Semua", "Komersial", "Pilot", "Riset" };
         for (int i = 0; i < 4; i++)
         {
             int idx = i;
-            Button fb = CreateSimpleButton("Filter_" + filterLabels[i], frt, filterLabels[i],
-                new Vector2(0f, 0.5f), new Vector2(i * 136f, 0f), new Vector2(126f, 38f),
-                new Color(1f, 1f, 1f, 0.12f), Color.white);
-            fb.onClick.AddListener(() => SetCodexFilter(idx));
+            Button fb = ThemeUI.CreateGlossyButton("Filter_" + filterLabels[i], frt, filterLabels[i],
+                new Vector2(0f, 0.5f), new Vector2(i * 138f, 0f), new Vector2(130f, 40f),
+                ThemeUI.ButtonRole.Secondary, () => SetCodexFilter(idx), 15f);
+            fb.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
             filterButtons[i] = fb;
         }
 
-        // Scroll Area
-        GameObject scrollGo = new GameObject("ScrollView", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
-        RectTransform srt = scrollGo.GetComponent<RectTransform>();
-        srt.SetParent(wrt, false);
-        srt.anchorMin = Vector2.zero;
-        srt.anchorMax = Vector2.one;
-        srt.offsetMin = new Vector2(32f, 56f);
-        srt.offsetMax = new Vector2(-32f, -166f);
-        scrollGo.GetComponent<Image>().color = new Color(0.03f, 0.07f, 0.09f, 0.72f);
+        // Subtitle status tab
+        headerSubtitle = ThemeUI.CreateLabel("Subtitle", card, "", 15.5f, FontStyles.Normal, ThemeUI.ActiveTextColor,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(34f, -182f), new Vector2(1212f, 28f));
+        headerSubtitle.rectTransform.pivot = new Vector2(0f, 1f);
+
+        // Scroll Area bertema Inset Krem
+        RectTransform scrollRoot = ThemeUI.CreateCard("ScrollView", card, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, true);
+        scrollRoot.anchorMin = Vector2.zero;
+        scrollRoot.anchorMax = Vector2.one;
+        scrollRoot.offsetMin = new Vector2(32f, 58f);
+        scrollRoot.offsetMax = new Vector2(-32f, -216f);
+        scrollRoot.GetComponent<Image>().raycastTarget = true;
+
+        GameObject viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+        RectTransform vpRt = viewportGo.GetComponent<RectTransform>();
+        vpRt.SetParent(scrollRoot, false);
+        vpRt.anchorMin = Vector2.zero;
+        vpRt.anchorMax = Vector2.one;
+        vpRt.offsetMin = new Vector2(10f, 10f);
+        vpRt.offsetMax = new Vector2(-10f, -10f);
 
         GameObject contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
         scrollContentRt = contentGo.GetComponent<RectTransform>();
-        scrollContentRt.SetParent(srt, false);
+        scrollContentRt.SetParent(vpRt, false);
         scrollContentRt.anchorMin = new Vector2(0f, 1f);
         scrollContentRt.anchorMax = new Vector2(1f, 1f);
         scrollContentRt.pivot = new Vector2(0.5f, 1f);
-        scrollContentRt.sizeDelta = new Vector2(0f, 0f);
+        scrollContentRt.sizeDelta = Vector2.zero;
 
         VerticalLayoutGroup vlg = contentGo.GetComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(18, 18, 18, 18);
+        vlg.padding = new RectOffset(8, 8, 8, 8);
         vlg.spacing = 12f;
         vlg.childControlWidth = true;
         vlg.childControlHeight = true;
@@ -464,23 +441,20 @@ public class EnergyCodexUI : MonoBehaviour
         ContentSizeFitter csf = contentGo.GetComponent<ContentSizeFitter>();
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
+        ScrollRect sr = scrollRoot.gameObject.AddComponent<ScrollRect>();
         sr.content = scrollContentRt;
-        sr.viewport = srt;
+        sr.viewport = vpRt;
         sr.horizontal = false;
         sr.vertical = true;
+        sr.movementType = ScrollRect.MovementType.Clamped;
         sr.scrollSensitivity = 36f;
 
-        // Footer wajib per Desember 2026
-        CreateSimpleText("Footer", wrt,
-            $"{EnergyCodexData.FooterDisclaimer}   •   Tekan <b>[Tab]</b> atau <b>[B]</b> untuk menutup.",
-            15f, FontStyles.Italic, new Color(0.66f, 0.74f, 0.77f),
-            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(36f, 16f), new Vector2(1160f, 28f));
-    }
-
-    void CreateInfoBanner(string heading, string body, Color bgColor)
-    {
-        CreateCard($"<b><color=#7CE8FF>{heading}</color></b>", body, bgColor);
+        // Footer
+        var footer = ThemeUI.CreateLabel("Footer", card,
+            $"{EnergyCodexData.FooterDisclaimer}   •   Tekan <b>[Tab]</b>, <b>[B]</b>, atau <b>[Esc]</b> untuk menutup.",
+            14f, FontStyles.Italic, ThemeUI.Colors.TextMuted,
+            TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(34f, 18f), new Vector2(1210f, 28f));
+        footer.rectTransform.pivot = new Vector2(0f, 0f);
     }
 
     void CreateCard(string title, string body, Color bgColor)
@@ -488,18 +462,23 @@ public class EnergyCodexUI : MonoBehaviour
         GameObject card = new GameObject("CodexCard", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
         RectTransform rt = card.GetComponent<RectTransform>();
         rt.SetParent(scrollContentRt, false);
-        card.GetComponent<Image>().color = bgColor;
+
+        Image img = card.GetComponent<Image>();
+        img.sprite = ThemeUI.CardSprite;
+        img.type = Image.Type.Sliced;
+        img.color = bgColor;
+        img.raycastTarget = false;
 
         VerticalLayoutGroup vlg = card.GetComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(20, 20, 14, 14);
+        vlg.padding = new RectOffset(22, 22, 16, 16);
         vlg.spacing = 6f;
         vlg.childControlWidth = true;
         vlg.childControlHeight = true;
         vlg.childForceExpandWidth = true;
         vlg.childForceExpandHeight = false;
 
-        AddLayoutText(rt, "CardTitle", title, 20f, FontStyles.Bold, Color.white);
-        AddLayoutText(rt, "CardBody", body, 16f, FontStyles.Normal, new Color(0.86f, 0.91f, 0.93f));
+        AddLayoutText(rt, "CardTitle", title, 19f, FontStyles.Bold, ThemeUI.ActiveTextColor);
+        AddLayoutText(rt, "CardBody", body, 15.5f, FontStyles.Normal, ThemeUI.ActiveTextColor);
     }
 
     void AddLayoutText(RectTransform parent, string name, string text, float fontSize, FontStyles style, Color color)
@@ -508,56 +487,15 @@ public class EnergyCodexUI : MonoBehaviour
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.SetParent(parent, false);
         TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) tmp.font = uiFont;
+        bool bold = (style & FontStyles.Bold) != 0;
+        TMP_FontAsset font = bold ? ThemeUI.FontBold : ThemeUI.FontRegular;
+        if (font != null) tmp.font = font;
         tmp.text = text;
-        tmp.fontSize = fontSize;
-        tmp.fontStyle = style;
+        tmp.fontSize = fontSize * ThemeUI.FontScaleMultiplier;
+        tmp.fontStyle = bold ? (style & ~FontStyles.Bold) : style;
         tmp.color = color;
         tmp.enableWordWrapping = true;
-        tmp.lineSpacing = 4f;
+        tmp.lineSpacing = 4.5f;
         tmp.raycastTarget = false;
-    }
-
-    TMP_Text CreateSimpleText(
-        string name, RectTransform parent, string text, float fontSize, FontStyles style,
-        Color color, TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
-        if (uiFont != null) tmp.font = uiFont;
-        tmp.text = text;
-        tmp.fontSize = fontSize;
-        tmp.fontStyle = style;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.raycastTarget = false;
-        return tmp;
-    }
-
-    Button CreateSimpleButton(
-        string name, RectTransform parent, string label,
-        Vector2 anchor, Vector2 pos, Vector2 size, Color bgColor, Color textColor)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        go.GetComponent<Image>().color = bgColor;
-
-        Button btn = go.GetComponent<Button>();
-        Navigation nav = btn.navigation;
-        nav.mode = Navigation.Mode.None;
-        btn.navigation = nav;
-
-        CreateSimpleText("Label", rt, label, 18f, FontStyles.Bold, textColor,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, size);
-        return btn;
     }
 }

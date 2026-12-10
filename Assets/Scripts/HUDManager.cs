@@ -56,8 +56,16 @@ public class HUDManager : MonoBehaviour
     private Vector3 lastWeatherMultipliers;
     private GameObject compassPanel;
     private TMP_Text compassText;
+    private TMP_Text compassTargetText;
+    private RectTransform compassNeedleRt;
+    private RectTransform compassTargetArrowRt;
     private float compassYaw;
-    private int compassSector = -1;
+    private float targetArrowAngle;
+    private bool hasCompassYaw;
+    private float compassTargetTimer;
+    private bool hasActiveTarget;
+    private Vector3 activeTargetPos;
+    private string activeTargetLabel;
     private static readonly string[] CompassDirections =
     {
         "UTARA (U)", "TIMUR LAUT (TL)", "TIMUR (T)", "TENGGARA (TG)",
@@ -146,6 +154,28 @@ public class HUDManager : MonoBehaviour
             }
         }
 
+        if (controlsHintObj != null || transform.Find("ControlsHint") != null)
+        {
+            Transform hintT = transform.Find("ControlsHint");
+            if (hintT is RectTransform hintRt)
+            {
+                hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = Vector2.zero;
+                hintRt.anchoredPosition = new Vector2(28f, 24f);
+                hintRt.sizeDelta = new Vector2(512f, 54f);
+                TMP_Text hintTxt = hintT.GetComponentInChildren<TMP_Text>(true);
+                if (hintTxt != null)
+                {
+                    hintTxt.rectTransform.sizeDelta = new Vector2(490f, 44f);
+                    hintTxt.fontSize = 12.5f;
+                    hintTxt.lineSpacing = 4f;
+                    hintTxt.color = ThemeUI.Colors.TextDark;
+                    hintTxt.text =
+                        "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
+                        "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda";
+                }
+            }
+        }
+
         if (energySegments != null)
         {
             segmentOnColor = ThemeUI.Colors.BtnNormal;
@@ -199,19 +229,36 @@ public class HUDManager : MonoBehaviour
 
     void BuildQuickActionsBar()
     {
-        var bar = ThemeUI.CreateCard("QuickActionsBar", transform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(460f, 54f), false);
+        var bar = ThemeUI.CreateCard("QuickActionsBar", transform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(616f, 54f), false);
         bar.pivot = new Vector2(0.5f, 0f);
 
-        var b1 = ThemeUI.CreateGlossyButton("BtnQuickUpgrade", bar, "UPGRADE", new Vector2(0f, 0.5f), new Vector2(12f, 0f),
-            new Vector2(142f, 38f), ThemeUI.ButtonRole.Primary, () => FeatureUIManager.Instance?.OpenUpgrades(), 14f);
-        b1.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        float x = 10f;
+        const float gap = 8f;
+        const float h = 38f;
 
-        ThemeUI.CreateGlossyButton("BtnQuickMission", bar, "LOG MISI", new Vector2(0.5f, 0.5f), Vector2.zero,
-            new Vector2(130f, 38f), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenMissionLog(), 14f);
+        var bCodex = ThemeUI.CreateGlossyButton("BtnQuickCodex", bar, "CODEX [Tab]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(124f, h), ThemeUI.ButtonRole.Primary, () => EnergyCodexUI.EnsureExists()?.Toggle(), 13f);
+        bCodex.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        x += 124f + gap;
 
-        var b3 = ThemeUI.CreateGlossyButton("BtnQuickSave", bar, "SAVE (F5)", new Vector2(1f, 0.5f), new Vector2(-12f, 0f),
-            new Vector2(136f, 38f), ThemeUI.ButtonRole.Secondary, () => GameProgressManager.Instance?.QuickSave(), 14f);
-        b3.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
+        var bTech = ThemeUI.CreateGlossyButton("BtnQuickTech", bar, "TECH [T]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(106f, h), ThemeUI.ButtonRole.Secondary, () => TechTreeUI.EnsureExists()?.Toggle(), 13f);
+        bTech.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        x += 106f + gap;
+
+        var bUp = ThemeUI.CreateGlossyButton("BtnQuickUpgrade", bar, "UPGRADE [U]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(126f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenUpgrades(), 13f);
+        bUp.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        x += 126f + gap;
+
+        var bMisi = ThemeUI.CreateGlossyButton("BtnQuickMission", bar, "MISI [J]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(102f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenMissionLog(), 13f);
+        bMisi.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        x += 102f + gap;
+
+        var bSave = ThemeUI.CreateGlossyButton("BtnQuickSave", bar, "SAVE [F5]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(106f, h), ThemeUI.ButtonRole.Secondary, () => GameProgressManager.Instance?.QuickSave(), 13f);
+        bSave.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
 
         if (HomeScreenManager.IsAtHome)
             bar.gameObject.SetActive(false);
@@ -280,18 +327,128 @@ public class HUDManager : MonoBehaviour
             compassPanel.SetActive(visible);
         if (!visible)
         {
-            compassSector = -1;
+            hasCompassYaw = false;
             return;
         }
 
         float yaw = camera.transform.eulerAngles.y;
-        compassYaw = compassSector < 0
-            ? yaw
-            : Mathf.LerpAngle(compassYaw, yaw, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
-        int sector = Mathf.FloorToInt(Mathf.Repeat(compassYaw + 22.5f, 360f) / 45f);
-        if (sector == compassSector) return;
-        compassSector = sector;
-        compassText.text = CompassDirections[sector];
+        float smooth = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+        compassYaw = !hasCompassYaw ? yaw : Mathf.LerpAngle(compassYaw, yaw, smooth);
+        hasCompassYaw = true;
+
+        float normYaw = Mathf.Repeat(compassYaw, 360f);
+        int sector = Mathf.FloorToInt(Mathf.Repeat(normYaw + 22.5f, 360f) / 45f) % 8;
+        int deg = Mathf.RoundToInt(normYaw) % 360;
+
+        // Jarum kompas sungguhan: ujung merah menunjuk Utara sejati relatif terhadap kamera
+        if (compassNeedleRt != null)
+            compassNeedleRt.localEulerAngles = new Vector3(0f, 0f, compassYaw);
+
+        if (compassText != null)
+            compassText.text = $"{CompassDirections[sector]}  <color=#755E38>• {deg:000}°</color>";
+
+        compassTargetTimer -= Time.unscaledDeltaTime;
+        if (compassTargetTimer <= 0f)
+        {
+            compassTargetTimer = 0.25f;
+            RefreshCompassObjective(camera.transform.position);
+        }
+
+        if (compassTargetArrowRt != null)
+        {
+            compassTargetArrowRt.gameObject.SetActive(hasActiveTarget);
+            if (hasActiveTarget)
+            {
+                Vector3 origin = TycoonManager.Instance != null && TycoonManager.Instance.playerController != null
+                    ? TycoonManager.Instance.playerController.transform.position
+                    : camera.transform.position;
+                Vector3 toTarget = activeTargetPos - origin;
+                toTarget.y = 0f;
+                float dist = toTarget.magnitude;
+                if (toTarget.sqrMagnitude > 0.04f)
+                {
+                    float targetYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+                    float relDeg = Mathf.DeltaAngle(compassYaw, targetYaw);
+                    targetArrowAngle = Mathf.LerpAngle(targetArrowAngle, -relDeg, smooth);
+                    compassTargetArrowRt.localEulerAngles = new Vector3(0f, 0f, targetArrowAngle);
+                }
+                if (compassTargetText != null)
+                    compassTargetText.text = $"<color=#1C4F12><b>▶ {activeTargetLabel}</b></color>  <color=#755E38>({Mathf.RoundToInt(dist)} m)</color>";
+            }
+            else if (compassTargetText != null)
+            {
+                compassTargetText.text = "<color=#1C4F12><b>Desa 100% Energi Bersih!</b></color>";
+            }
+        }
+    }
+
+    void RefreshCompassObjective(Vector3 fallbackPos)
+    {
+        hasActiveTarget = false;
+        activeTargetLabel = "";
+
+        Vector3 origin = TycoonManager.Instance != null && TycoonManager.Instance.playerController != null
+            ? TycoonManager.Instance.playerController.transform.position
+            : fallbackPos;
+
+        // 1. Prioritas tertinggi: Pembangkit rusak yang harus diperbaiki
+        PowerPlantController broken = PowerPlantController.FindNearestBroken(origin, 9999f);
+        if (broken != null)
+        {
+            hasActiveTarget = true;
+            activeTargetPos = broken.transform.position;
+            activeTargetLabel = "Perbaiki " + broken.plantDisplayName;
+            return;
+        }
+
+        // 2. Build Site yang sedang aktif dirakit
+        if (BuildSiteController.ActiveSite != null && !BuildSiteController.ActiveSite.IsCompleted)
+        {
+            hasActiveTarget = true;
+            activeTargetPos = BuildSiteController.ActiveSite.transform.position;
+            activeTargetLabel = "Rakit " + (BuildSiteController.ActiveSite.recipe != null ? BuildSiteController.ActiveSite.recipe.displayName : "Pembangkit");
+            return;
+        }
+
+        // 3. Misi Pak Kades yang sudah siap diklaim
+        if (PakKadesNPC.Instance != null && PakKadesNPC.Instance.HasClaimableQuest())
+        {
+            hasActiveTarget = true;
+            activeTargetPos = PakKadesNPC.Instance.transform.position;
+            activeTargetLabel = "Pak Kades (Klaim Misi!)";
+            return;
+        }
+
+        // 4. Tapak beli pembangkit terdekat yang belum dibangun
+        TycoonBuyPad[] pads = FindObjectsOfType<TycoonBuyPad>();
+        float bestDist = float.PositiveInfinity;
+        TycoonBuyPad bestPad = null;
+        for (int i = 0; i < pads.Length; i++)
+        {
+            TycoonBuyPad pad = pads[i];
+            if (pad == null || pad.IsPurchased || !pad.gameObject.activeInHierarchy) continue;
+            float d = Vector3.SqrMagnitude(pad.transform.position - origin);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                bestPad = pad;
+            }
+        }
+        if (bestPad != null)
+        {
+            hasActiveTarget = true;
+            activeTargetPos = bestPad.transform.position;
+            activeTargetLabel = string.IsNullOrEmpty(bestPad.buildTitle) ? "Tapak Pembangkit" : bestPad.buildTitle;
+            return;
+        }
+
+        // 5. Fallback ke Pak Kades jika masih ada misi desa
+        if (PakKadesNPC.Instance != null)
+        {
+            hasActiveTarget = true;
+            activeTargetPos = PakKadesNPC.Instance.transform.position;
+            activeTargetLabel = "Pak Kades";
+        }
     }
 
     void EnsureProgressionHud()
@@ -376,39 +533,76 @@ public class HUDManager : MonoBehaviour
 
     void EnsureDynamicHudPanels()
     {
-        TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : TMP_Settings.defaultFontAsset;
+        ThemeUI.EnsureAssets();
+        TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : ThemeUI.FontBold;
         if (compassPanel == null)
         {
-            Transform missionPill = transform.Find("MissionPill");
-            compassPanel = new GameObject("CompassPanel", typeof(RectTransform), typeof(Image));
-            RectTransform rect = compassPanel.GetComponent<RectTransform>();
-            rect.SetParent(missionPill != null ? missionPill : transform, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, missionPill != null ? 0f : 1f);
-            rect.anchoredPosition = new Vector2(0f, missionPill != null ? 8f : -18f);
-            rect.sizeDelta = new Vector2(184f, 25f);
+            RectTransform card = ThemeUI.CreateCard("CompassPanel", transform, new Vector2(0f, 1f), new Vector2(28f, -304f), new Vector2(336f, 84f), false);
+            card.pivot = new Vector2(0f, 1f);
+            compassPanel = card.gameObject;
 
-            Image background = compassPanel.GetComponent<Image>();
-            background.color = new Color(0.06f, 0.11f, 0.14f, 0.88f);
-            background.raycastTarget = false;
+            // Dial kompas melingkar sungguhan di sisi kiri kartu
+            GameObject dialGo = new GameObject("CompassDial", typeof(RectTransform), typeof(Image));
+            RectTransform dialRt = dialGo.GetComponent<RectTransform>();
+            dialRt.SetParent(card, false);
+            dialRt.anchorMin = dialRt.anchorMax = dialRt.pivot = new Vector2(0f, 0.5f);
+            dialRt.anchoredPosition = new Vector2(12f, 0f);
+            dialRt.sizeDelta = new Vector2(66f, 66f);
+            Image dialImg = dialGo.GetComponent<Image>();
+            dialImg.sprite = ThemeUI.CompassDialSprite;
+            dialImg.preserveAspect = true;
+            dialImg.raycastTarget = false;
 
-            GameObject label = new GameObject("CompassText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            RectTransform labelRect = label.GetComponent<RectTransform>();
-            labelRect.SetParent(rect, false);
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-            compassText = label.GetComponent<TMP_Text>();
-            if (sharedFont != null) compassText.font = sharedFont;
-            compassText.fontSize = 16f;
-            compassText.fontStyle = FontStyles.Bold;
-            compassText.alignment = TextAlignmentOptions.Center;
-            compassText.color = new Color(0.88f, 0.96f, 1f);
-            compassText.raycastTarget = false;
+            // Huruf mata angin kecil di dalam lingkaran dial (U / T / S / B)
+            CreateCompassCardinal(dialRt, "U", new Vector2(0f, 17f), ThemeUI.Colors.ErrorRed);
+            CreateCompassCardinal(dialRt, "S", new Vector2(0f, -17f), ThemeUI.Colors.TextMuted);
+            CreateCompassCardinal(dialRt, "T", new Vector2(17f, 0f), ThemeUI.Colors.TextMuted);
+            CreateCompassCardinal(dialRt, "B", new Vector2(-17f, 0f), ThemeUI.Colors.TextMuted);
+
+            // Panah penunjuk tujuan (mengorbit pinggir dial menuju target aktif)
+            GameObject targetGo = new GameObject("CompassTargetArrow", typeof(RectTransform), typeof(Image));
+            compassTargetArrowRt = targetGo.GetComponent<RectTransform>();
+            compassTargetArrowRt.SetParent(dialRt, false);
+            compassTargetArrowRt.anchorMin = compassTargetArrowRt.anchorMax = compassTargetArrowRt.pivot = new Vector2(0.5f, 0.5f);
+            compassTargetArrowRt.anchoredPosition = Vector2.zero;
+            compassTargetArrowRt.sizeDelta = new Vector2(78f, 78f);
+            Image targetImg = targetGo.GetComponent<Image>();
+            targetImg.sprite = ThemeUI.CompassTargetArrowSprite;
+            targetImg.preserveAspect = true;
+            targetImg.raycastTarget = false;
+
+            // Jarum kompas 2-warna (Merah = Utara, Krem = Selatan) berputar real-time
+            GameObject needleGo = new GameObject("CompassNeedle", typeof(RectTransform), typeof(Image));
+            compassNeedleRt = needleGo.GetComponent<RectTransform>();
+            compassNeedleRt.SetParent(dialRt, false);
+            compassNeedleRt.anchorMin = compassNeedleRt.anchorMax = compassNeedleRt.pivot = new Vector2(0.5f, 0.5f);
+            compassNeedleRt.anchoredPosition = Vector2.zero;
+            compassNeedleRt.sizeDelta = new Vector2(46f, 46f);
+            Image needleImg = needleGo.GetComponent<Image>();
+            needleImg.sprite = ThemeUI.CompassNeedleSprite;
+            needleImg.preserveAspect = true;
+            needleImg.raycastTarget = false;
+
+            // Teks arah & target di sisi kanan dial
+            var kicker = ThemeUI.CreateLabel("CompassKicker", card, "KOMPAS  •  MERAH = UTARA", 11f, FontStyles.Bold,
+                ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f), new Vector2(88f, -10f), new Vector2(236f, 16f));
+            kicker.rectTransform.pivot = new Vector2(0f, 1f);
+
+            compassText = ThemeUI.CreateLabel("CompassText", card, "UTARA (U)  • 000°", 16f, FontStyles.Bold,
+                ThemeUI.ActiveTextColor, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(88f, -29f), new Vector2(236f, 24f));
+            compassText.rectTransform.pivot = new Vector2(0f, 1f);
+            compassText.enableWordWrapping = false;
+
+            compassTargetText = ThemeUI.CreateLabel("CompassTargetText", card, "Mencari tujuan terdekat...", 13f, FontStyles.Normal,
+                ThemeUI.Colors.GreenDark, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(88f, -55f), new Vector2(236f, 20f));
+            compassTargetText.rectTransform.pivot = new Vector2(0f, 1f);
+            compassTargetText.enableWordWrapping = false;
+            compassTargetText.overflowMode = TextOverflowModes.Ellipsis;
+
             compassPanel.SetActive(false);
         }
 
-        // 1. Prompt Interaksi Perbaikan Pembangkit ([E] Perbaiki)
+        // 1. Prompt Interaksi Perbaikan Pembangkit ([E] Perbaiki) — bertema kartu krem kartun
         if (repairPromptPanel == null)
         {
             Transform existing = transform.Find("RepairPromptPanel");
@@ -417,24 +611,17 @@ public class HUDManager : MonoBehaviour
                 repairPromptPanel = existing.gameObject;
                 Transform txtT = existing.Find("RepairPromptText");
                 if (txtT != null) repairPromptText = txtT.GetComponent<TMP_Text>();
-                Transform fillT = existing.Find("RepairBarBg/RepairBarFill");
+                Transform fillT = existing.Find("RepairBarBg/FillArea/Fill") ?? existing.Find("RepairBarBg/RepairBarFill");
                 if (fillT != null) repairProgressFill = fillT.GetComponent<Image>();
             }
             else
             {
-                GameObject panel = new GameObject("RepairPromptPanel", typeof(RectTransform), typeof(Image));
-                RectTransform rt = panel.GetComponent<RectTransform>();
-                rt.SetParent(transform, false);
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0f, 240f);
-                rt.sizeDelta = new Vector2(540f, 96f);
-
-                Image bg = panel.GetComponent<Image>();
-                bg.color = new Color(0.14f, 0.06f, 0.08f, 0.94f);
-                bg.raycastTarget = true;
+                RectTransform rt = ThemeUI.CreateCard("RepairPromptPanel", transform, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(560f, 98f), false);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.GetComponent<Image>().raycastTarget = true;
 
                 // Tombol tahan via mouse juga didukung selain tombol keyboard E
-                EventTrigger trigger = panel.AddComponent<EventTrigger>();
+                EventTrigger trigger = rt.gameObject.AddComponent<EventTrigger>();
                 var downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
                 downEntry.callback.AddListener(_ => { var p = FindObjectOfType<PlayerController>(); if (p != null) p.SetUiRepairHeld(true); });
                 var upEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
@@ -442,45 +629,24 @@ public class HUDManager : MonoBehaviour
                 trigger.triggers.Add(downEntry);
                 trigger.triggers.Add(upEntry);
 
-                GameObject txtGo = new GameObject("RepairPromptText", typeof(RectTransform), typeof(TextMeshProUGUI));
-                RectTransform txtRt = txtGo.GetComponent<RectTransform>();
-                txtRt.SetParent(rt, false);
-                txtRt.anchorMin = txtRt.anchorMax = txtRt.pivot = new Vector2(0.5f, 1f);
-                txtRt.anchoredPosition = new Vector2(0f, -14f);
-                txtRt.sizeDelta = new Vector2(500f, 38f);
-                TextMeshProUGUI tmp = txtGo.GetComponent<TextMeshProUGUI>();
-                if (sharedFont != null) tmp.font = sharedFont;
-                tmp.fontSize = 20f;
-                tmp.alignment = TextAlignmentOptions.Center;
-                tmp.color = Color.white;
-                tmp.raycastTarget = false;
-                repairPromptText = tmp;
+                var warnBadge = ThemeUI.CreateCircleBadge("RepairBadge", rt, ThemeUI.Colors.BtnDangerNormal, new Vector2(0f, 0.5f), new Vector2(18f, 0f), 46f);
+                warnBadge.rectTransform.pivot = new Vector2(0f, 0.5f);
+                ThemeUI.CreateIcon("WarnIcon", warnBadge.transform, ThemeIcons.IconKind.Warning, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
 
-                GameObject barBg = new GameObject("RepairBarBg", typeof(RectTransform), typeof(Image));
-                RectTransform barBgRt = barBg.GetComponent<RectTransform>();
-                barBgRt.SetParent(rt, false);
-                barBgRt.anchorMin = barBgRt.anchorMax = barBgRt.pivot = new Vector2(0.5f, 0f);
-                barBgRt.anchoredPosition = new Vector2(0f, 18f);
-                barBgRt.sizeDelta = new Vector2(460f, 18f);
-                barBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.16f);
+                repairPromptText = ThemeUI.CreateLabel("RepairPromptText", rt, "", 18f, FontStyles.Bold, ThemeUI.ActiveTextColor,
+                    TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(76f, -14f), new Vector2(464f, 34f));
+                repairPromptText.rectTransform.pivot = new Vector2(0f, 1f);
 
-                GameObject barFill = new GameObject("RepairBarFill", typeof(RectTransform), typeof(Image));
-                RectTransform fillRt = barFill.GetComponent<RectTransform>();
-                fillRt.SetParent(barBgRt, false);
-                fillRt.anchorMin = Vector2.zero;
-                fillRt.anchorMax = new Vector2(0f, 1f);
-                fillRt.pivot = new Vector2(0f, 0.5f);
-                fillRt.sizeDelta = Vector2.zero;
-                Image fillImg = barFill.GetComponent<Image>();
-                fillImg.color = new Color(0.24f, 0.90f, 0.52f);
-                repairProgressFill = fillImg;
+                repairProgressFill = ThemeUI.CreateProgressBar("RepairBarBg", rt, new Vector2(0f, 0f), new Vector2(76f, 18f),
+                    new Vector2(464f, 24f), 0f, ThemeUI.Colors.BtnNormal, out _);
+                repairProgressFill.transform.parent.parent.GetComponent<RectTransform>().pivot = new Vector2(0f, 0f);
 
-                repairPromptPanel = panel;
+                repairPromptPanel = rt.gameObject;
                 repairPromptPanel.SetActive(false);
             }
         }
 
-        // 2. Banner Peringatan Bencana (Tornado / Gempa Bumi)
+        // 2. Banner Peringatan Bencana (Tornado / Gempa / Badai) — bertema pita merah kartun
         if (disasterAlertPanel == null)
         {
             Transform existing = transform.Find("DisasterAlertPanel");
@@ -492,36 +658,29 @@ public class HUDManager : MonoBehaviour
             }
             else
             {
-                GameObject panel = new GameObject("DisasterAlertPanel", typeof(RectTransform), typeof(Image));
-                RectTransform rt = panel.GetComponent<RectTransform>();
-                rt.SetParent(transform, false);
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -216f);
-                rt.sizeDelta = new Vector2(820f, 64f);
-                Image bg = panel.GetComponent<Image>();
-                bg.color = new Color(0.58f, 0.10f, 0.10f, 0.94f);
-                bg.raycastTarget = false;
+                RectTransform rt = ThemeUI.CreateSlicedBox("DisasterAlertPanel", transform, ThemeUI.BannerSprite,
+                    ThemeUI.Colors.BtnDangerNormal, new Vector2(0.5f, 1f), new Vector2(0f, -144f), new Vector2(820f, 62f));
+                rt.pivot = new Vector2(0.5f, 1f);
 
-                GameObject txtGo = new GameObject("DisasterAlertText", typeof(RectTransform), typeof(TextMeshProUGUI));
-                RectTransform txtRt = txtGo.GetComponent<RectTransform>();
-                txtRt.SetParent(rt, false);
-                txtRt.anchorMin = Vector2.zero;
-                txtRt.anchorMax = Vector2.one;
-                txtRt.offsetMin = new Vector2(20f, 6f);
-                txtRt.offsetMax = new Vector2(-20f, -6f);
-                TextMeshProUGUI tmp = txtGo.GetComponent<TextMeshProUGUI>();
-                if (sharedFont != null) tmp.font = sharedFont;
-                tmp.fontSize = 19f;
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.alignment = TextAlignmentOptions.Center;
-                tmp.color = new Color(1f, 0.95f, 0.92f);
-                tmp.raycastTarget = false;
-                disasterAlertText = tmp;
+                var warnIcon = ThemeUI.CreateIcon("DisasterWarnIcon", rt, ThemeIcons.IconKind.Warning, ThemeUI.Colors.GoldStar,
+                    new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(30f, 30f));
+                warnIcon.rectTransform.pivot = new Vector2(0f, 0.5f);
 
-                disasterAlertPanel = panel;
+                disasterAlertText = ThemeUI.CreateLabel("DisasterAlertText", rt, "", 18f, FontStyles.Bold, ThemeUI.Colors.TextWhite,
+                    TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(14f, 0f), new Vector2(740f, 48f));
+                ThemeUI.AddTextShadow(disasterAlertText);
+
+                disasterAlertPanel = rt.gameObject;
                 disasterAlertPanel.SetActive(false);
             }
         }
+    }
+
+    static void CreateCompassCardinal(RectTransform dialRt, string letter, Vector2 pos, Color color)
+    {
+        var lbl = ThemeUI.CreateLabel("Card_" + letter, dialRt, letter, 9.5f, FontStyles.Bold, color,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), pos, new Vector2(14f, 12f));
+        lbl.enableWordWrapping = false;
     }
 
     public void UpdateRepairPrompt(bool visible, string plantName, float progress01)
@@ -538,8 +697,8 @@ public class HUDManager : MonoBehaviour
         {
             int pct = Mathf.RoundToInt(progress01 * 100f);
             repairPromptText.text = progress01 > 0.01f
-                ? $"Memperbaiki <b><color=#FFE066>{plantName}</color></b>... ({pct}%)"
-                : $"Tahan <b><color=#80FFAA>[E]</color></b> untuk Memperbaiki <b><color=#FF9999>{plantName}</color></b>";
+                ? $"Memperbaiki <b><color=#1C4F12>{plantName}</color></b>... ({pct}%)"
+                : $"Tahan <b><color=#1C4F12>[E]</color></b> untuk Memperbaiki <b><color=#B8281E>{plantName}</color></b>";
         }
 
         if (repairProgressFill != null)
@@ -567,7 +726,7 @@ public class HUDManager : MonoBehaviour
             if (bg != null)
             {
                 float pulse = 0.5f + 0.5f * Mathf.Sin(t * 7f);
-                bg.color = Color.Lerp(new Color(0.45f, 0.07f, 0.08f, 0.92f), new Color(0.78f, 0.14f, 0.12f, 0.96f), pulse);
+                bg.color = Color.Lerp(ThemeUI.Colors.BtnDangerNormal, ThemeUI.Colors.GoldBanner, pulse * 0.45f);
             }
             yield return null;
         }
@@ -603,6 +762,28 @@ public class HUDManager : MonoBehaviour
 
         if (energySlider != null)
             energySlider.value = cleanPercent / 100f;
+
+        if (controlsHintObj != null || transform.Find("ControlsHint") != null)
+        {
+            Transform hintT = transform.Find("ControlsHint");
+            if (hintT is RectTransform hintRt)
+            {
+                hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = Vector2.zero;
+                hintRt.anchoredPosition = new Vector2(28f, 24f);
+                hintRt.sizeDelta = new Vector2(512f, 54f);
+                TMP_Text hintTxt = hintT.GetComponentInChildren<TMP_Text>(true);
+                if (hintTxt != null)
+                {
+                    hintTxt.rectTransform.sizeDelta = new Vector2(490f, 44f);
+                    hintTxt.fontSize = 12.5f;
+                    hintTxt.lineSpacing = 4f;
+                    hintTxt.color = ThemeUI.Colors.TextDark;
+                    hintTxt.text =
+                        "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
+                        "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda";
+                }
+            }
+        }
 
         if (energySegments != null)
             for (int i = 0; i < energySegments.Length; i++)
