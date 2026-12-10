@@ -754,6 +754,19 @@ public class ExtendedDisasterManager : MonoBehaviour
         HasTangkiAir = PlayerPrefs.GetInt(KeyTangki, 0) == 1;
     }
 
+    public static void ResetAllPrefs()
+    {
+        PlayerPrefs.DeleteKey(KeyPetir);
+        PlayerPrefs.DeleteKey(KeyTanggul);
+        PlayerPrefs.DeleteKey(KeyTangki);
+        PlayerPrefs.Save();
+
+        if (Instance != null)
+        {
+            Instance.LoadMitigation();
+        }
+    }
+
     void Buy(string key, int cost, string itemName)
     {
         if (PlayerPrefs.GetInt(key, 0) == 1)

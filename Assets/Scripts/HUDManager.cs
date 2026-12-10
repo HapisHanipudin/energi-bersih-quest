@@ -598,7 +598,6 @@ public class HUDManager : MonoBehaviour
             compassTargetText.rectTransform.pivot = new Vector2(0f, 1f);
             compassTargetText.enableWordWrapping = false;
             compassTargetText.overflowMode = TextOverflowModes.Ellipsis;
-
             compassPanel.SetActive(false);
         }
 

@@ -217,6 +217,17 @@ public class PakKadesNPC : MonoBehaviour
         wawasanSeen = PlayerPrefs.GetInt(WawasanKey, 0) == 1;
     }
 
+    public static void ResetAllPrefs()
+    {
+        for (int i = 0; i < 10; i++)
+            PlayerPrefs.DeleteKey(ClaimPrefix + i);
+        PlayerPrefs.DeleteKey(WawasanKey);
+        PlayerPrefs.Save();
+
+        var npc = FindObjectOfType<PakKadesNPC>();
+        if (npc != null) npc.LoadQuestState();
+    }
+
     void WatchLearning()
     {
         if (wawasanSeen) return;

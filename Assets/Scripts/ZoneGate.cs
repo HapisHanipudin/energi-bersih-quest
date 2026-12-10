@@ -58,8 +58,9 @@ public class ZoneGate : MonoBehaviour
     {
         bool accessible = zoneManager != null ? zoneManager.IsAccessible(zoneId) : zoneId == 1 || GameSettings.DemoMode;
         bool locked = !accessible;
-        if (barrierCollider != null) barrierCollider.enabled = locked;
-        if (barrierRenderer != null) barrierRenderer.enabled = locked;
+        // Jangan pernah memblokir jembatan dengan dinding transparan agar pemain bebas menyeberang antar pulau
+        if (barrierCollider != null) barrierCollider.enabled = false;
+        if (barrierRenderer != null) barrierRenderer.enabled = false;
         if (requirementsLabel != null) requirementsLabel.gameObject.SetActive(locked);
     }
 }

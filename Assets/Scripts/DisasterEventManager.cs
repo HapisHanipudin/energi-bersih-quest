@@ -230,6 +230,14 @@ public class DisasterEventManager : MonoBehaviour
         shape.angle = 26f;
         shape.radius = 1.2f;
 
+        ParticleSystemRenderer debrisPsr = dust.GetComponent<ParticleSystemRenderer>();
+        Shader debrisSh = Shader.Find("Sprites/Default");
+        if (debrisSh != null)
+        {
+            Material dm = new Material(debrisSh) { color = Color.white };
+            debrisPsr.sharedMaterial = dm;
+        }
+
         return root;
     }
 
@@ -250,6 +258,15 @@ public class DisasterEventManager : MonoBehaviour
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
         shape.radius = 4.5f;
+
+        ParticleSystemRenderer eqPsr = go.GetComponent<ParticleSystemRenderer>();
+        Shader eqSh = Shader.Find("Sprites/Default");
+        if (eqSh != null)
+        {
+            Material emat = new Material(eqSh) { color = Color.white };
+            eqPsr.sharedMaterial = emat;
+        }
+
         ps.Emit(40);
         Destroy(go, 3f);
     }

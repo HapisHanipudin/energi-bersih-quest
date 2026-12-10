@@ -57,6 +57,24 @@ public class ImpactAndAchievementsManager : MonoBehaviour
 
     public static bool IsUnlocked(string id) => PlayerPrefs.GetInt("ach_" + id, 0) == 1;
 
+    public static void ResetAllPrefs()
+    {
+        for (int i = 0; i < Ids.Length; i++)
+            PlayerPrefs.DeleteKey("ach_" + Ids[i]);
+        PlayerPrefs.DeleteKey("quiz_correct");
+        PlayerPrefs.DeleteKey("impact_co2");
+        PlayerPrefs.Save();
+
+        if (Instance != null)
+        {
+            Instance.CO2AvoidedKg = 0f;
+            Instance.PoweredHomesCount = 0;
+            Instance.walked = 0f;
+            Instance.hadBroken = false;
+            Instance.RefreshReadout();
+        }
+    }
+
     public static void Unlock(string id)
     {
         int idx = System.Array.IndexOf(Ids, id);

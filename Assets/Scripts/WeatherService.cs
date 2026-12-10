@@ -61,9 +61,9 @@ public class WeatherService : MonoBehaviour
 {
     public static WeatherService Instance { get; private set; }
 
-    [Header("Lokasi & Cuaca Live (Auto Geolocation + Open-Meteo)")]
-    public bool autoDetectUserLocation = true;
-    public string locationName = "Mendeteksi Lokasi...";
+    [Header("Lokasi & Cuaca Live (Jakarta + Open-Meteo)")]
+    public bool autoDetectUserLocation = false;
+    public string locationName = "Jakarta";
     public float latitude = -6.2088f;
     public float longitude = 106.8456f;
     public int timeoutSeconds = 5;
@@ -151,7 +151,12 @@ public class WeatherService : MonoBehaviour
 
     void Start()
     {
-        LoadCachedLocationIfAny();
+        // Kunci lokasi ke Jakarta agar tidak meleset ke Bekasi/Pamulang akibat gateway IP ISP
+        autoDetectUserLocation = false;
+        locationName = "Jakarta";
+        latitude = -6.2088f;
+        longitude = 106.8456f;
+        isLocationDetected = true;
         ApplyFallbackValues();
         NotifySystems();
         StartCoroutine(LiveLocationAndWeatherLoop());
@@ -479,12 +484,12 @@ public class WeatherService : MonoBehaviour
         ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
         psr.renderMode = ParticleSystemRenderMode.Stretch;
         psr.lengthScale = 6f;
-        Shader sh = Shader.Find("Particles/Standard Unlit");
-        if (sh == null) sh = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+        Shader sh = Shader.Find("Sprites/Default");
+        if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
         if (sh != null)
         {
             Material mat = new Material(sh);
-            mat.color = new Color(0.8f, 0.9f, 1f, 0.45f);
+            mat.color = new Color(0.75f, 0.88f, 1f, 0.55f);
             psr.sharedMaterial = mat;
         }
         return ps;
