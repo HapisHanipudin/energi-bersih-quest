@@ -176,7 +176,7 @@ public class EndgameResearchSite : MonoBehaviour
             return;
         }
 
-        string techNodeId = kind == EndgameSiteKind.Otec ? "otec" : (kind == EndgameSiteKind.Sbsp ? "sbsp" : "fusi_smr");
+        string techNodeId = kind == EndgameSiteKind.Otec ? "otec" : (kind == EndgameSiteKind.Sbsp ? "sbsp_orbital" : "fusi_smr");
         if (TechTreeManager.Instance != null && !TechTreeManager.Instance.IsUnlocked(techNodeId))
         {
             tycoon.hudManager?.ShowEducationToast($"Buka node {current.displayName} di Tech Tree [T] terlebih dahulu.");

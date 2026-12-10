@@ -158,7 +158,9 @@ public class AssemblyComponentItem : MonoBehaviour
         if (IsInstalled || isSnapping) return;
 
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay ||
-            EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen)
+            EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen ||
+            PrestigeUI.IsOpen || EnergyQuizUI.IsOpen || PakKadesNPC.IsOpen ||
+            ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen)
         {
             return;
         }
@@ -169,7 +171,7 @@ public class AssemblyComponentItem : MonoBehaviour
         {
             UpdateCarriedTransform();
 
-            // Tetap izinkan drop komponen (Q / Lingkaran / X) meskipun sedang terjadi bencana!
+            // Tetap izinkan drop komponen (Q / Lingkaran) meskipun sedang terjadi bencana!
             if (Input.GetKeyDown(KeyCode.Q) || GamepadInput.GetCancelDown())
             {
                 DropSafely();
@@ -190,6 +192,33 @@ public class AssemblyComponentItem : MonoBehaviour
                     ownerSite.TryInteractWithCarried(this);
                     installed = CurrentlyCarried != this;
                 }
+
+                // Jika tidak terpasang ke socket: cek apakah pemain berdiri di dekat komponen lain -> AUTO-SWAP!
+                if (!installed && ownerSite != null)
+                {
+                    Transform pl = FindPlayerTransform();
+                    AssemblyComponentItem swapTarget = pl != null ? ownerSite.FindNearestPickup(pl.position) : null;
+                    if (swapTarget != null && swapTarget != this)
+                    {
+                        bool wrongOrder = ownerSite.CurrentStepIndex != stepOrder;
+                        if (wrongOrder) RespawnAtOrigin();
+                        else DropSafely();
+                        swapTarget.PickUp();
+                        TycoonManager.Instance?.hudManager?.ShowEducationToast(
+                            $"Komponen ditukar ke <b>{swapTarget.componentName}</b> (Langkah {swapTarget.stepOrder + 1}).");
+                        return;
+                    }
+                }
+
+                // Jika item yang dibawa memang salah urutan & jauh dari socket/item lain, lepas otomatis biar tidak macet!
+                if (!installed && ownerSite != null && ownerSite.CurrentStepIndex != stepOrder)
+                {
+                    RespawnAtOrigin();
+                    TycoonManager.Instance?.hudManager?.ShowEducationToast(
+                        $"Item dikembalikan. Ambil Langkah {ownerSite.CurrentStepIndex + 1}: <b>{ownerSite.GetCurrentExpectedName()}</b>.");
+                    return;
+                }
+
                 // Jika tombol X controller ditekan jauh dari socket, jatuhkan komponen dengan aman
                 if (!installed && GamepadInput.GetInteractDown())
                 {
@@ -227,12 +256,13 @@ public class AssemblyComponentItem : MonoBehaviour
 
         Transform player = FindPlayerTransform();
         bool inRange = player != null && Vector3.Distance(player.position, transform.position) <= pickupRange;
-        bool canPick = inRange && CurrentlyCarried == null
-            && (ownerSite == null || (!ownerSite.HasPendingPuzzle && ownerSite.FindNearestPickup(player.position) == this))
+        bool isNearestPickup = inRange && (ownerSite == null || (!ownerSite.HasPendingPuzzle && ownerSite.FindNearestPickup(player.position) == this))
             && PowerPlantController.FindNearestBroken(player.position, 6.5f) == null;
+        bool canPick = isNearestPickup && CurrentlyCarried == null;
+        bool canSwap = isNearestPickup && CurrentlyCarried != null && CurrentlyCarried != this;
 
-        ApplyEmissionHighlight(canPick);
-        RefreshLabel(canPick);
+        ApplyEmissionHighlight(canPick || canSwap || (ownerSite != null && ownerSite.CurrentStepIndex == stepOrder));
+        RefreshLabel(canPick, canSwap);
 
         if (canPick && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
         {
@@ -262,7 +292,15 @@ public class AssemblyComponentItem : MonoBehaviour
         if (floatingLabel != null) floatingLabel.gameObject.SetActive(false);
 
         if (ownerSite != null)
+        {
             ownerSite.PlayAssemblyClip(true);
+            if (ownerSite.CurrentStepIndex != stepOrder)
+            {
+                string keyHint = GamepadInput.IsUsingController ? "[O] lepas / [X] tukar" : "[Q] lepas / [E] di item benar untuk tukar";
+                TycoonManager.Instance?.hudManager?.ShowEducationToast(
+                    $"Ini Langkah {stepOrder + 1} ({componentName}), sedangkan urutan sekarang Langkah {ownerSite.CurrentStepIndex + 1} (<b>{ownerSite.GetCurrentExpectedName()}</b>). Tekan {keyHint}!");
+            }
+        }
     }
 
     public void DropSafely()
@@ -382,20 +420,28 @@ public class AssemblyComponentItem : MonoBehaviour
         }
     }
 
-    void RefreshLabel(bool showPickupPrompt)
+    void RefreshLabel(bool showPickupPrompt, bool showSwapPrompt = false)
     {
         if (floatingLabel == null) return;
         bool isNeededNow = ownerSite == null || ownerSite.CurrentStepIndex == stepOrder;
-        bool shouldShow = !IsInstalled && !IsCarried && (isNeededNow || showPickupPrompt);
+        bool shouldShow = !IsInstalled && !IsCarried && (isNeededNow || showPickupPrompt || showSwapPrompt);
         if (floatingLabel.gameObject.activeSelf != shouldShow)
             floatingLabel.gameObject.SetActive(shouldShow);
         if (!shouldShow) return;
 
-        string stepTag = $"<color=#A9BCC4>Langkah {stepOrder + 1}</color>";
-        if (showPickupPrompt)
+        string stepTag = isNeededNow
+            ? $"<color=#FFE066>★ LANGKAH {stepOrder + 1} (GILIRAN INI)</color>"
+            : $"<color=#A9BCC4>Langkah {stepOrder + 1} (Menunggu)</color>";
+        string keyHint = GamepadInput.IsUsingController ? "[X]" : "[E]";
+
+        if (showSwapPrompt)
         {
-            string keyHint = GamepadInput.IsUsingController ? "[X]" : "[E]";
-            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#80FFAA>Tekan {keyHint} Ambil</color></size>";
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#7CEBFF>Tekan {keyHint} Tukar Item</color></size>";
+        }
+        else if (showPickupPrompt)
+        {
+            string col = isNeededNow ? "#80FFAA" : "#FFD166";
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color={col}>Tekan {keyHint} Ambil</color></size>";
         }
         else
         {

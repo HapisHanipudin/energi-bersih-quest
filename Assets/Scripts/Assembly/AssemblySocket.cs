@@ -103,9 +103,10 @@ public class AssemblySocket : MonoBehaviour
         {
             errorFlashTimer = 0.9f;
             bool wrongOrder = ownerSite.CurrentStepIndex != stepIndex;
+            string dropHint = GamepadInput.IsUsingController ? "[O] lepas / [X] tukar di item benar" : "[Q] lepas / [E] langsung di item benar untuk tukar";
             string reason = wrongOrder
-                ? $"Urutan salah! Selesaikan Langkah {ownerSite.CurrentStepIndex + 1} ({ownerSite.GetCurrentExpectedName()}) terlebih dahulu."
-                : $"Komponen tidak cocok! Socket ini membutuhkan <b>{expectedComponentName}</b> (kamu membawa {item.componentName}).";
+                ? $"Urutan salah! Selesaikan Langkah {ownerSite.CurrentStepIndex + 1} (<b>{ownerSite.GetCurrentExpectedName()}</b>) dahulu. Tekan {dropHint}."
+                : $"Komponen tidak cocok! Socket butuh <b>{expectedComponentName}</b> (bawaan: {item.componentName}). Tekan {dropHint}.";
             ownerSite.ReportAssemblyError(reason);
             return;
         }

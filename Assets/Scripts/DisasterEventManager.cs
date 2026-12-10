@@ -51,23 +51,6 @@ public class DisasterEventManager : MonoBehaviour
             pausedSite = null;
         }
 
-        if (GameSettings.DemoMode)
-        {
-            if (pausedSite != null)
-            {
-                pausedSite.ResumeFromDisaster();
-                pausedSite = null;
-            }
-            if (eventInProgress)
-            {
-                StopAllCoroutines();
-                eventInProgress = false;
-                if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null && TycoonManager.Instance.hudManager.disasterAlertPanel != null)
-                    TycoonManager.Instance.hudManager.disasterAlertPanel.SetActive(false);
-            }
-            return;
-        }
-
         if (HomeScreenManager.IsAtHome) return;
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         if (PauseMenu.IsPaused) return;

@@ -39,15 +39,15 @@ public static class HudStyler
         var root = canvasGo.transform;
 
         // --- Top left: EcoCoin card (Warm Cream) ---
-        var coinCard = ThemeUI.CreateCard("CoinCard", root, new Vector2(0, 1), new Vector2(28, -28), new Vector2(336, 130), false);
+        var coinCard = ThemeUI.CreateCard("CoinCard", root, new Vector2(0, 1), new Vector2(28, -28), new Vector2(396, 130), false);
         coinCard.pivot = new Vector2(0, 1);
         var coinBadge = ThemeUI.CreateCircleBadge("CoinIcon", coinCard, ThemeUI.Colors.SolarGold, new Vector2(0, 1), new Vector2(22, -22), 62f);
         coinBadge.rectTransform.pivot = new Vector2(0, 1);
         ThemeUI.CreateIcon("CoinGlyph", coinBadge.transform, ThemeIcons.IconKind.Coin, ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36, 36));
-        ThemeUI.CreateLabel("CoinKicker", coinCard, "ECOCOIN", 14, FontStyles.Bold, ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(98, -20), new Vector2(216, 22)).characterSpacing = 6;
-        hud.coinsText = ThemeUI.CreateLabel("CoinsText", coinCard, "100", 42, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(98, -62), new Vector2(216, 52));
+        ThemeUI.CreateLabel("CoinKicker", coinCard, "ECOCOIN", 15, FontStyles.Bold, ThemeUI.Colors.TextMuted, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(98, -18), new Vector2(276, 22)).characterSpacing = 6;
+        hud.coinsText = ThemeUI.CreateLabel("CoinsText", coinCard, "100", 44, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(98, -62), new Vector2(276, 52));
         hud.coinsText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        hud.incomeText = ThemeUI.CreateLabel("IncomeText", coinCard, "", 16, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -96), new Vector2(296, 24));
+        hud.incomeText = ThemeUI.CreateLabel("IncomeText", coinCard, "", 17, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(22, -96), new Vector2(356, 26));
 
         // --- Top center: clean energy progress + mission ---
         var prog = ThemeUI.CreateCard("ProgressCard", root, new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(620, 102), false);
@@ -61,17 +61,18 @@ public static class HudStyler
         hud.energySegments = ThemeUI.CreateSegmentedBar("EnergySegments", prog, new Vector2(0, 1), new Vector2(24, -66), new Vector2(572, 16), 5, 8f, 0, hud.segmentOnColor, hud.segmentOffColor);
         hud.energySegments[0].transform.parent.GetComponent<RectTransform>().pivot = new Vector2(0, 1);
 
-        // --- Top left below CoinCard: mission card ---
-        var mission = ThemeUI.CreateCard("MissionPill", root, new Vector2(0, 1), new Vector2(28, -170), new Vector2(336, 122), false);
+        // --- Top left below CoinCard: mission card (diperbesar & lebih jelas) ---
+        var mission = ThemeUI.CreateCard("MissionPill", root, new Vector2(0, 1), new Vector2(28, -170), new Vector2(396, 144), false);
         mission.pivot = new Vector2(0, 1);
-        var tag = ThemeUI.CreateSlicedBox("MissionTag", mission, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0, 1), new Vector2(16, -12), new Vector2(86, 30));
+        var tag = ThemeUI.CreateSlicedBox("MissionTag", mission, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0, 1), new Vector2(18, -14), new Vector2(128, 32));
         tag.pivot = new Vector2(0, 1);
-        var tagLbl = ThemeUI.CreateLabel("MissionTagText", tag, "MISI", 14, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86, 30));
+        var tagLbl = ThemeUI.CreateLabel("MissionTagText", tag, "MISI AKTIF", 14.5f, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124, 30));
         ThemeUI.AddTextShadow(tagLbl);
-        hud.objectiveText = ThemeUI.CreateLabel("ObjectiveText", mission, "", 17, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(16, -50), new Vector2(304, 60));
+        hud.objectiveText = ThemeUI.CreateLabel("ObjectiveText", mission, "", 19, FontStyles.Bold, ThemeUI.Colors.TextDark, TextAlignmentOptions.TopLeft, new Vector2(0, 1), new Vector2(18, -54), new Vector2(360, 78));
         hud.objectiveText.rectTransform.pivot = new Vector2(0, 1);
         hud.objectiveText.enableAutoSizing = true;
-        hud.objectiveText.fontSizeMin = 13; hud.objectiveText.fontSizeMax = 17;
+        hud.objectiveText.fontSizeMin = 15; hud.objectiveText.fontSizeMax = 19.5f;
+        hud.objectiveText.lineSpacing = 4f;
 
         // --- Top right: live weather ---
         var weather = ThemeUI.CreateCard("WeatherCard", root, new Vector2(1, 1), new Vector2(-28, -28), new Vector2(500, 114), false);
@@ -80,15 +81,15 @@ public static class HudStyler
         hud.weatherText.rectTransform.pivot = new Vector2(0, 1);
         hud.weatherText.lineSpacing = 10;
 
-        // --- Crosshair & controls ---
+        // --- Crosshair & controls (diperbesar & lebih mudah dibaca) ---
         Img("Crosshair", root, circle, new Color(1, 1, 1, 0.8f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
-        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 24), new Vector2(512, 54), false);
+        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 24), new Vector2(676, 68), false);
         hint.pivot = new Vector2(0, 0);
         var hintLbl = ThemeUI.CreateLabel("ControlsHintText", hint,
-            "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
-            "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda",
-            12.5f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(490, 44));
-        hintLbl.lineSpacing = 4f;
+            "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi/Tukar  •  <b>Q</b> Lepas Item\n" +
+            "<color=#1C4F12><b>T</b></color> Skill Tree  •  <b>Tab</b> Codex  •  <b>K</b> Kuis  •  <b>U</b> Upgrade  •  <b>P</b> Rebirth  •  <b>H</b> Panduan  •  <b>Esc</b> Jeda",
+            14.5f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(652, 56));
+        hintLbl.lineSpacing = 5f;
 
         // --- Toast: energy fact (Deep forest green banner) ---
         var toast = ThemeUI.CreateSlicedBox("ToastPanel", root, ThemeUI.CardSprite, ThemeUI.Colors.ToastBg, new Vector2(0.5f, 0), new Vector2(0, 106), new Vector2(860, 116));

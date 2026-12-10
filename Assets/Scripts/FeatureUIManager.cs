@@ -20,7 +20,7 @@ public class FeatureUIManager : MonoBehaviour
     public static bool IsPhaseOverlayOpen =>
         EnergyCodexUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen ||
         EnergyQuizUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || PakKadesNPC.IsOpen ||
-        ExtendedDisasterManager.IsMitigationOpen;
+        ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen;
 
     public bool IsAnyModalOpen { get; private set; }
 
