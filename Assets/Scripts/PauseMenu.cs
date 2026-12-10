@@ -113,6 +113,22 @@ public class PauseMenu : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    public void UnstuckPlayer()
+    {
+        Click();
+        PlayerController player = FindObjectOfType<PlayerController>();
+        if (player != null)
+        {
+            player.RespawnAtStart();
+        }
+        Resume();
+        if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
+        {
+            TycoonManager.Instance.hudManager.ShowEducationToast(
+                GameSettings.Tr("Karakter dikembalikan ke posisi awal (Unstuck).", "Character returned to starting position (Unstuck)."));
+        }
+    }
+
     public void RestartFromPause()
     {
         if (FeatureUIManager.Instance != null)
@@ -198,11 +214,12 @@ public class PauseMenu : MonoBehaviour
         pausePanel = overlay.gameObject;
 
         // Tall narrow cream card matching the reference PNG's Pause / Options menu
-        var card = ThemeUI.CreateRibbonCard("PauseCard", overlay, "JEDA / PAUSE", new Vector2(390f, 735f), 250f, Resume);
+        var card = ThemeUI.CreateRibbonCard("PauseCard", overlay, "JEDA / PAUSE", new Vector2(390f, 760f), 250f, Resume);
 
         var items = new (string label, ThemeUI.ButtonRole role, UnityEngine.Events.UnityAction action)[]
         {
             ("LANJUTKAN", ThemeUI.ButtonRole.Primary, Resume),
+            ("UNSTUCK (KE AWAL)", ThemeUI.ButtonRole.Secondary, UnstuckPlayer),
             ("UPGRADES", ThemeUI.ButtonRole.Secondary, OpenUpgradesFromPause),
             ("LOG MISI", ThemeUI.ButtonRole.Secondary, OpenMissionFromPause),
             ("SIMPAN GAME", ThemeUI.ButtonRole.Secondary, OpenSaveFromPause),
@@ -215,14 +232,14 @@ public class PauseMenu : MonoBehaviour
             ("KELUAR", ThemeUI.ButtonRole.Danger, QuitGameFromPause)
         };
 
-        float y = -74f;
+        float y = -68f;
         for (int i = 0; i < items.Length; i++)
         {
             var btn = ThemeUI.CreateGlossyButton("PauseBtn_" + i, card, items[i].label,
-                new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(316f, 47f),
-                items[i].role, items[i].action, 17f);
+                new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(316f, 44f),
+                items[i].role, items[i].action, 16f);
             btn.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
-            y -= 57f;
+            y -= 54f;
         }
     }
 

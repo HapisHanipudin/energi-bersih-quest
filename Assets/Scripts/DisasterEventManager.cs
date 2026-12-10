@@ -101,6 +101,7 @@ public class DisasterEventManager : MonoBehaviour
     {
         if (targetPlant == null) yield break;
         eventInProgress = true;
+        GamepadInput.TriggerRumble(type == DisasterType.GempaBumi ? 0.95f : 0.70f, 0.65f, 3.2f);
         pausedSite = BuildSiteController.ActiveSite;
         if (pausedSite != null) pausedSite.PauseForDisaster();
 
