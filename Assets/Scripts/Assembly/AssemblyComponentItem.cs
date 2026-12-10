@@ -169,7 +169,14 @@ public class AssemblyComponentItem : MonoBehaviour
         {
             UpdateCarriedTransform();
 
-            if (!disasterPaused && (Input.GetKeyDown(KeyCode.Q) || GamepadInput.GetCancelDown()))
+            // Tetap izinkan drop komponen (Q / Lingkaran / X) meskipun sedang terjadi bencana!
+            if (Input.GetKeyDown(KeyCode.Q) || GamepadInput.GetCancelDown())
+            {
+                DropSafely();
+                return;
+            }
+
+            if (disasterPaused && GamepadInput.GetInteractDown())
             {
                 DropSafely();
                 return;
@@ -177,9 +184,16 @@ public class AssemblyComponentItem : MonoBehaviour
 
             if (!disasterPaused && (Input.GetKeyDown(KeyCode.E) || GamepadInput.GetInteractDown()))
             {
+                bool installed = false;
                 if (ownerSite != null)
                 {
                     ownerSite.TryInteractWithCarried(this);
+                    installed = CurrentlyCarried != this;
+                }
+                // Jika tombol X controller ditekan jauh dari socket, jatuhkan komponen dengan aman
+                if (!installed && GamepadInput.GetInteractDown())
+                {
+                    DropSafely();
                 }
             }
             return;
@@ -371,10 +385,17 @@ public class AssemblyComponentItem : MonoBehaviour
     void RefreshLabel(bool showPickupPrompt)
     {
         if (floatingLabel == null) return;
+        bool isNeededNow = ownerSite == null || ownerSite.CurrentStepIndex == stepOrder;
+        bool shouldShow = !IsInstalled && !IsCarried && (isNeededNow || showPickupPrompt);
+        if (floatingLabel.gameObject.activeSelf != shouldShow)
+            floatingLabel.gameObject.SetActive(shouldShow);
+        if (!shouldShow) return;
+
         string stepTag = $"<color=#A9BCC4>Langkah {stepOrder + 1}</color>";
         if (showPickupPrompt)
         {
-            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#80FFAA>Tekan [E] Ambil</color></size>";
+            string keyHint = GamepadInput.IsUsingController ? "[X]" : "[E]";
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#80FFAA>Tekan {keyHint} Ambil</color></size>";
         }
         else
         {

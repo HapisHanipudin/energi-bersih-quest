@@ -82,7 +82,9 @@ public class EnergyCodexUI : MonoBehaviour
 
     void Update()
     {
-        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay || Input.GetKeyDown(KeyCode.Escape)))
+        // Tutup otomatis jika user masuk PauseMenu atau HomeScreen atau tekan Esc/Lingkaran/Segitiga
+        if (IsOpen && (PauseMenu.IsPaused || HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay
+            || Input.GetKeyDown(KeyCode.Escape) || GamepadInput.GetCancelDown()))
         {
             SetOpen(false);
             return;
@@ -99,7 +101,7 @@ public class EnergyCodexUI : MonoBehaviour
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen)
             return;
 
-        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B))
+        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B) || GamepadInput.GetCodexToggleDown())
         {
             SetOpen(!IsOpen);
         }

@@ -198,13 +198,14 @@ public class FeatureUIManager : MonoBehaviour
         var tm = TycoonManager.Instance;
         if (tm == null || (tm.hudManager != null && tm.hudManager.IsVictoryOpen)) return;
 
-        if (Input.GetKeyDown(GameSettings.KeyUpgrades))
+        if (Input.GetKeyDown(GameSettings.KeyUpgrades) || GamepadInput.GetUpgradeToggleDown())
         {
             if (PowerPlantUpgradeManager.Instance?.HasNearbyUpgradeablePlant() != true)
                 OpenUpgrades();
         }
-        else if (Input.GetKeyDown(GameSettings.KeyMissionLog) &&
+        else if ((Input.GetKeyDown(GameSettings.KeyMissionLog) &&
             (GameSettings.KeyMissionLog != KeyCode.M || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+            || GamepadInput.GetMissionLogDown())
         {
             OpenMissionLog();
         }

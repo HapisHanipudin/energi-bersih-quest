@@ -207,7 +207,8 @@ public class AssemblySocket : MonoBehaviour
 
         if (socketLabel != null)
         {
-            socketLabel.gameObject.SetActive(isCurrentStep || near || errorFlashTimer > 0f);
+            // Hanya tampilkan label socket untuk langkah yang sedang dibutuhkan agar layar tidak penuh teks
+            socketLabel.gameObject.SetActive(isCurrentStep || errorFlashTimer > 0f);
             socketLabel.text = statusText;
         }
     }

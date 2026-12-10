@@ -265,11 +265,17 @@ public class PlayerController : MonoBehaviour
 
     void HandleOrbitGamepadInput()
     {
+        // R1 = Zoom Dekat, R2 = Zoom Jauh
+        if (GamepadInput.GetR1Held())
+            cameraDistance = Mathf.Clamp(cameraDistance - 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
+        if (GamepadInput.GetR2Held())
+            cameraDistance = Mathf.Clamp(cameraDistance + 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
+
         Vector2 look = GamepadInput.GetLookStick();
         if (look.sqrMagnitude <= 0.0001f) return;
 
         float sens = GameSettings.MouseSensitivity;
-        float speed = 95f * Mathf.Clamp(sens * 0.55f, 0.5f, 2.5f);
+        float speed = 110f * Mathf.Clamp(sens * 0.55f, 0.5f, 2.5f);
         camYaw += look.x * speed * Time.deltaTime;
         float invert = GameSettings.InvertY ? -1f : 1f;
         camPitch = Mathf.Clamp(camPitch - look.y * speed * 0.8f * invert * Time.deltaTime, -8f, 58f);
@@ -492,6 +498,8 @@ public class PlayerController : MonoBehaviour
     {
         shakeTimer = Mathf.Max(shakeTimer, duration);
         shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude);
+        float intensity = Mathf.Clamp01(magnitude * 2.5f);
+        GamepadInput.TriggerRumble(Mathf.Max(0.45f, intensity), Mathf.Max(0.30f, intensity * 0.8f), duration);
     }
 
     void UpdateCameraBob(bool movingOnGround, bool sprinting)
@@ -531,6 +539,16 @@ public class PlayerController : MonoBehaviour
         stepTimer = 2.6f / speed;
         if (TycoonManager.Instance != null)
             TycoonManager.Instance.PlaySfx(footstepClips[Random.Range(0, footstepClips.Length)], 0.35f);
+    }
+
+    public void SetSpawnPoint(Vector3 newPos, Quaternion newRot, bool teleportNow = true)
+    {
+        spawnPosition = newPos;
+        spawnRotation = newRot;
+        if (teleportNow)
+        {
+            RespawnAtStart();
+        }
     }
 
     public void RespawnAtStart()

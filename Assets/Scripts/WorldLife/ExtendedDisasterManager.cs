@@ -284,6 +284,7 @@ public class ExtendedDisasterManager : MonoBehaviour
     void StartHazard(HazardKind kind)
     {
         if (GameSettings.DemoMode || eventInProgress) return;
+        GamepadInput.TriggerRumble(0.80f, 0.55f, 2.5f);
         if (activeRoutine != null) StopCoroutine(activeRoutine);
         activeRoutine = StartCoroutine(RunHazard(kind));
         if (!eventInProgress) activeRoutine = null;
