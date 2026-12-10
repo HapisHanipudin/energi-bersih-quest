@@ -497,10 +497,12 @@ public class HUDManager : MonoBehaviour
 
         if (levelText == null || xpFill == null)
         {
-            var card = ThemeUI.CreateCard("LevelCard", parent, anchor, new Vector2(-22f, top), new Vector2(238f, 55f), false);
+            float xOff = parent == transform ? -28f : 0f;
+            float yOff = parent == transform ? -152f : -10f;
+            var card = ThemeUI.CreateCard("LevelCard", parent, anchor, new Vector2(xOff, yOff), new Vector2(280f, 56f), false);
             card.pivot = Vector2.one;
-            levelText = CreateProgressionLabel("LevelText", card, new Vector2(-14f, -5f), new Vector2(210f, 29f));
-            var track = CreateProgressionRect("XPTrack", card, Vector2.one, new Vector2(-14f, -38f), new Vector2(210f, 6f));
+            levelText = CreateProgressionLabel("LevelText", card, new Vector2(-14f, -6f), new Vector2(252f, 28f));
+            var track = CreateProgressionRect("XPTrack", card, Vector2.one, new Vector2(-14f, -40f), new Vector2(252f, 7f));
             var trackImage = track.gameObject.AddComponent<Image>();
             trackImage.color = ThemeUI.Colors.StarOff;
             trackImage.raycastTarget = false;
@@ -514,7 +516,7 @@ public class HUDManager : MonoBehaviour
             fill.raycastTarget = false;
             xpFill = fill.rectTransform;
         }
-        statusText = CreateProgressionLabel("ToastStatus", parent, new Vector2(-22f, top - 63f), new Vector2(340f, 36f), anchor);
+        statusText = CreateProgressionLabel("ToastStatus", parent, new Vector2(parent == transform ? -28f : 0f, parent == transform ? -314f : -172f), new Vector2(340f, 36f), anchor);
         statusText.color = ThemeUI.Colors.TextWhite;
         ThemeUI.AddTextShadow(statusText);
         statusText.gameObject.SetActive(false);
@@ -575,7 +577,7 @@ public class HUDManager : MonoBehaviour
         TMP_FontAsset sharedFont = coinsText != null ? coinsText.font : ThemeUI.FontBold;
         if (compassPanel == null)
         {
-            RectTransform card = ThemeUI.CreateCard("CompassPanel", transform, new Vector2(0f, 1f), new Vector2(28f, -326f), new Vector2(396f, 92f), false);
+            RectTransform card = ThemeUI.CreateCard("CompassPanel", transform, new Vector2(0f, 1f), new Vector2(28f, -318f), new Vector2(396f, 90f), false);
             card.pivot = new Vector2(0f, 1f);
             compassPanel = card.gameObject;
 
@@ -639,15 +641,15 @@ public class HUDManager : MonoBehaviour
             compassPanel.SetActive(false);
         }
 
-        // Banner Bawa Komponen Rakitan (muncul di atas ControlsHint saat pemain membawa komponen)
+        // Banner Bawa Komponen Rakitan (muncul di atas ControlsHint, sejajar 612px agar bebas tabrakan tengah)
         if (carryBannerPanel == null)
         {
-            RectTransform cb = ThemeUI.CreateCard("CarryBanner", transform, new Vector2(0f, 0f), new Vector2(28f, 102f), new Vector2(676f, 48f), false);
+            RectTransform cb = ThemeUI.CreateCard("CarryBanner", transform, new Vector2(0f, 0f), new Vector2(28f, 96f), new Vector2(612f, 48f), false);
             cb.pivot = new Vector2(0f, 0f);
             carryBannerPanel = cb.gameObject;
             carryBannerBg = cb.GetComponent<Image>();
-            carryBannerText = ThemeUI.CreateLabel("CarryText", cb, "", 15f, FontStyles.Bold, ThemeUI.Colors.TextDark,
-                TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(640f, 36f));
+            carryBannerText = ThemeUI.CreateLabel("CarryText", cb, "", 14f, FontStyles.Bold, ThemeUI.Colors.TextDark,
+                TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(580f, 36f));
             carryBannerText.rectTransform.pivot = new Vector2(0f, 0.5f);
             carryBannerPanel.SetActive(false);
         }
@@ -666,7 +668,7 @@ public class HUDManager : MonoBehaviour
             }
             else
             {
-                RectTransform rt = ThemeUI.CreateCard("RepairPromptPanel", transform, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(560f, 98f), false);
+                RectTransform rt = ThemeUI.CreateCard("RepairPromptPanel", transform, new Vector2(0.5f, 0f), new Vector2(0f, 154f), new Vector2(560f, 98f), false);
                 rt.pivot = new Vector2(0.5f, 0f);
                 rt.GetComponent<Image>().raycastTarget = true;
 
@@ -709,7 +711,7 @@ public class HUDManager : MonoBehaviour
             else
             {
                 RectTransform rt = ThemeUI.CreateSlicedBox("DisasterAlertPanel", transform, ThemeUI.BannerSprite,
-                    ThemeUI.Colors.BtnDangerNormal, new Vector2(0.5f, 1f), new Vector2(0f, -144f), new Vector2(820f, 62f));
+                    ThemeUI.Colors.BtnDangerNormal, new Vector2(0.5f, 1f), new Vector2(0f, -184f), new Vector2(780f, 62f));
                 rt.pivot = new Vector2(0.5f, 1f);
 
                 var warnIcon = ThemeUI.CreateIcon("DisasterWarnIcon", rt, ThemeIcons.IconKind.Warning, ThemeUI.Colors.GoldStar,

@@ -262,7 +262,7 @@ public class PowerGridManager : MonoBehaviour
 
         ThemeUI.EnsureAssets();
         RectTransform rt = ThemeUI.CreateCard("PowerGridStatusPill", canvas.transform, new Vector2(1f, 1f),
-            ResolvePillAnchoredPosition(canvas.transform), new Vector2(296f, 44f), false);
+            new Vector2(-28f, -218f), new Vector2(280f, 44f), false);
         rt.pivot = new Vector2(1f, 1f);
         hudPillRoot = rt.gameObject;
 
@@ -273,7 +273,7 @@ public class PowerGridManager : MonoBehaviour
             ThemeUI.Colors.TextWhite, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(16f, 16f));
 
         statusLabel = ThemeUI.CreateLabel("GridText", rt, "", 14.5f, FontStyles.Bold, ThemeUI.ActiveTextColor,
-            TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(238f, 32f));
+            TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(222f, 32f));
         statusLabel.rectTransform.pivot = new Vector2(1f, 0.5f);
         statusLabel.enableWordWrapping = false;
 

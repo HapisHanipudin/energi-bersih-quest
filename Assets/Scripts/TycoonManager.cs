@@ -338,6 +338,7 @@ public class TycoonManager : MonoBehaviour
         RecalculateEffectiveIncome();
         completedBuilds++;
         cleanEnergyPercent = Mathf.Clamp(cleanEnergyPercent + addedCleanPercent, 0f, 100f);
+        TechTreeManager.EnsureExists()?.AddResearchPoints(15);
 
         UpdateAtmosphere();
         NotifyStateChanged();

@@ -197,7 +197,7 @@ public class ImpactAndAchievementsManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         RectTransform card = ThemeUI.CreateCard("ImpactReadoutCard", cgo.transform, new Vector2(1f, 0f),
-            new Vector2(-28f, 24f), new Vector2(506f, 44f), false);
+            new Vector2(-28f, 86f), new Vector2(506f, 44f), false);
         card.pivot = new Vector2(1f, 0f);
         readoutCard = card.gameObject;
 

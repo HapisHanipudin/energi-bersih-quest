@@ -253,10 +253,10 @@ public class FeatureUIManager : MonoBehaviour
 
     void BuildFpsChip()
     {
-        var box = ThemeUI.CreateCard("FpsChip", canvasRoot, new Vector2(1f, 0f), new Vector2(-28f, 28f), new Vector2(130f, 38f), false);
-        box.pivot = new Vector2(1f, 0f);
-        fpsText = ThemeUI.CreateLabel("FpsText", box, "60 FPS", 16f, FontStyles.Bold, ThemeUI.Colors.TextDark,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 34f));
+        var box = ThemeUI.CreateCard("FpsChip", canvasRoot, new Vector2(1f, 1f), new Vector2(-28f, -270f), new Vector2(130f, 36f), false);
+        box.pivot = new Vector2(1f, 1f);
+        fpsText = ThemeUI.CreateLabel("FpsText", box, "60 FPS", 15f, FontStyles.Bold, ThemeUI.Colors.TextDark,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 30f));
         fpsChip = box.gameObject;
         fpsChip.SetActive(GameSettings.ShowFps);
     }

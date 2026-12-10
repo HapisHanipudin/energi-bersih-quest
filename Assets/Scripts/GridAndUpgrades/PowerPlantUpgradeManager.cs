@@ -457,9 +457,9 @@ public class PowerPlantUpgradeManager : MonoBehaviour
         if (canvas == null) return;
 
         ThemeUI.EnsureAssets();
-        // Ditempatkan di y=90 agar tidak bertabrakan dengan QuickActionsBar (y=24..78)
+        // Ditempatkan di y=154 agar 100% bebas dari CarryBanner (y=96..144) & QuickActionsBar/ImpactCard (y=24..130)
         RectTransform rt = ThemeUI.CreateCard("PlantUpgradePromptPill", canvas.transform, new Vector2(0.5f, 0f),
-            new Vector2(0f, 90f), new Vector2(700f, 48f), false);
+            new Vector2(0f, 154f), new Vector2(680f, 48f), false);
         rt.pivot = new Vector2(0.5f, 0f);
         promptRoot = rt.gameObject;
 

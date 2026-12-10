@@ -61,8 +61,8 @@ public static class HudStyler
         hud.energySegments = ThemeUI.CreateSegmentedBar("EnergySegments", prog, new Vector2(0, 1), new Vector2(24, -66), new Vector2(572, 16), 5, 8f, 0, hud.segmentOnColor, hud.segmentOffColor);
         hud.energySegments[0].transform.parent.GetComponent<RectTransform>().pivot = new Vector2(0, 1);
 
-        // --- Top left below CoinCard: mission card (diperbesar & lebih jelas) ---
-        var mission = ThemeUI.CreateCard("MissionPill", root, new Vector2(0, 1), new Vector2(28, -170), new Vector2(396, 144), false);
+        // --- Top left below CoinCard: mission card (diperbesar & sejajar 396px) ---
+        var mission = ThemeUI.CreateCard("MissionPill", root, new Vector2(0, 1), new Vector2(28, -168), new Vector2(396, 140), false);
         mission.pivot = new Vector2(0, 1);
         var tag = ThemeUI.CreateSlicedBox("MissionTag", mission, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0, 1), new Vector2(18, -14), new Vector2(128, 32));
         tag.pivot = new Vector2(0, 1);
@@ -81,18 +81,18 @@ public static class HudStyler
         hud.weatherText.rectTransform.pivot = new Vector2(0, 1);
         hud.weatherText.lineSpacing = 10;
 
-        // --- Crosshair & controls (diperbesar & lebih mudah dibaca) ---
+        // --- Crosshair & controls (diperbesar, lebar 612px agar tidak bersinggungan dengan tengah/kanan) ---
         Img("Crosshair", root, circle, new Color(1, 1, 1, 0.8f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
-        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 24), new Vector2(676, 68), false);
+        var hint = ThemeUI.CreateCard("ControlsHint", root, new Vector2(0, 0), new Vector2(28, 24), new Vector2(612, 64), false);
         hint.pivot = new Vector2(0, 0);
         var hintLbl = ThemeUI.CreateLabel("ControlsHintText", hint,
-            "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi/Tukar  •  <b>Q</b> Lepas Item\n" +
+            "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi/Tukar  •  <b>Q</b> Lepas\n" +
             "<color=#1C4F12><b>T</b></color> Skill Tree  •  <b>Tab</b> Codex  •  <b>K</b> Kuis  •  <b>U</b> Upgrade  •  <b>P</b> Rebirth  •  <b>H</b> Panduan  •  <b>Esc</b> Jeda",
-            14.5f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(652, 56));
-        hintLbl.lineSpacing = 5f;
+            13.8f, FontStyles.Normal, ThemeUI.Colors.TextDark, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(588, 52));
+        hintLbl.lineSpacing = 4.5f;
 
-        // --- Toast: energy fact (Deep forest green banner) ---
-        var toast = ThemeUI.CreateSlicedBox("ToastPanel", root, ThemeUI.CardSprite, ThemeUI.Colors.ToastBg, new Vector2(0.5f, 0), new Vector2(0, 106), new Vector2(860, 116));
+        // --- Toast: energy fact (y=214 agar 100% bebas dari ControlsHint, CarryBanner & UpgradePrompt) ---
+        var toast = ThemeUI.CreateSlicedBox("ToastPanel", root, ThemeUI.CardSprite, ThemeUI.Colors.ToastBg, new Vector2(0.5f, 0), new Vector2(0, 214), new Vector2(820, 108));
         toast.pivot = new Vector2(0.5f, 0);
         toast.gameObject.AddComponent<CanvasGroup>();
         var toastRibbon = ThemeUI.CreateSlicedBox("ToastRibbon", toast, ThemeUI.RibbonSprite, ThemeUI.Colors.ToastKicker, new Vector2(0, 1), new Vector2(24, 12), new Vector2(260, 38));
@@ -105,8 +105,8 @@ public static class HudStyler
         hud.toastPanel = toast.gameObject;
         toast.gameObject.SetActive(false);
 
-        // --- Completed chip ---
-        var badge = ThemeUI.CreateSlicedBox("CompletedBadge", root, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0.5f, 1), new Vector2(0, -214), new Vector2(320, 40));
+        // --- Completed chip (auto-hide 5.5s, sejajar di bawah PrestigeIslandBadge) ---
+        var badge = ThemeUI.CreateSlicedBox("CompletedBadge", root, ThemeUI.RibbonSprite, ThemeUI.Colors.GreenRibbon, new Vector2(0.5f, 1), new Vector2(0, -184), new Vector2(340, 40));
         badge.pivot = new Vector2(0.5f, 1);
         var badgeLbl = ThemeUI.CreateLabel("CompletedBadgeText", badge, "SDG 7 tercapai | Esc untuk menu", 15, FontStyles.Bold, ThemeUI.Colors.TextWhite, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 40));
         ThemeUI.AddTextShadow(badgeLbl);
