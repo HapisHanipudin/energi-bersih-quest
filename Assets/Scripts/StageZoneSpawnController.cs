@@ -5,27 +5,166 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Mengelola 5 pulau bertema (Zona 1–5) saat runtime:
-/// - Menyediakan helper multi-terrain <see cref="SampleTerrainHeight"/> agar objek di Zona 1–5
-///   selalu menapak tepat di atas terrain masing-masing (tidak pernah tenggelam ke y = -6 atau mengambang di atap).
-/// - Menggunakan 4 pulau bertema yang sudah di-bake pada scene (<c>ThemedZoneIslands_Root</c>) atau membangun fallback aman jika belum ada.
-/// - Menonaktifkan tembok batas Pulau 1 agar 4 jembatan antar pulau selalu dapat dilintasi bebas.
-/// - Memasang Collector tersinkronisasi di setiap pulau serta memindahkan spawn, BuyPad, BuildSite, dan EnergyOrb
-///   rapi di dalam plaza datar (radius &lt;= 18m) saat pemain memilih Stage 2–5.
+/// - Menyiapkan terrain, collector tersinkronisasi, dan jembatan antar pulau sesuai level yang terbuka (minimal 2 bintang).
+/// - Menonaktifkan seluruh situs legacy (PilotSiteController, Zone5GeothermalSite, EndgameResearchSite) agar tidak ada
+///   tombol, lingkaran, atau model pembangkit asing di pulau manapun (termasuk Pulau 1).
+/// - Menyusun roster 5 pembangkit yang bisa dirakit per pulau secara bertahap (dasar dulu, lalu lanjutan muncul).
+/// - Mempertahankan model pembangkit yang sudah selesai dibangun pada seluruh pulau yang telah dituntaskan.
+/// - Mendeteksi sentuhan air laut di luar pulau untuk mengembalikan pemain ke titik spawn pulau aktif.
 /// </summary>
 public class StageZoneSpawnController : MonoBehaviour
 {
+    public const bool SuppressLegacyStandaloneSites = true;
+
     private const string RootName = "ThemedZoneIslands_Root";
     private const float BaseY = -6f;
     private const float MaxHeight = 24f;
     private const int HeightRes = 65;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    public static StageZoneSpawnController Instance { get; private set; }
+
+    private static int lastConfiguredSceneHandle = -1;
+    private static Transform cachedOceanTransform;
+
+    // Posisi pad, buildAnchor, dan sudut rotasi Y khusus tiap pulau agar bebas dari jalan & pas menghadap air/sungai!
+    static void GetIslandLayoutOffsets(int stageIdx, out Vector3[] padOffsets, out Vector3[] buildOffsets, out float[] buildYaws)
+    {
+        switch (stageIdx)
+        {
+            case 1: // Pulau 2 (Bukit Angin): jalan di Barat (localX [-34..-2], z=0) & Collector di (-14, 0) -> 4 titik di samping jalan!
+                padOffsets = new[]
+                {
+                    new Vector3(6.5f, 0f, 5.5f),
+                    new Vector3(6.5f, 0f, -5.5f),
+                    new Vector3(-1.5f, 0f, 7.5f),
+                    new Vector3(-1.5f, 0f, -7.5f)
+                };
+                buildOffsets = new[]
+                {
+                    new Vector3(11.5f, 0f, 9.5f),
+                    new Vector3(11.5f, 0f, -9.5f),
+                    new Vector3(-3.0f, 0f, 13.0f),
+                    new Vector3(-3.0f, 0f, -13.0f)
+                };
+                buildYaws = new[] { 0f, 0f, 0f, 0f };
+                break;
+
+            case 2: // Pulau 3 (Sungai Hulu): jalan di Timur (localX [+2..+34], z=0) & sungai di selatan (localZ [-21.6..-14.4])
+                    // Slot 2 (PLTMH Mikrohidro) diputar -90 deg agar roda kincir menghadap Selatan langsung masuk ke air sungai!
+                padOffsets = new[]
+                {
+                    new Vector3(-5.5f, 0f, 5.5f),
+                    new Vector3(3.5f, 0f, 6.0f),
+                    new Vector3(-8.5f, 0f, -8.5f),
+                    new Vector3(5.5f, 0f, -5.5f),
+                    new Vector3(-8.0f, 0f, 0.0f)
+                };
+                buildOffsets = new[]
+                {
+                    new Vector3(-10.5f, 0f, 9.5f),
+                    new Vector3(6.5f, 0f, 11.5f),
+                    new Vector3(-10.0f, 0f, -13.6f),
+                    new Vector3(10.5f, 0f, -8.5f),
+                    new Vector3(-14.0f, 0f, 0.0f)
+                };
+                buildYaws = new[] { 0f, 0f, -90f, 0f, 0f };
+                break;
+
+            case 3: // Pulau 4 (Pesisir): laguna pantai dangkal meliuk-liuk di tengah-selatan (localZ ~ -11.5 +- 6.8)
+                    // Slot 0 (PLTB) di darat barat laut; Slot 1 (PLTMH, -90 deg), 2 (Gelombang), 3 (Osmotik), 4 (OTEC) tepat di tepi/dalam air pantai!
+                padOffsets = new[]
+                {
+                    new Vector3(-7.5f, 0f, 10.0f),
+                    new Vector3(-14.5f, 0f, 1.5f),
+                    new Vector3(-6.5f, 0f, -1.5f),
+                    new Vector3(6.5f, 0f, -1.5f),
+                    new Vector3(15.0f, 0f, 1.5f)
+                };
+                buildOffsets = new[]
+                {
+                    new Vector3(-13.5f, 0f, 13.5f),
+                    new Vector3(-14.5f, 0f, -6.4f),
+                    new Vector3(-7.5f, 0f, -11.5f),
+                    new Vector3(10.5f, 0f, -8.2f),
+                    new Vector3(16.5f, 0f, -10.5f)
+                };
+                buildYaws = new[] { 0f, -90f, 0f, 0f, 0f };
+                break;
+
+            default: // Pulau 5 (Kawah Vulkanik): jalan Selatan-Utara tepat di x=0 & kolam lava di (0, +24) -> semua di sisi kiri/kanan!
+                padOffsets = new[]
+                {
+                    new Vector3(-5.5f, 0f, -5.5f),
+                    new Vector3(5.5f, 0f, -5.5f),
+                    new Vector3(-6.5f, 0f, 2.5f),
+                    new Vector3(6.5f, 0f, 2.5f),
+                    new Vector3(-5.5f, 0f, 10.0f)
+                };
+                buildOffsets = new[]
+                {
+                    new Vector3(-11.0f, 0f, -8.5f),
+                    new Vector3(11.0f, 0f, -8.5f),
+                    new Vector3(-13.5f, 0f, 3.5f),
+                    new Vector3(13.5f, 0f, 3.5f),
+                    new Vector3(-11.0f, 0f, 13.5f)
+                };
+                buildYaws = new[] { 0f, 0f, 0f, 0f, 0f };
+                break;
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()
     {
-        if (FindObjectOfType<StageZoneSpawnController>() != null) return;
+        if (Instance != null || FindObjectOfType<StageZoneSpawnController>() != null) return;
         GameObject host = new GameObject("StageZoneSpawnController");
         DontDestroyOnLoad(host);
         host.AddComponent<StageZoneSpawnController>();
+    }
+
+    public static Vector3 GetIslandCenter(int stageIdx)
+    {
+        switch (stageIdx)
+        {
+            case 0: return Vector3.zero;
+            case 1: return new Vector3(94f, 0f, 12f);
+            case 2: return new Vector3(-94f, 0f, 4f);
+            case 3: return new Vector3(0f, 0f, -96f);
+            default: return new Vector3(0f, 0f, 98f);
+        }
+    }
+
+    public static void GetStageSpawnInfo(int stageIdx, out Vector3 center, out Vector3 spawnXZ, out float yaw, out string label)
+    {
+        center = GetIslandCenter(stageIdx);
+        switch (stageIdx)
+        {
+            case 1:
+                spawnXZ = new Vector3(70f, 0f, 12f);
+                yaw = 90f;
+                label = "Zona 2: Bukit Angin";
+                break;
+            case 2:
+                spawnXZ = new Vector3(-70f, 0f, 4f);
+                yaw = -90f;
+                label = "Zona 3: Sungai Hulu";
+                break;
+            case 3:
+                spawnXZ = new Vector3(0f, 0f, -72f);
+                yaw = 180f;
+                label = "Zona 4: Pesisir";
+                break;
+            case 4:
+                spawnXZ = new Vector3(0f, 0f, 74f);
+                yaw = 0f;
+                label = "Zona 5: Kawah Vulkanik";
+                break;
+            default:
+                spawnXZ = Vector3.zero;
+                yaw = 0f;
+                label = "Zona 1: Desa Pusat";
+                break;
+        }
     }
 
     /// <summary>
@@ -61,183 +200,518 @@ public class StageZoneSpawnController : MonoBehaviour
         return bestY > float.NegativeInfinity ? bestY : fallbackY;
     }
 
+    /// <summary>
+    /// Mengembalikan true apabila pemain menyentuh air laut di luar daratan pulau (bukan sungai internal pulau).
+    /// </summary>
+    public static bool IsTouchingOuterOcean(Vector3 playerPos)
+    {
+        if (cachedOceanTransform == null)
+        {
+            GameObject ocean = GameObject.Find("Ocean_Water")
+                ?? GameObject.Find("Ocean")
+                ?? GameObject.Find("WaterPlane")
+                ?? GameObject.Find("Sea");
+            if (ocean != null) cachedOceanTransform = ocean.transform;
+        }
+
+        float oceanY = cachedOceanTransform != null ? cachedOceanTransform.position.y : -0.85f;
+        if (playerPos.y > oceanY + 0.18f)
+            return false;
+
+        // Kecualikan sungai dangkal di dalam Pulau 1 (x ~ -16, z dalam [-34..34])
+        if (Mathf.Abs(playerPos.x + 16f) < 3.6f && Mathf.Abs(playerPos.z + 0.75f) < 34f && playerPos.y > oceanY - 0.35f)
+            return false;
+
+        // Kecualikan alur sungai internal di dalam Pulau 3 (Sungai Hulu)
+        Vector2 pXZ = new Vector2(playerPos.x, playerPos.z);
+        Vector2 z3Center = new Vector2(-94f, 4f);
+        if (Vector2.Distance(pXZ, z3Center) < 33f && playerPos.y > oceanY - 0.50f)
+            return false;
+
+        // Kecualikan air pantai / laguna dangkal di dalam Pulau 4 (Pesisir) agar pemain tidak di-respawn di pantai dalam pulau
+        Vector2 z4Center = new Vector2(0f, -96f);
+        if (Vector2.Distance(pXZ, z4Center) < 35f && playerPos.y > oceanY - 0.40f)
+            return false;
+
+        return true;
+    }
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
     void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
-        StartCoroutine(SetupCurrentSceneRoutine());
+        BindProgressEvents();
+        StartCoroutine(DeferredEnsureRoutine());
     }
 
     void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (GameProgressManager.Instance != null)
+            GameProgressManager.Instance.OnProgressUpdated -= RefreshDynamicWorldState;
+    }
+
+    void BindProgressEvents()
+    {
+        if (GameProgressManager.Instance != null)
+        {
+            GameProgressManager.Instance.OnProgressUpdated -= RefreshDynamicWorldState;
+            GameProgressManager.Instance.OnProgressUpdated += RefreshDynamicWorldState;
+        }
     }
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        StartCoroutine(SetupCurrentSceneRoutine());
+        lastConfiguredSceneHandle = -1;
+        cachedOceanTransform = null;
+        BindProgressEvents();
+        StartCoroutine(DeferredEnsureRoutine());
     }
 
-    IEnumerator SetupCurrentSceneRoutine()
+    IEnumerator DeferredEnsureRoutine()
     {
         yield return null;
-        yield return null;
+        EnsureSceneSetupNow();
+        RefreshDynamicWorldState();
+    }
 
-        if (FindObjectOfType<TycoonManager>() == null) yield break;
+    /// <summary>
+    /// Dipanggil langsung oleh TycoonManager.Start() SEBELUM ApplySaveData() agar seluruh pad,
+    /// model 3D, resep rakitan, jembatan, dan visual pulau selesai sudah siap sejak frame pertama.
+    /// </summary>
+    public static void EnsureSceneSetupNow()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (lastConfiguredSceneHandle == active.handle) return;
+        if (FindObjectOfType<TycoonManager>() == null) return;
 
+        lastConfiguredSceneHandle = active.handle;
+
+        // 1. Panen dulu semua aset Recipe & modelPrefab (FBX) dari scene sebelum menonaktifkan situs legacy
+        PlantModelFactory.HarvestSceneAssets();
+
+        // 2. Pastikan 4 pulau bertema & laut tersedia, lalu matikan tembok penghalang Pulau 1 & cegah glitch auto-connect terrain
         EnsureThemedIslandsAtRuntime();
+        FixAllTerrainsRendering();
         DisableCentralIslandWalls();
-        RelocateZoneSitesAtRuntime();
+
+        // 3. Matikan seluruh situs legacy (PilotSiteController, Zone5GeothermalSite, EndgameResearchSite)
+        //    agar TIDAK ADA tombol/lingkaran/model pembangkit asing di Pulau 1 maupun pulau lainnya!
+        DisableLegacyStandaloneSites();
+
+        // 4. Siapkan Collector di semua pulau
         EnsureCollectorsOnAllIslands();
 
+        // 5. Ambil referensi 5 pad utama di scene & template model Pulau 1 (PLTS, PLTB, PLTMH)
+        TycoonBuyPad[] pads = FindObjectsOfType<TycoonBuyPad>(true);
+        System.Array.Sort(pads, (a, b) => a.cost.CompareTo(b.cost));
+
+        GameObject island1SolarTemplate = pads.Length > 0 ? pads[0].objectToUnlock : null;
+        GameObject island1WindTemplate = pads.Length > 1 ? pads[1].objectToUnlock : null;
+        GameObject island1HydroTemplate = pads.Length > 2 ? pads[2].objectToUnlock : null;
+
         int stageIdx = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
-        if (stageIdx <= 0) yield break; // Stage 1 tetap memakai layout asli Desa Pusat
 
-        PlayerController player = FindObjectOfType<PlayerController>();
-        if (player == null) yield break;
+        // 6. Pertahankan model pembangkit yang sudah selesai pada seluruh pulau lain yang sudah tamat
+        PreserveCompletedIslandsVisuals(pads, stageIdx, island1SolarTemplate, island1WindTemplate, island1HydroTemplate);
 
-        Vector3 islandCenter;
-        Vector3 spawnXZ;
-        float yaw;
-        string zoneLabel;
-
-        switch (stageIdx)
+        // 7. Konfigurasi pulau aktif
+        if (stageIdx <= 0)
         {
-            case 1: // Zona 2: Bukit Angin
-                islandCenter = new Vector3(94f, 0f, 12f);
-                spawnXZ = new Vector3(70f, 0f, 12f);
-                yaw = 90f;
-                zoneLabel = "Zona 2: Bukit Angin";
-                break;
-            case 2: // Zona 3: Sungai Hulu
-                islandCenter = new Vector3(-94f, 0f, 4f);
-                spawnXZ = new Vector3(-70f, 0f, 4f);
-                yaw = -90f;
-                zoneLabel = "Zona 3: Sungai Hulu";
-                break;
-            case 3: // Zona 4: Pesisir
-                islandCenter = new Vector3(0f, 0f, -96f);
-                spawnXZ = new Vector3(0f, 0f, -72f);
-                yaw = 180f;
-                zoneLabel = "Zona 4: Pesisir";
-                break;
-            default: // Zona 5: Kawah Vulkanik
-                islandCenter = new Vector3(0f, 0f, 98f);
-                spawnXZ = new Vector3(0f, 0f, 74f);
-                yaw = 0f;
-                zoneLabel = "Zona 5: Kawah Vulkanik";
-                break;
+            ConfigureIsland1Pads(pads);
+        }
+        else
+        {
+            ConfigureThemedIslandStage(pads, stageIdx, island1SolarTemplate, island1WindTemplate, island1HydroTemplate);
         }
 
-        RelocatePlayableStageToIsland(islandCenter, stageIdx);
+        // 8. Atur visibilitas jembatan & collector sesuai level yang terbuka (syarat min. 2 bintang)
+        RefreshDynamicWorldState();
 
-        float groundY = SampleTerrainHeight(spawnXZ, 0f);
-        Vector3 finalPos = new Vector3(spawnXZ.x, groundY + 0.35f, spawnXZ.z);
-        bool loadedFromSave = TycoonManager.Instance != null && TycoonManager.Instance.LoadedFromSave;
-        player.SetSpawnPoint(finalPos, Quaternion.Euler(0f, yaw, 0f), !loadedFromSave);
+        // 9. Aktifkan sistem kecerahan bertahap lampu rumah & lampu jalan di Pulau 2–5
+        IslandLightingController.EnsureInitialized();
 
-        if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
+        if (Instance != null)
+            Instance.BindProgressEvents();
+    }
+
+    static void FixAllTerrainsRendering()
+    {
+        Terrain[] all = Terrain.activeTerrains;
+        if (all == null) return;
+        for (int i = 0; i < all.Length; i++)
         {
-            TycoonManager.Instance.hudManager.ShowEducationToast(
-                $"Selamat datang di {zoneLabel}! Seluruh tombol pembangkit, Build Site, dan Orb tersedia di pulau ini.");
+            if (all[i] == null) continue;
+            all[i].allowAutoConnect = false;
+            all[i].drawInstanced = false;
         }
     }
 
-    static void RelocateZoneSitesAtRuntime()
+    public static void RefreshDynamicWorldState()
+    {
+        RefreshBridgeVisibility();
+        RefreshCollectorVisibility();
+    }
+
+    public static void ReapplyCompletedIslandsPassiveIncome()
+    {
+        if (TycoonManager.Instance == null) return;
+        for (int i = 0; i < PowerPlantController.AllPlants.Count; i++)
+        {
+            PowerPlantController p = PowerPlantController.AllPlants[i];
+            if (p != null && p.gameObject.activeInHierarchy && p.isCompletedPreviousIslandPlant && !p.isCoalPlant && p.incomeContribution > 0)
+            {
+                TycoonManager.Instance.AddCompletedIslandPassiveIncome(p.energyType, p.incomeContribution);
+            }
+        }
+    }
+
+    static void RefreshBridgeVisibility()
+    {
+        var pm = GameProgressManager.Instance;
+        // Jembatan menuju Pulau 2..5 (stage index 1..4) HANYA muncul jika level tersebut sudah terbuka
+        // (yaitu level sebelumnya sudah selesai dengan minimal 2 bintang).
+        SetBridgeGroupActive(new[] { "Bridge_Zona2_BukitAngin", "Bridge_Zona2" }, pm != null && pm.IsStageUnlocked(1));
+        SetBridgeGroupActive(new[] { "Bridge_Zona3_SungaiHulu", "Bridge_Zona3" }, pm != null && pm.IsStageUnlocked(2));
+        SetBridgeGroupActive(new[] { "Bridge_Zona4_Pesisir", "Bridge_Zona4" }, pm != null && pm.IsStageUnlocked(3));
+        SetBridgeGroupActive(new[] { "Bridge_Zona5_KawahVulkanik", "Bridge_Zona5" }, pm != null && pm.IsStageUnlocked(4));
+    }
+
+    static void SetBridgeGroupActive(string[] names, bool visible)
+    {
+        GameObject root = GameObject.Find(RootName);
+        for (int i = 0; i < names.Length; i++)
+        {
+            Transform found = root != null ? root.transform.Find(names[i]) : null;
+            if (found != null)
+            {
+                found.gameObject.SetActive(visible);
+                continue;
+            }
+
+            // Fallback cari di seluruh scene termasuk yang inactive
+            foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (t != null && t.name == names[i] && t.gameObject.scene.IsValid())
+                {
+                    t.gameObject.SetActive(visible);
+                }
+            }
+        }
+    }
+
+    static void RefreshCollectorVisibility()
+    {
+        var pm = GameProgressManager.Instance;
+        int activeStage = pm != null ? pm.ActiveStageIndex : 0;
+        var collectorNames = new (string name, int stageIdx)[]
+        {
+            ("Collector_Zona2_BukitAngin", 1),
+            ("Collector_Zona3_SungaiHulu", 2),
+            ("Collector_Zona4_Pesisir", 3),
+            ("Collector_Zona5_KawahVulkanik", 4)
+        };
+
+        GameObject root = GameObject.Find(RootName);
+        for (int i = 0; i < collectorNames.Length; i++)
+        {
+            bool visible = activeStage == collectorNames[i].stageIdx
+                        || (pm != null && pm.IsStageUnlocked(collectorNames[i].stageIdx));
+            Transform found = root != null ? root.transform.Find(collectorNames[i].name) : null;
+            if (found != null)
+                found.gameObject.SetActive(visible);
+        }
+    }
+
+    static void DisableLegacyStandaloneSites()
     {
         foreach (PilotSiteController p in FindObjectsOfType<PilotSiteController>(true))
         {
-            if (p == null) continue;
-            string id = (p.techNodeId ?? "").ToLowerInvariant();
-            Vector3 targetXZ;
-            if (id.Contains("perovskite") || id.Contains("tandem") || p.requiredZoneId == 1)
-                targetXZ = new Vector3(7f, 0f, 3f);
-            else if (id.Contains("awe") || id.Contains("kite") || p.requiredZoneId == 2)
-                targetXZ = new Vector3(113f, 0f, 12f);
-            else if (id.Contains("gelombang") || id.Contains("wave"))
-                targetXZ = new Vector3(-18f, 0f, -108f);
-            else if (id.Contains("osmotik") || id.Contains("osmotic"))
-                targetXZ = new Vector3(18f, 0f, -108f);
-            else if (id.Contains("egs") || p.requiredZoneId == 5)
-                targetXZ = new Vector3(18f, 0f, 108f);
-            else
-                continue;
-
-            Vector3 snapped = new Vector3(targetXZ.x, SampleTerrainHeight(targetXZ, 0f), targetXZ.z);
-            p.transform.position = snapped;
-            Transform content = p.transform.Find("PilotContent");
-            if (content != null) content.position = snapped;
+            if (p != null) p.gameObject.SetActive(false);
         }
-
-        Zone5GeothermalSite geo = FindObjectOfType<Zone5GeothermalSite>(true);
-        if (geo != null)
+        foreach (Zone5GeothermalSite g in FindObjectsOfType<Zone5GeothermalSite>(true))
         {
-            Vector3 geoXZ = new Vector3(-18f, 0f, 108f);
-            Vector3 snapped = new Vector3(geoXZ.x, SampleTerrainHeight(geoXZ, 0f), geoXZ.z);
-            geo.transform.position = snapped;
-            Transform content = geo.transform.Find("Tapak Kawah Vulkanik");
-            if (content != null) content.position = snapped;
+            if (g != null) g.gameObject.SetActive(false);
         }
-
         foreach (EndgameResearchSite r in FindObjectsOfType<EndgameResearchSite>(true))
         {
-            if (r == null) continue;
-            Vector3 snapped;
-            if (r.kind == EndgameSiteKind.Otec)
-            {
-                snapped = new Vector3(0f, 0.45f, -126f);
-            }
-            else if (r.kind == EndgameSiteKind.Sbsp)
-            {
-                Vector3 xz = new Vector3(-16f, 0f, 116f);
-                snapped = new Vector3(xz.x, SampleTerrainHeight(xz, 0f), xz.z);
-            }
-            else if (r.kind == EndgameSiteKind.Fusi)
-            {
-                Vector3 xz = new Vector3(16f, 0f, 116f);
-                snapped = new Vector3(xz.x, SampleTerrainHeight(xz, 0f), xz.z);
-            }
-            else continue;
-
-            r.transform.position = snapped;
-            Transform content = r.transform.Find("Tapak Riset");
-            if (content != null) content.position = snapped;
+            if (r != null) r.gameObject.SetActive(false);
         }
     }
 
-    static void PreserveCompletedIsland1Visuals(TycoonBuyPad[] pads)
+    static void ConfigureIsland1Pads(TycoonBuyPad[] pads)
     {
-        // Hanya tampilkan pembangkit Pulau 1 yang memang sudah dituntaskan (Stage 1 selesai) agar tidak palsu!
-        bool stage1Done = GameProgressManager.Instance != null
-            && GameProgressManager.Instance.Profile != null
-            && GameProgressManager.Instance.Profile.stages != null
-            && GameProgressManager.Instance.Profile.stages.Count > 0
-            && GameProgressManager.Instance.Profile.stages[0].completed;
-        if (!stage1Done) return;
-
-        if (GameObject.Find("Island1_CompletedVisuals") != null) return;
-        GameObject holder = new GameObject("Island1_CompletedVisuals");
-
         for (int i = 0; i < pads.Length; i++)
         {
-            TycoonBuyPad pad = pads[i];
-            if (pad == null || pad.objectToUnlock == null) continue;
+            if (pads[i] == null) continue;
+            pads[i].useAssemblyOutsideDemo = true;
+        }
+    }
 
-            GameObject visualClone = Instantiate(pad.objectToUnlock, pad.objectToUnlock.transform.position, pad.objectToUnlock.transform.rotation, holder.transform);
-            visualClone.name = pad.objectToUnlock.name + "_Island1Active";
+    /// <summary>
+    /// Menampilkan kembali model 3D pembangkit yang sudah jadi pada SEMUA pulau (1..5) yang sudah diselesaikan,
+    /// kecuali pulau yang sedang aktif dimainkan saat ini.
+    /// </summary>
+    static void PreserveCompletedIslandsVisuals(
+        TycoonBuyPad[] island1Pads,
+        int activeStageIdx,
+        GameObject solarTemplate,
+        GameObject windTemplate,
+        GameObject hydroTemplate)
+    {
+        var pm = GameProgressManager.Instance;
+        if (pm == null || pm.Profile == null || pm.Profile.stages == null) return;
 
-            foreach (PowerPlantController ppc in visualClone.GetComponentsInChildren<PowerPlantController>(true))
-                Destroy(ppc);
+        GameObject oldHolder = GameObject.Find("CompletedIslands_Visuals");
+        if (oldHolder != null) Destroy(oldHolder);
+        GameObject holder = new GameObject("CompletedIslands_Visuals");
 
-            visualClone.SetActive(true);
+        for (int s = 0; s < pm.Profile.stages.Count && s < GameProgressManager.StageCount; s++)
+        {
+            if (s == activeStageIdx) continue;
+            if (!pm.Profile.stages[s].completed) continue;
 
-            if (pad.smokeToDisable != null)
+            if (s == 0)
             {
-                for (int s = 0; s < pad.smokeToDisable.Length; s++)
+                // Pulau 1 selesai: tampilkan seluruh pembangkit yang telah dibangun di Pulau 1 (PLTS, PLTB, PLTMH, Gardu)
+                // Tetap pertahankan PowerPlantController agar bencana alam bisa menimpa Pulau 1 & dapat diperbaiki (+250 EcoCoin)!
+                GameObject island1Group = new GameObject("Island1_CompletedVisuals");
+                island1Group.transform.SetParent(holder.transform, false);
+
+                for (int i = 0; i < island1Pads.Length; i++)
                 {
-                    if (pad.smokeToDisable[s] != null)
-                        pad.smokeToDisable[s].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    TycoonBuyPad pad = island1Pads[i];
+                    if (pad == null) continue;
+
+                    if (pad.objectToUnlock != null)
+                    {
+                        GameObject clone = Instantiate(
+                            pad.objectToUnlock,
+                            pad.objectToUnlock.transform.position,
+                            pad.objectToUnlock.transform.rotation,
+                            island1Group.transform);
+                        clone.name = pad.objectToUnlock.name + "_Island1Done";
+                        clone.SetActive(true);
+                        PowerPlantController ppc = PowerPlantController.ConfigureStructure(clone);
+                        if (ppc != null)
+                        {
+                            ppc.islandStageIndex = 0;
+                            ppc.isCompletedPreviousIslandPlant = true;
+                            bool isMonument = clone.name.IndexOf("Monumen", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                           || (ppc.plantDisplayName != null && ppc.plantDisplayName.IndexOf("Monumen", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                            ppc.canBeDamaged = !ppc.isCoalPlant && !isMonument;
+                            if (!ppc.isCoalPlant && ppc.incomeContribution > 0 && TycoonManager.Instance != null)
+                                TycoonManager.Instance.AddCompletedIslandPassiveIncome(ppc.energyType, ppc.incomeContribution);
+                        }
+                    }
+
+                    if (pad.smokeToDisable != null)
+                    {
+                        for (int k = 0; k < pad.smokeToDisable.Length; k++)
+                        {
+                            if (pad.smokeToDisable[k] != null)
+                                pad.smokeToDisable[k].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        }
+                    }
                 }
             }
+            else
+            {
+                // Pulau 2..5 selesai: tampilkan seluruh pembangkit khas pulau tersebut dalam kondisi sudah jadi (tanpa tombol/pad)
+                // dan tetap aktif untuk bencana lintas pulau + pendapatan pasif!
+                GameObject islandGroup = new GameObject($"Island{s + 1}_CompletedVisuals");
+                islandGroup.transform.SetParent(holder.transform, false);
+
+                Vector3 center = GetIslandCenter(s);
+                GetIslandLayoutOffsets(s, out _, out Vector3[] buildOffsets, out float[] buildYaws);
+                PlantModelFactory.IslandPlantSpec[] specs = PlantModelFactory.GetSpecsForStage(s, out _);
+                for (int i = 0; i < specs.Length && i < buildOffsets.Length; i++)
+                {
+                    Vector3 buildXZ = center + buildOffsets[i];
+                    float buildY = SampleTerrainHeight(buildXZ, 0f);
+                    Vector3 buildPos = new Vector3(buildXZ.x, buildY, buildXZ.z);
+                    float yawDeg = i < buildYaws.Length ? buildYaws[i] : 0f;
+
+                    PlantModelFactory.CreatePlantObject(
+                        specs[i].plantKey,
+                        specs[i].displayTitle,
+                        specs[i].energyType,
+                        specs[i].incomeBonus,
+                        buildPos,
+                        islandGroup.transform,
+                        solarTemplate,
+                        windTemplate,
+                        hydroTemplate,
+                        completedFromPreviousIsland: true,
+                        islandStageIndex: s,
+                        yawDegrees: yawDeg);
+
+                    if (TycoonManager.Instance != null)
+                        TycoonManager.Instance.AddCompletedIslandPassiveIncome(specs[i].energyType, specs[i].incomeBonus);
+                }
+            }
+        }
+    }
+
+    static void ConfigureThemedIslandStage(
+        TycoonBuyPad[] pads,
+        int stageIdx,
+        GameObject island1SolarTemplate,
+        GameObject island1WindTemplate,
+        GameObject island1HydroTemplate)
+    {
+        GetStageSpawnInfo(stageIdx, out Vector3 center, out Vector3 spawnXZ, out float yaw, out string zoneLabel);
+
+        // Nonaktifkan model asli Pulau 1 agar tidak dobel atau ikut terbawa (jika Pulau 1 selesai, klonnya sudah tampil di CompletedIslands_Visuals)
+        for (int i = 0; i < pads.Length; i++)
+        {
+            if (pads[i] != null && pads[i].objectToUnlock != null)
+                pads[i].objectToUnlock.SetActive(false);
+        }
+
+        GameObject oldAnchors = GameObject.Find("ActiveStage_BuildAnchors");
+        if (oldAnchors != null) Destroy(oldAnchors);
+        GameObject anchorHolder = new GameObject("ActiveStage_BuildAnchors");
+
+        GameObject oldPlants = GameObject.Find("ActiveStage_Plants");
+        if (oldPlants != null) Destroy(oldPlants);
+        GameObject plantHolder = new GameObject("ActiveStage_Plants");
+
+        PlantModelFactory.IslandPlantSpec[] specs = PlantModelFactory.GetSpecsForStage(stageIdx, out int basicPrereqCount);
+        GetIslandLayoutOffsets(stageIdx, out Vector3[] padOffsets, out Vector3[] buildOffsets, out float[] buildYaws);
+        int count = Mathf.Min(pads.Length, specs.Length);
+
+        for (int i = 0; i < count; i++)
+        {
+            TycoonBuyPad pad = pads[i];
+            if (pad == null) continue;
+
+            Vector3 targetPadXZ = center + padOffsets[i % padOffsets.Length];
+            float padY = SampleTerrainHeight(targetPadXZ, 0f);
+            pad.transform.position = new Vector3(targetPadXZ.x, padY + 0.02f, targetPadXZ.z);
+
+            Vector3 buildXZ = center + buildOffsets[i % buildOffsets.Length];
+            float buildY = SampleTerrainHeight(buildXZ, 0f);
+            Vector3 buildPos = new Vector3(buildXZ.x, buildY, buildXZ.z);
+            float yawDeg = i < buildYaws.Length ? buildYaws[i] : 0f;
+
+            GameObject anchorGo = new GameObject($"StageAnchor_{i}_{specs[i].plantKey}");
+            anchorGo.transform.SetParent(anchorHolder.transform, false);
+            anchorGo.transform.SetPositionAndRotation(buildPos, Quaternion.Euler(0f, yawDeg, 0f));
+            pad.buildSiteAnchor = anchorGo.transform;
+
+            GameObject plantGo = PlantModelFactory.CreatePlantObject(
+                specs[i].plantKey,
+                specs[i].displayTitle,
+                specs[i].energyType,
+                specs[i].incomeBonus,
+                buildPos,
+                plantHolder.transform,
+                island1SolarTemplate,
+                island1WindTemplate,
+                island1HydroTemplate,
+                completedFromPreviousIsland: false,
+                islandStageIndex: stageIdx,
+                yawDegrees: yawDeg);
+
+            pad.objectToUnlock = plantGo;
+            pad.buildTitle = specs[i].displayTitle;
+            pad.energyType = specs[i].energyType;
+            pad.cost = specs[i].cost;
+            pad.incomeBonus = specs[i].incomeBonus;
+            pad.cleanEnergyBonus = specs[i].cleanEnergyBonus;
+            pad.educationFact = specs[i].educationFact;
+            pad.nextObjectiveHint = specs[i].nextObjectiveHint;
+            pad.requiredTechNodeId = specs[i].techNodeId ?? "";
+            pad.useAssemblyOutsideDemo = true;
+            pad.assemblyRecipe = PlantModelFactory.CreateRecipeInstance(specs[i].plantKey, specs[i]);
+            pad.componentPrefabOverrides = System.Array.Empty<GameObject>();
+            pad.villageLightsToTurnOn = System.Array.Empty<Light>();
+            pad.smokeToDisable = System.Array.Empty<ParticleSystem>();
+        }
+
+        // Atur urutan pembukaan pad bertahap:
+        // Pembangkit dasar (0 .. basicPrereqCount - 1) muncul berurutan satu per satu.
+        // Setelah SEMUA pembangkit dasar selesai di pulau ini, barulah tombol, area rakitan,
+        // dan model pembangkit lanjutan (basicPrereqCount .. count - 1) muncul!
+        for (int i = 0; i < count; i++)
+        {
+            if (pads[i] == null) continue;
+            if (i < basicPrereqCount - 1)
+            {
+                pads[i].nextPadsToReveal = new[] { pads[i + 1].gameObject };
+            }
+            else if (i == basicPrereqCount - 1)
+            {
+                List<GameObject> advancedPads = new List<GameObject>();
+                for (int a = basicPrereqCount; a < count; a++)
+                {
+                    if (pads[a] != null) advancedPads.Add(pads[a].gameObject);
+                }
+                pads[i].nextPadsToReveal = advancedPads.ToArray();
+            }
+            else
+            {
+                pads[i].nextPadsToReveal = System.Array.Empty<GameObject>();
+            }
+        }
+
+        // Hanya pad pertama yang aktif di awal stage (ApplySaveData akan memulihkan status jika memuat save)
+        for (int i = 0; i < count; i++)
+        {
+            if (pads[i] == null) continue;
+            pads[i].gameObject.SetActive(i == 0);
+            pads[i].UpdatePadVisual();
+        }
+        // Sembunyikan pad berlebih jika ada
+        for (int i = count; i < pads.Length; i++)
+        {
+            if (pads[i] != null) pads[i].gameObject.SetActive(false);
+        }
+
+        if (TycoonManager.Instance != null)
+        {
+            TycoonManager.Instance.totalBuildsTarget = count;
+        }
+
+        // Sebar EnergyOrbPickup rapi di plaza datar pulau aktif
+        EnergyOrbPickup[] orbs = FindObjectsOfType<EnergyOrbPickup>(true);
+        for (int i = 0; i < orbs.Length; i++)
+        {
+            if (orbs[i] == null) continue;
+            float angle = (i / (float)Mathf.Max(1, orbs.Length)) * Mathf.PI * 2f;
+            float radius = 4.2f + (i % 3) * 2.4f;
+            Vector3 orbXZ = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            float orbY = SampleTerrainHeight(orbXZ, 0f);
+            orbs[i].MoveTo(new Vector3(orbXZ.x, orbY + 1.25f, orbXZ.z));
+        }
+
+        // Spawn pemain di pulau aktif
+        PlayerController player = FindObjectOfType<PlayerController>();
+        if (player != null)
+        {
+            float groundY = SampleTerrainHeight(spawnXZ, 0f);
+            Vector3 finalPos = new Vector3(spawnXZ.x, groundY + 0.35f, spawnXZ.z);
+            bool hasPendingLoad = GameProgressManager.Instance != null && GameProgressManager.Instance.HasPendingLoad;
+            player.SetSpawnPoint(finalPos, Quaternion.Euler(0f, yaw, 0f), !hasPendingLoad);
+        }
+
+        if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null && count > 0)
+        {
+            TycoonManager.Instance.hudManager.SetObjectiveText(
+                $"Langkah 1: Injak Tombol Hijau untuk membangun & merakit {specs[0].displayTitle} di {zoneLabel}!");
+            TycoonManager.Instance.hudManager.ShowEducationToast(
+                $"Selamat datang di {zoneLabel}! Mulai dengan merakit {specs[0].displayTitle}.");
         }
     }
 
@@ -251,187 +725,6 @@ public class StageZoneSpawnController : MonoBehaviour
         {
             GameObject w = GameObject.Find(wallNames[i]);
             if (w != null) w.SetActive(false);
-        }
-    }
-
-    static GeneratorRecipe FindRecipeInScene(params string[] keywords)
-    {
-        List<GeneratorRecipe> all = new List<GeneratorRecipe>();
-        foreach (var p in FindObjectsOfType<PilotSiteController>(true)) if (p != null && p.recipe != null) all.Add(p.recipe);
-        foreach (var r in FindObjectsOfType<EndgameResearchSite>(true)) if (r != null && r.recipe != null) all.Add(r.recipe);
-        foreach (var g in FindObjectsOfType<Zone5GeothermalSite>(true)) if (g != null && g.recipe != null) all.Add(g.recipe);
-        foreach (var b in FindObjectsOfType<TycoonBuyPad>(true)) if (b != null && b.assemblyRecipe != null) all.Add(b.assemblyRecipe);
-
-        for (int i = 0; i < all.Count; i++)
-        {
-            string id = ((all[i].recipeId ?? "") + " " + (all[i].displayName ?? "")).ToLowerInvariant();
-            for (int k = 0; k < keywords.Length; k++)
-            {
-                if (id.Contains(keywords[k])) return all[i];
-            }
-        }
-        return null;
-    }
-
-    static void ApplyThemedZoneToPads(TycoonBuyPad[] pads, int stageIdx)
-    {
-        string[] titles;
-        EnergyType[] types;
-        GeneratorRecipe[] recipes = new GeneratorRecipe[5];
-
-        if (stageIdx == 1) // Zona 2: Bukit Angin
-        {
-            titles = new[] { "PLTB Turbin Angin Bukit", "AWE Layang-Layang Angin", "PLTB Turbin Puncak", "Gardu Distribusi Angin", "Pusat Grid Bukit Angin" };
-            types = new[] { EnergyType.Wind, EnergyType.Airborne, EnergyType.Wind, EnergyType.General, EnergyType.General };
-            recipes[0] = FindRecipeInScene("pltb", "angin");
-            recipes[1] = FindRecipeInScene("awe", "kite", "layang");
-            recipes[2] = recipes[0];
-        }
-        else if (stageIdx == 2) // Zona 3: Sungai Hulu
-        {
-            titles = new[] { "PLTMH Mikrohidro Hulu", "Turbin Air Lembah", "Pipa Pesat & Bendungan", "Gardu Hidro Pintar", "Pusat Grid Sungai Hulu" };
-            types = new[] { EnergyType.Hydro, EnergyType.Hydro, EnergyType.Hydro, EnergyType.General, EnergyType.General };
-            recipes[0] = FindRecipeInScene("pltmh", "mikrohidro", "hidro");
-            recipes[1] = recipes[0];
-            recipes[2] = recipes[0];
-        }
-        else if (stageIdx == 3) // Zona 4: Pesisir
-        {
-            titles = new[] { "PLT Gelombang Laut", "Pembangkit Osmotik (RED)", "OTEC Energi Suhu Laut", "Gardu Pesisir Pintar", "Pusat Grid Maritim" };
-            types = new[] { EnergyType.Wave, EnergyType.Osmotic, EnergyType.Ocean, EnergyType.General, EnergyType.General };
-            recipes[0] = FindRecipeInScene("gelombang", "wave");
-            recipes[1] = FindRecipeInScene("osmotik", "osmotic", "blue");
-            recipes[2] = FindRecipeInScene("otec", "ocean");
-        }
-        else // Zona 5: Kawah Vulkanik
-        {
-            titles = new[] { "PLTP Panas Bumi Kawah", "EGS Geothermal Lanjutan", "Surya Luar Angkasa (SBSP)", "Reaktor Fusi / SMR", "Pusat Energi Masa Depan" };
-            types = new[] { EnergyType.Geothermal, EnergyType.Geothermal, EnergyType.Future, EnergyType.Future, EnergyType.Future };
-            recipes[0] = FindRecipeInScene("pltp", "konvensional");
-            recipes[1] = FindRecipeInScene("egs");
-            recipes[2] = FindRecipeInScene("sbsp", "orbital");
-            recipes[3] = FindRecipeInScene("fusi", "smr");
-        }
-
-        // Tukar visual objectToUnlock agar pembangkit pertama di Bukit Angin = Turbin Angin, di Sungai Hulu = Mikrohidro
-        if (pads.Length >= 3)
-        {
-            if (stageIdx == 1 && pads[0].objectToUnlock != null && pads[1].objectToUnlock != null)
-            {
-                GameObject tmp = pads[0].objectToUnlock;
-                pads[0].objectToUnlock = pads[1].objectToUnlock;
-                pads[1].objectToUnlock = tmp;
-            }
-            else if (stageIdx == 2 && pads[0].objectToUnlock != null && pads[2].objectToUnlock != null)
-            {
-                GameObject tmp = pads[0].objectToUnlock;
-                pads[0].objectToUnlock = pads[2].objectToUnlock;
-                pads[2].objectToUnlock = tmp;
-            }
-        }
-
-        for (int i = 0; i < pads.Length && i < 5; i++)
-        {
-            TycoonBuyPad pad = pads[i];
-            if (pad == null) continue;
-            pad.buildTitle = titles[i];
-            pad.energyType = types[i];
-            if (recipes[i] != null) pad.assemblyRecipe = Instantiate(recipes[i]);
-            if (i == 0 && pad.cost > 80) pad.cost = 80;
-            // Lepaskan referensi lampu/asap Pulau 1 agar pembelian di Stage 2-5 tidak memengaruhi Pulau 1
-            pad.villageLightsToTurnOn = System.Array.Empty<Light>();
-            pad.smokeToDisable = System.Array.Empty<ParticleSystem>();
-            pad.UpdatePadVisual();
-        }
-    }
-
-    static void RelocatePlayableStageToIsland(Vector3 center, int stageIdx)
-    {
-        // 5 pasang posisi (pad + buildAnchor) semuanya berada aman di dalam plaza datar radius <= 16.5m (y = 0)!
-        Vector3[] padOffsets =
-        {
-            new Vector3(6.5f, 0f, 6.5f),
-            new Vector3(6.5f, 0f, -6.5f),
-            new Vector3(-5.5f, 0f, 7.5f),
-            new Vector3(-5.5f, 0f, -7.5f),
-            new Vector3(-9.5f, 0f, 0f)
-        };
-        Vector3[] buildOffsets =
-        {
-            new Vector3(11.0f, 0f, 10.5f),
-            new Vector3(11.0f, 0f, -10.5f),
-            new Vector3(-10.0f, 0f, 12.0f),
-            new Vector3(-10.0f, 0f, -12.0f),
-            new Vector3(-14.5f, 0f, 0f)
-        };
-
-        TycoonBuyPad[] pads = FindObjectsOfType<TycoonBuyPad>(true);
-        System.Array.Sort(pads, (a, b) => a.cost.CompareTo(b.cost));
-
-        PreserveCompletedIsland1Visuals(pads);
-        ApplyThemedZoneToPads(pads, stageIdx);
-
-        GameObject oldAnchors = GameObject.Find("ActiveStage_BuildAnchors");
-        if (oldAnchors != null) Destroy(oldAnchors);
-        GameObject anchorHolder = new GameObject("ActiveStage_BuildAnchors");
-
-        for (int i = 0; i < pads.Length; i++)
-        {
-            TycoonBuyPad pad = pads[i];
-            if (pad == null) continue;
-
-            Vector3 targetPadXZ = center + padOffsets[i % padOffsets.Length];
-            float padY = SampleTerrainHeight(targetPadXZ, 0f);
-            pad.transform.position = new Vector3(targetPadXZ.x, padY + 0.02f, targetPadXZ.z);
-
-            Vector3 buildXZ = center + buildOffsets[i % buildOffsets.Length];
-            float buildY = SampleTerrainHeight(buildXZ, 0f);
-            Vector3 buildPos = new Vector3(buildXZ.x, buildY, buildXZ.z);
-
-            GameObject anchorGo = new GameObject($"StageAnchor_{i}");
-            anchorGo.transform.SetParent(anchorHolder.transform, false);
-            anchorGo.transform.position = buildPos;
-            pad.buildSiteAnchor = anchorGo.transform;
-
-            if (pad.objectToUnlock != null)
-            {
-                pad.objectToUnlock.transform.position = buildPos;
-            }
-        }
-
-        // Pindahkan BuildSite yang mungkin sudah terlanjur spawn di Pulau 1 ke anchor pulau aktif
-        foreach (BuildSiteController site in FindObjectsOfType<BuildSiteController>(true))
-        {
-            if (site == null) continue;
-            if (site.buyPadOwner != null && site.buyPadOwner.buildSiteAnchor != null)
-            {
-                Vector3 delta = site.buyPadOwner.buildSiteAnchor.position - site.transform.position;
-                if (delta.sqrMagnitude > 4f)
-                {
-                    site.transform.position = site.buyPadOwner.buildSiteAnchor.position;
-                    foreach (AssemblyComponentItem item in FindObjectsOfType<AssemblyComponentItem>(true))
-                    {
-                        if (item != null && item.ownerSite == site && !item.IsInstalled && !item.IsCarried)
-                        {
-                            Vector3 p = item.transform.position + delta;
-                            p.y = SampleTerrainHeight(p, 0f) + 0.08f;
-                            item.transform.position = p;
-                        }
-                    }
-                }
-            }
-        }
-
-        // Sebar EnergyOrbPickup rapi di plaza datar pulau aktif
-        EnergyOrbPickup[] orbs = FindObjectsOfType<EnergyOrbPickup>(true);
-        for (int i = 0; i < orbs.Length; i++)
-        {
-            if (orbs[i] == null) continue;
-            float angle = (i / (float)Mathf.Max(1, orbs.Length)) * Mathf.PI * 2f;
-            float radius = 4.5f + (i % 3) * 3.0f;
-            Vector3 orbXZ = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
-            float orbY = SampleTerrainHeight(orbXZ, 0f);
-            orbs[i].MoveTo(new Vector3(orbXZ.x, orbY + 1.25f, orbXZ.z));
         }
     }
 
@@ -455,15 +748,17 @@ public class StageZoneSpawnController : MonoBehaviour
 
         var targets = new (string name, Vector3 xz)[]
         {
-            ("Collector_Zona2_BukitAngin", new Vector3(77f, 0f, 12f)),
-            ("Collector_Zona3_SungaiHulu", new Vector3(-77f, 0f, 4f)),
-            ("Collector_Zona4_Pesisir", new Vector3(0f, 0f, -79f)),
-            ("Collector_Zona5_KawahVulkanik", new Vector3(0f, 0f, 81f))
+            ("Collector_Zona2_BukitAngin", new Vector3(80f, 0f, 12f)),
+            ("Collector_Zona3_SungaiHulu", new Vector3(-80f, 0f, 4f)),
+            ("Collector_Zona4_Pesisir", new Vector3(0f, 0f, -82f)),
+            ("Collector_Zona5_KawahVulkanik", new Vector3(0f, 0f, 84f))
         };
 
         for (int i = 0; i < targets.Length; i++)
         {
-            if (GameObject.Find(targets[i].name) != null) continue;
+            Transform already = root != null ? root.transform.Find(targets[i].name) : null;
+            if (already != null || GameObject.Find(targets[i].name) != null) continue;
+
             GameObject clone = Instantiate(mainCollector.gameObject, parent);
             clone.name = targets[i].name;
             float y = SampleTerrainHeight(targets[i].xz, 0f);
@@ -483,6 +778,7 @@ public class StageZoneSpawnController : MonoBehaviour
             ?? GameObject.Find("Sea");
         if (ocean != null)
         {
+            cachedOceanTransform = ocean.transform;
             Vector3 s = ocean.transform.localScale;
             ocean.transform.localScale = new Vector3(Mathf.Max(s.x, 200f), s.y, Mathf.Max(s.z, 200f));
         }

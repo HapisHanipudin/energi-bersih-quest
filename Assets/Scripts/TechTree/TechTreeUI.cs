@@ -140,7 +140,7 @@ public class TechTreeUI : MonoBehaviour
             || PakKadesNPC.IsOpen || ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen)
             return;
 
-        if (Input.GetKeyDown(KeyCode.T))
+        if (Input.GetKeyDown(KeyCode.T) || GamepadInput.GetTechTreeToggleDown())
         {
             SetOpen(!IsOpen);
         }

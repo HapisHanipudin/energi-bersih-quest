@@ -66,6 +66,7 @@ public class PlayerController : MonoBehaviour
     // First-Person body visibility cache
     private Renderer[] characterRenderers;
     private bool bodyHiddenForFirstPerson = false;
+    private float lastWaterRespawnToastTime = -5f;
 
     void Awake()
     {
@@ -281,9 +282,15 @@ public class PlayerController : MonoBehaviour
         HandleMovementAndCharacterAnimation();
         HandleRepairInteraction();
 
-        if (transform.position.y < fallRespawnY)
+        if (transform.position.y < fallRespawnY || StageZoneSpawnController.IsTouchingOuterOcean(transform.position))
         {
             RespawnAtStart();
+            if (Time.unscaledTime - lastWaterRespawnToastTime > 1.5f)
+            {
+                lastWaterRespawnToastTime = Time.unscaledTime;
+                TycoonManager.Instance?.hudManager?.ShowEducationToast(
+                    "Tidak boleh menyentuh air laut di luar pulau! Kembali ke titik spawn pulau.");
+            }
         }
     }
 

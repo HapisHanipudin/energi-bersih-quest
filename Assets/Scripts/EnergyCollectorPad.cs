@@ -75,9 +75,32 @@ public class EnergyCollectorPad : MonoBehaviour
 
     public void ApplyCapacityBonus(int bonus)
     {
-        maxStorage = baseMaxStorage + Mathf.Max(0, bonus);
+        int stageIdx = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
+        int stageBase = baseMaxStorage;
+        if (stageIdx == 1) stageBase = 25000;
+        else if (stageIdx == 2) stageBase = 350000;
+        else if (stageIdx == 3) stageBase = 3000000;
+        else if (stageIdx >= 4) stageBase = 15000000;
+
+        maxStorage = stageBase + Mathf.Max(0, bonus);
         storedCoins = Mathf.Min(storedCoins, maxStorage);
         UpdateVisuals();
+    }
+
+    void OnDisable()
+    {
+        playerInside = false;
+    }
+
+    bool IsPlayerActuallyStandingOnPad()
+    {
+        Transform p = TycoonManager.Instance != null && TycoonManager.Instance.playerController != null
+            ? TycoonManager.Instance.playerController.transform
+            : null;
+        if (p == null) return false;
+        Vector3 d = p.position - transform.position;
+        float horizSqr = d.x * d.x + d.z * d.z;
+        return horizSqr <= 2.3f * 2.3f && Mathf.Abs(d.y) <= 2.4f;
     }
 
     public void RestoreStoredCoins(int amount)
@@ -116,6 +139,10 @@ public class EnergyCollectorPad : MonoBehaviour
                 collectorGlowLight.intensity = Mathf.Lerp(1.3f, 2.4f, pulse);
             }
         }
+
+        // Validasi jarak fisik setiap frame agar playerInside tidak pernah nyangkut true setelah teleport/respawn!
+        if (playerInside && !IsPlayerActuallyStandingOnPad())
+            playerInside = false;
 
         if (syncSource != null)
         {
@@ -157,6 +184,8 @@ public class EnergyCollectorPad : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
+        if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused) return;
+        if (!IsPlayerActuallyStandingOnPad()) return;
         playerInside = true;
         ClaimStoredCoins();
     }
@@ -169,6 +198,10 @@ public class EnergyCollectorPad : MonoBehaviour
 
     public void ClaimStoredCoins()
     {
+        // Validasi jarak fisik setiap frame agar playerInside tidak pernah nyangkut true setelah teleport/respawn!
+        if (playerInside && !IsPlayerActuallyStandingOnPad())
+            playerInside = false;
+
         if (syncSource != null)
         {
             syncSource.ClaimStoredCoins();
@@ -220,9 +253,10 @@ public class EnergyCollectorPad : MonoBehaviour
 
         if (collectorLabel == null) return;
         string hint = hasCoins
-            ? "<color=#FFE066>[OK] Injak tombol untuk klaim!</color>"
-            : (gameCompleted ? "<color=#80FFAA>100% Bersih • Dana Upgrade & Riset</color>" : "Bangun pembangkit untuk mulai menghasilkan");
-        string header = gameCompleted ? "<b>COLLECTOR ENERGI</b> <color=#80FFAA>(100%)</color>" : "<b>COLLECTOR ENERGI</b>";
-        collectorLabel.text = $"{header}\n<color=#FFE066>{storedCoins} EcoCoin</color>\n<size=65%>{hint}</size>";
+            ? "<color=#FFE066>Injak tombol untuk klaim</color>"
+            : (gameCompleted ? "<color=#80FFAA>100% Bersih · Dana Upgrade & Riset</color>" : "Bangun pembangkit untuk mulai menghasilkan");
+        string header = gameCompleted ? "<b>COLLECTOR ENERGI · 100%</b>" : "<b>COLLECTOR ENERGI</b>";
+        string coinsFmt = storedCoins.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+        collectorLabel.text = $"{header}\n<color=#FFE066>{coinsFmt} EcoCoin</color>\n<size=65%>{hint}</size>";
     }
 }

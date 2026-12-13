@@ -61,12 +61,12 @@ public class WeatherService : MonoBehaviour
 {
     public static WeatherService Instance { get; private set; }
 
-    [Header("Lokasi & Cuaca Live (Jakarta + Open-Meteo)")]
-    public bool autoDetectUserLocation = false;
+    [Header("Lokasi & Cuaca Live (Auto-Detect + Open-Meteo)")]
+    public bool autoDetectUserLocation = true;
     public string locationName = "Jakarta";
     public float latitude = -6.2088f;
     public float longitude = 106.8456f;
-    public int timeoutSeconds = 5;
+    public int timeoutSeconds = 6;
     public float refreshIntervalSeconds = 180f;
 
     [Header("Waktu Live (Realtime Clock)")]
@@ -137,7 +137,14 @@ public class WeatherService : MonoBehaviour
     private const string PrefLon = "Weather_Lon";
 
     private ParticleSystem rainParticles;
+    private AudioSource rainAudioSource;
     private float hudClockTimer = 0f;
+    private bool wasRaining = false;
+    private bool currentIsHeavyRain = false;
+    private int activeRainIslandIndex = -1;
+    private int lastRainIslandIndex = -1;
+
+    public int ActiveRainIslandIndex => activeRainIslandIndex;
 
     void Awake()
     {
@@ -151,20 +158,21 @@ public class WeatherService : MonoBehaviour
 
     void Start()
     {
-        // Kunci lokasi ke Jakarta agar tidak meleset ke Bekasi/Pamulang akibat gateway IP ISP
-        autoDetectUserLocation = false;
-        locationName = "Jakarta";
-        latitude = -6.2088f;
-        longitude = 106.8456f;
-        isLocationDetected = true;
+        // Gunakan deteksi lokasi & Open-Meteo LIVE yang sebenarnya (tanpa terjebak hujan cache lama)
+        autoDetectUserLocation = true;
+        LoadCachedLocationIfAny();
         ApplyFallbackValues();
+        currentWeatherCode = 1;
+        currentPrecipitationMm = 0f;
+        weatherConditionLabel = DescribeWeatherCode(currentWeatherCode, IsNightTime);
+        UpdateLiveWeatherVfx();
         NotifySystems();
         StartCoroutine(LiveLocationAndWeatherLoop());
     }
 
     void Update()
     {
-        // Update tampilan jam live setiap 1 detik & posisi efek hujan mengikuti kamera
+        // Update tampilan jam live setiap 1 detik & volume hujan spasial berdasarkan jarak ke pulau yang sedang hujan
         hudClockTimer += Time.unscaledDeltaTime;
         if (hudClockTimer >= 1f)
         {
@@ -172,11 +180,7 @@ public class WeatherService : MonoBehaviour
             NotifySystems();
         }
 
-        if (rainParticles != null && rainParticles.gameObject.activeSelf && Camera.main != null)
-        {
-            Vector3 camPos = Camera.main.transform.position;
-            rainParticles.transform.position = new Vector3(camPos.x, camPos.y + 14f, camPos.z);
-        }
+        UpdateRainAudioAttenuation();
     }
 
     void LoadCachedLocationIfAny()
@@ -438,25 +442,162 @@ public class WeatherService : MonoBehaviour
 
     void UpdateLiveWeatherVfx()
     {
-        bool shouldRain = (currentWeatherCode >= 51 && currentWeatherCode <= 67)
-                       || (currentWeatherCode >= 80 && currentWeatherCode <= 99)
-                       || currentPrecipitationMm > 0.15f;
+        bool isHeavyRain = (currentWeatherCode >= 61 && currentWeatherCode <= 67)
+                        || (currentWeatherCode >= 80 && currentWeatherCode <= 99)
+                        || currentPrecipitationMm > 1.0f;
+        bool isDrizzle = (currentWeatherCode >= 51 && currentWeatherCode <= 57) && currentPrecipitationMm > 0.02f;
+        bool shouldRain = isOnlineData && (isHeavyRain || isDrizzle || currentPrecipitationMm > 0.05f);
 
         if (shouldRain)
         {
+            // Saat baru mulai hujan/gerimis, pilih satu pulau terbuka yang berbeda dari pulau hujan sebelumnya
+            if (!wasRaining || activeRainIslandIndex < 0 || !IsIslandUnlockedForWeather(activeRainIslandIndex))
+            {
+                activeRainIslandIndex = PickNextUnlockedRainIsland();
+                lastRainIslandIndex = activeRainIslandIndex;
+            }
+            wasRaining = true;
+            currentIsHeavyRain = isHeavyRain;
+
+            if (activeRainIslandIndex < 0) return;
+
             if (rainParticles == null)
                 rainParticles = CreateRainParticleSystem();
+
+            Vector3 islandCenter = StageZoneSpawnController.GetIslandCenter(activeRainIslandIndex);
+            rainParticles.transform.position = new Vector3(islandCenter.x, 22f, islandCenter.z);
+
+            var main = rainParticles.main;
+            var em = rainParticles.emission;
+            if (isHeavyRain)
+            {
+                main.startSpeed = 20f;
+                main.startLifetime = 1.35f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.055f, 0.10f);
+                main.startColor = new Color(0.75f, 0.86f, 1f, 0.46f);
+                em.rateOverTime = 260f;
+            }
+            else
+            {
+                // Gerimis: tetesan halus jarang menyebar ke seluruh radius pulau
+                main.startSpeed = 13.5f;
+                main.startLifetime = 1.85f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.065f);
+                main.startColor = new Color(0.78f, 0.88f, 1f, 0.28f);
+                em.rateOverTime = 55f;
+            }
+
             if (!rainParticles.gameObject.activeSelf)
             {
                 rainParticles.gameObject.SetActive(true);
                 rainParticles.Play();
             }
+
+            EnsureRainAudioPlaying();
         }
-        else if (rainParticles != null && rainParticles.gameObject.activeSelf)
+        else
         {
-            rainParticles.Stop();
-            rainParticles.gameObject.SetActive(false);
+            wasRaining = false;
+            currentIsHeavyRain = false;
+            activeRainIslandIndex = -1;
+            if (rainParticles != null && rainParticles.gameObject.activeSelf)
+            {
+                rainParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                rainParticles.gameObject.SetActive(false);
+            }
+            if (rainAudioSource != null && rainAudioSource.isPlaying)
+                rainAudioSource.Stop();
         }
+    }
+
+    static bool IsIslandUnlockedForWeather(int stageIdx)
+    {
+        if (stageIdx == 0) return true;
+        var pm = GameProgressManager.Instance;
+        return pm != null && pm.IsStageUnlocked(stageIdx);
+    }
+
+    int PickNextUnlockedRainIsland()
+    {
+        var unlocked = new System.Collections.Generic.List<int> { 0 };
+        var pm = GameProgressManager.Instance;
+        if (pm != null)
+        {
+            for (int i = 1; i < GameProgressManager.StageCount; i++)
+            {
+                if (pm.IsStageUnlocked(i))
+                    unlocked.Add(i);
+            }
+        }
+
+        if (unlocked.Count == 1) return unlocked[0];
+
+        // Hindari mengulang pulau yang sama berturut-turut saat hujan kembali turun
+        var candidates = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < unlocked.Count; i++)
+        {
+            if (unlocked[i] != lastRainIslandIndex)
+                candidates.Add(unlocked[i]);
+        }
+        if (candidates.Count == 0) candidates = unlocked;
+        return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+    }
+
+    void EnsureRainAudioPlaying()
+    {
+        if (rainAudioSource == null)
+        {
+            GameObject go = new GameObject("LiveWeather_RainAudio");
+            go.transform.SetParent(transform, false);
+            rainAudioSource = go.AddComponent<AudioSource>();
+            rainAudioSource.loop = true;
+            rainAudioSource.playOnAwake = false;
+            rainAudioSource.spatialBlend = 0f;
+            rainAudioSource.clip = CreateSoftRainLoopClip();
+        }
+        if (!rainAudioSource.isPlaying)
+            rainAudioSource.Play();
+        UpdateRainAudioAttenuation();
+    }
+
+    void UpdateRainAudioAttenuation()
+    {
+        if (rainAudioSource == null || !rainAudioSource.isPlaying) return;
+        if (activeRainIslandIndex < 0 || HomeScreenManager.IsAtHome)
+        {
+            rainAudioSource.volume = 0f;
+            return;
+        }
+
+        Vector3 listenerPos = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        Vector3 islandCenter = StageZoneSpawnController.GetIslandCenter(activeRainIslandIndex);
+        float dist = Vector2.Distance(new Vector2(listenerPos.x, listenerPos.z), new Vector2(islandCenter.x, islandCenter.z));
+        // Volume penuh di dalam pulau hujan (r <= 40m), perlahan menghilang saat berada di pulau kering (r >= 68m)
+        float proximity = 1f - Mathf.Clamp01((dist - 40f) / 28f);
+        float baseVol = currentIsHeavyRain ? 0.26f : 0.075f; // Gerimis jauh lebih pelan!
+        float settingVol = GameSettings.MuteAll ? 0f : GameSettings.AmbientVolume;
+        rainAudioSource.volume = baseVol * proximity * settingVol;
+    }
+
+    static AudioClip CreateSoftRainLoopClip()
+    {
+        int sampleRate = 22050;
+        int samples = sampleRate * 2;
+        float[] data = new float[samples];
+        float b0 = 0f, b1 = 0f, b2 = 0f;
+        var rng = new System.Random(4271);
+        for (int i = 0; i < samples; i++)
+        {
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            // Low-pass filter lembut seperti suara rintik hujan alami
+            b0 = 0.96f * b0 + 0.04f * white;
+            b1 = 0.88f * b1 + 0.12f * b0;
+            b2 = 0.78f * b2 + 0.22f * b1;
+            data[i] = Mathf.Clamp(b2 * 1.4f, -0.5f, 0.5f);
+        }
+        AudioClip clip = AudioClip.Create("SoftRainLoop", samples, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
     }
 
     ParticleSystem CreateRainParticleSystem()
@@ -466,30 +607,32 @@ public class WeatherService : MonoBehaviour
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
         var main = ps.main;
         main.loop = true;
-        main.startLifetime = 1.1f;
-        main.startSpeed = 22f;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
-        main.startColor = new Color(0.75f, 0.86f, 1f, 0.48f);
-        main.maxParticles = 700;
+        main.startLifetime = 1.6f;
+        main.startSpeed = 16f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.08f);
+        main.startColor = new Color(0.76f, 0.87f, 1f, 0.36f);
+        main.maxParticles = 900;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
 
         var emission = ps.emission;
-        emission.rateOverTime = 350f;
+        emission.rateOverTime = 120f;
 
+        // Radius lingkaran penuh 40m mencakup seluruh 1 pulau merata (tidak segaris mengikuti pemain!)
         var shape = ps.shape;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(36f, 1f, 36f);
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = 40f;
+        shape.radiusThickness = 1f;
         go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
         ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
         psr.renderMode = ParticleSystemRenderMode.Stretch;
-        psr.lengthScale = 6f;
+        psr.lengthScale = 5f;
         Shader sh = Shader.Find("Sprites/Default");
         if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
         if (sh != null)
         {
             Material mat = new Material(sh);
-            mat.color = new Color(0.75f, 0.88f, 1f, 0.55f);
+            mat.color = new Color(0.75f, 0.88f, 1f, 0.45f);
             psr.sharedMaterial = mat;
         }
         return ps;

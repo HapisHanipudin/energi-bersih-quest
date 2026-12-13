@@ -103,10 +103,10 @@ public class AssemblySocket : MonoBehaviour
         {
             errorFlashTimer = 0.9f;
             bool wrongOrder = ownerSite.CurrentStepIndex != stepIndex;
-            string dropHint = GamepadInput.IsUsingController ? "[O] lepas / [X] tukar di item benar" : "[Q] lepas / [E] langsung di item benar untuk tukar";
+            string dropHint = $"{GamepadInput.KeyDrop} lepas · {GamepadInput.KeyInteract} tukar item";
             string reason = wrongOrder
-                ? $"Urutan salah! Selesaikan Langkah {ownerSite.CurrentStepIndex + 1} (<b>{ownerSite.GetCurrentExpectedName()}</b>) dahulu. Tekan {dropHint}."
-                : $"Komponen tidak cocok! Socket butuh <b>{expectedComponentName}</b> (bawaan: {item.componentName}). Tekan {dropHint}.";
+                ? $"Urutan belum tepat. Pasang <b>{ownerSite.GetCurrentExpectedName()}</b> dahulu. {dropHint}."
+                : $"Komponen tidak cocok. Socket perlu <b>{expectedComponentName}</b>. {dropHint}.";
             ownerSite.ReportAssemblyError(reason);
             return;
         }
@@ -169,26 +169,26 @@ public class AssemblySocket : MonoBehaviour
         if (ownerSite.IsPausedByDisaster)
         {
             targetTint = ColorInvalidRed;
-            statusText = "<color=#FF8080>[!] Dijeda (Bencana)</color>";
+            statusText = "<color=#FF8080>Dijeda sementara</color>";
         }
         else if (errorFlashTimer > 0f)
         {
             targetTint = ColorInvalidRed;
-            statusText = $"<color=#FF6B6B>[X] Salah! Butuh {expectedComponentName}</color>";
+            statusText = $"<color=#FF6B6B>Butuh {expectedComponentName}</color>";
         }
         else if (carried != null && near)
         {
             if (IsMatch(carried))
             {
                 targetTint = ColorValidGreen;
-                statusText = $"<color=#80FFAA>[OK] [E] Pasang {expectedComponentName}</color>";
+                statusText = $"<color=#80FFAA>{GamepadInput.KeyInteract} Pasang {expectedComponentName}</color>";
             }
             else
             {
                 targetTint = ColorInvalidRed;
                 statusText = isCurrentStep
-                    ? $"<color=#FF6B6B>[X] Butuh: {expectedComponentName}</color>"
-                    : $"<color=#FF6B6B>[X] Urutan: Langkah {ownerSite.CurrentStepIndex + 1} dulu!</color>";
+                    ? $"<color=#FF6B6B>Butuh {expectedComponentName}</color>"
+                    : $"<color=#FF6B6B>Pasang Langkah {ownerSite.CurrentStepIndex + 1} dahulu</color>";
             }
         }
         else if (isCurrentStep)

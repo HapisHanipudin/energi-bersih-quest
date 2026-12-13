@@ -25,6 +25,8 @@ public class TycoonBuyPad : MonoBehaviour
     public GeneratorRecipe assemblyRecipe;
     public bool useAssemblyOutsideDemo = true;
     public Transform buildSiteAnchor;
+    [Tooltip("ID node Skill Tree [T] yang wajib dibuka sebelum pad ini dapat dibeli di Mode Penuh.")]
+    public string requiredTechNodeId = "";
     [Tooltip("Model komponen opsional sesuai urutan langkah resep.")]
     public GameObject[] componentPrefabOverrides;
 
@@ -54,12 +56,19 @@ public class TycoonBuyPad : MonoBehaviour
             int scaled = Mathf.Max(10, Mathf.RoundToInt((cost * mult) / 5f) * 5);
             if (TechTreeManager.Instance != null)
             {
-                string nodeId = GetTechNodeIdForType(energyType);
+                string nodeId = !string.IsNullOrEmpty(requiredTechNodeId) ? requiredTechNodeId : GetTechNodeIdForType(energyType);
                 if (!string.IsNullOrEmpty(nodeId))
                     scaled = Mathf.Max(10, TechTreeManager.Instance.GetDiscountedCoinCost(nodeId, scaled));
             }
             return scaled;
         }
+    }
+
+    bool IsLockedByTechTree()
+    {
+        if (GameSettings.DemoMode || string.IsNullOrEmpty(requiredTechNodeId)) return false;
+        TechTreeManager ttm = TechTreeManager.EnsureExists();
+        return ttm != null && !ttm.IsUnlocked(requiredTechNodeId);
     }
 
     static string GetTechNodeIdForType(EnergyType type)
@@ -145,11 +154,14 @@ public class TycoonBuyPad : MonoBehaviour
     void OnEnable()
     {
         GameSettings.DemoModeChanged += UpdatePadVisual;
+        GamepadInput.InputModeChanged += OnInputModeChanged;
         AutoBindButtonParts();
         SubscribeToManager();
         GameSettings.OnSettingsChanged += UpdatePadVisual;
         UpdatePadVisual();
     }
+
+    void OnInputModeChanged(bool _) => UpdatePadVisual();
 
     void Start()
     {
@@ -210,7 +222,10 @@ public class TycoonBuyPad : MonoBehaviour
     void OnDisable()
     {
         GameSettings.DemoModeChanged -= UpdatePadVisual;
+        GamepadInput.InputModeChanged -= OnInputModeChanged;
         GameSettings.OnSettingsChanged -= UpdatePadVisual;
+        if (TechTreeManager.Instance != null)
+            TechTreeManager.Instance.OnTechTreeChanged -= UpdatePadVisual;
         if (isSubscribed && TycoonManager.Instance != null)
         {
             TycoonManager.Instance.OnStateChanged -= UpdatePadVisual;
@@ -220,6 +235,11 @@ public class TycoonBuyPad : MonoBehaviour
 
     void SubscribeToManager()
     {
+        if (TechTreeManager.Instance != null)
+        {
+            TechTreeManager.Instance.OnTechTreeChanged -= UpdatePadVisual;
+            TechTreeManager.Instance.OnTechTreeChanged += UpdatePadVisual;
+        }
         if (isSubscribed || TycoonManager.Instance == null) return;
         TycoonManager.Instance.OnStateChanged += UpdatePadVisual;
         isSubscribed = true;
@@ -229,7 +249,8 @@ public class TycoonBuyPad : MonoBehaviour
     {
         if (isPurchased || TycoonManager.Instance == null) return;
         int effCost = EffectiveCost;
-        canCurrentlyAfford = TycoonManager.Instance.ecoCoins >= effCost;
+        bool techLocked = IsLockedByTechTree();
+        canCurrentlyAfford = !techLocked && TycoonManager.Instance.ecoCoins >= effCost;
 
         if (buttonRenderers != null && buttonRenderers.Length > 0)
         {
@@ -279,15 +300,28 @@ public class TycoonBuyPad : MonoBehaviour
 
         if (padLabel != null)
         {
-            string statusHex = canCurrentlyAfford ? "#66FF99" : "#FF9999";
-            string actionHint = canCurrentlyAfford ? "<color=#80FFAA>[OK] SIAP DITEKAN!</color>\n" : "";
-            string assemblyTag = UsesAssembly ? " <size=65%><color=#A9BCC4>(Mode Rakit)</color></size>" : "";
-            string cbTag = GameSettings.ColorblindMode && !canCurrentlyAfford ? " [KURANG]" : "";
-            padLabel.text =
-                $"<b>{buildTitle}</b>{assemblyTag}\n" +
-                actionHint +
-                $"<color={statusHex}>{effCost} EcoCoin{cbTag}</color>\n" +
-                $"<size=65%>+{incomeBonus} Coin/2dtk | +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
+            var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+            string costFmt = effCost.ToString("N0", idCulture);
+            string incomeFmt = incomeBonus.ToString("N0", idCulture);
+            if (techLocked)
+            {
+                padLabel.text =
+                    $"<b>{buildTitle}</b>\n" +
+                    $"<color=#FF9966>Buka di Skill Tree {GamepadInput.KeyTech}</color>\n" +
+                    $"<size=68%>Biaya: {costFmt} EcoCoin</size>";
+            }
+            else
+            {
+                string statusHex = canCurrentlyAfford ? "#66FF99" : "#FF9999";
+                string actionHint = canCurrentlyAfford ? "<color=#80FFAA>SIAP DITEKAN</color>\n" : "";
+                string assemblyTag = UsesAssembly ? " <size=65%><color=#A9BCC4>· Rakit</color></size>" : "";
+                string cbTag = GameSettings.ColorblindMode && !canCurrentlyAfford ? " · Kurang" : "";
+                padLabel.text =
+                    $"<b>{buildTitle}</b>{assemblyTag}\n" +
+                    actionHint +
+                    $"<color={statusHex}>{costFmt} EcoCoin{cbTag}</color>\n" +
+                    $"<size=65%>+{incomeFmt} Coin/2dtk · +{Mathf.RoundToInt(cleanEnergyBonus)}% Bersih</size>";
+            }
         }
     }
 
@@ -296,6 +330,18 @@ public class TycoonBuyPad : MonoBehaviour
         if (isPurchased || !other.CompareTag("Player")) return;
         if (HomeScreenManager.IsAtHome || FeatureUIManager.IsBlockingGameplay) return;
         if (TycoonManager.Instance == null) return;
+
+        if (IsLockedByTechTree())
+        {
+            if (Time.time - lastDenyTime > 1.2f)
+            {
+                lastDenyTime = Time.time;
+                TycoonManager.Instance.PlaySfx(denyClip);
+                TycoonManager.Instance.hudManager?.ShowEducationToast(
+                    $"Buka <b>{buildTitle}</b> di Skill Tree {GamepadInput.KeyTech} dahulu.");
+            }
+            return;
+        }
 
         int effCost = EffectiveCost;
         if (TycoonManager.Instance.TrySpendCoins(effCost))
@@ -365,7 +411,7 @@ public class TycoonBuyPad : MonoBehaviour
         gameObject.SetActive(false);
         if (showToast)
             TycoonManager.Instance.hudManager?.ShowEducationToast(
-                $"Blueprint {buildTitle} dibeli! Rakit komponen di Build Site (tekan [E] ambil/pasang, [Tab]/[B] lihat Panduan Rakit).");
+                $"Rakit {buildTitle}: {GamepadInput.KeyInteract} ambil/pasang · {GamepadInput.KeyCodex} panduan.");
     }
 
     GeneratorRecipe CreateFallbackRecipeForPad()

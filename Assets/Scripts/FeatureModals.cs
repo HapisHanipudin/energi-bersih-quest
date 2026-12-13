@@ -392,7 +392,7 @@ public static class FeatureModals
             previewTitle.text = $"{selectedStage + 1}. {def.Title}{bestStr}";
             previewDesc.text = curSp.unlocked
                 ? $"{def.Subtitle} (Modal: {def.baseStartCoins} EcoCoin, Biaya x{def.costMultiplier:0.00})"
-                : "Terkunci: Selesaikan tahap sebelumnya untuk membuka tahap ini.";
+                : "Terkunci: Selesaikan tahap sebelumnya dengan minimal 2 bintang untuk membuka pulau & jembatannya.";
             playStageBtn.interactable = curSp.unlocked;
         };
 

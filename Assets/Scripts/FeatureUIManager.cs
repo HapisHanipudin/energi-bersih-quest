@@ -18,7 +18,7 @@ public class FeatureUIManager : MonoBehaviour
             (Instance.confirmModal != null && Instance.confirmModal.activeSelf));
 
     public static bool IsPhaseOverlayOpen =>
-        EnergyCodexUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen ||
+        EnergyCodexUI.IsOpen || TechTreeUI.IsOpen || PrestigeUI.IsOpen || IslandTeleportUI.IsOpen ||
         EnergyQuizUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || PakKadesNPC.IsOpen ||
         ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen;
 
@@ -209,7 +209,7 @@ public class FeatureUIManager : MonoBehaviour
         {
             OpenMissionLog();
         }
-        else if (Input.GetKeyDown(KeyCode.F5))
+        else if (Input.GetKeyDown(KeyCode.F5) || GamepadInput.GetQuickSaveDown())
         {
             GameProgressManager.Instance?.QuickSave();
         }

@@ -81,7 +81,7 @@ public class ImpactAndAchievementsManager : MonoBehaviour
         if (idx < 0 || IsUnlocked(id)) return;
         PlayerPrefs.SetInt("ach_" + id, 1);
         PlayerPrefs.Save();
-        TycoonManager.Instance?.hudManager?.ShowEducationToast($"[LENCANA] {Names[idx]} terbuka!");
+        TycoonManager.Instance?.hudManager?.ShowEducationToast($"Lencana terbuka: {Names[idx]}");
         if (Instance != null) Instance.RefreshReadout();
     }
 

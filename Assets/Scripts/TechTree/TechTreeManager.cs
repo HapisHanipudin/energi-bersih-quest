@@ -176,14 +176,14 @@ public class TechTreeManager : MonoBehaviour
             id = "pltb_angin",
             displayName = "PLTB Turbin Angin",
             maturityTier = MaturityTier.Komersial,
-            requiredLevel = 3,
+            requiredLevel = 1,
             researchPointCost = 0,
-            requiredZoneId = 2,
+            requiredZoneId = 1,
             requiresEndgame = false,
-            zoneLabel = "Zona 2 (Bukit Angin)",
+            zoneLabel = "Zona 1–5 (Dasar)",
             isNonRenewableClean = false,
             baseCoinCost = 140,
-            unlockedByDefault = false,
+            unlockedByDefault = true,
             dec2026Note = "Teknologi angin darat & lepas pantai matang; beroperasi komersial di PLTB Sidrap & Jeneponto."
         });
 
@@ -192,14 +192,14 @@ public class TechTreeManager : MonoBehaviour
             id = "pltmh_mikrohidro",
             displayName = "PLTMH Mikrohidro",
             maturityTier = MaturityTier.Komersial,
-            requiredLevel = 5,
+            requiredLevel = 1,
             researchPointCost = 0,
-            requiredZoneId = 3,
+            requiredZoneId = 1,
             requiresEndgame = false,
-            zoneLabel = "Zona 3 (Sungai Hulu)",
+            zoneLabel = "Zona 1, 3–5 (Dasar)",
             isNonRenewableClean = false,
             baseCoinCost = 220,
-            unlockedByDefault = false,
+            unlockedByDefault = true,
             dec2026Note = "Memanfaatkan debit aliran sungai & beda tinggi (head) untuk pasokan listrik desa 24 jam."
         });
 
@@ -208,13 +208,13 @@ public class TechTreeManager : MonoBehaviour
             id = "pltp_konvensional",
             displayName = "PLTP Konvensional",
             maturityTier = MaturityTier.Komersial,
-            requiredLevel = 7,
-            researchPointCost = 0,
-            requiredZoneId = 5,
+            requiredLevel = 2,
+            researchPointCost = 20,
+            requiredZoneId = 2,
             requiresEndgame = false,
-            zoneLabel = "Zona 5 (Kawah Vulkanik)",
+            zoneLabel = "Zona 2 (Bukit Angin)",
             isNonRenewableClean = false,
-            baseCoinCost = 3000,
+            baseCoinCost = 1050,
             unlockedByDefault = false,
             dec2026Note = "Pembangkit baseload 24/7 (faktor kapasitas >85%); andalan panas bumi Indonesia (Kamojang, Sarulla)."
         });
@@ -225,13 +225,13 @@ public class TechTreeManager : MonoBehaviour
             id = "perovskite_tandem",
             displayName = "Panel Tandem Perovskite",
             maturityTier = MaturityTier.Pilot,
-            requiredLevel = 6,
-            researchPointCost = 10,
-            requiredZoneId = 1,
+            requiredLevel = 2,
+            researchPointCost = 15,
+            requiredZoneId = 2,
             requiresEndgame = false,
-            zoneLabel = "Zona 1 (Desa Pusat)",
+            zoneLabel = "Zona 2 & 3",
             isNonRenewableClean = false,
-            baseCoinCost = 280,
+            baseCoinCost = 875,
             unlockedByDefault = false,
             dec2026Note = "Sel tandem perovskite-silikon capai efisiensi lab 35,5% (LONGi, 2026) vs 22-24% silikon tunggal."
         });
@@ -241,13 +241,13 @@ public class TechTreeManager : MonoBehaviour
             id = "awe_skykite",
             displayName = "AWE Layang-Layang Angin",
             maturityTier = MaturityTier.Pilot,
-            requiredLevel = 8,
-            researchPointCost = 20,
-            requiredZoneId = 2,
+            requiredLevel = 3,
+            researchPointCost = 25,
+            requiredZoneId = 3,
             requiresEndgame = false,
-            zoneLabel = "Zona 2 (Bukit Angin)",
+            zoneLabel = "Zona 3 (Sungai Hulu)",
             isNonRenewableClean = false,
-            baseCoinCost = 260,
+            baseCoinCost = 3160,
             unlockedByDefault = false,
             dec2026Note = "Sayap tertambat mengakses angin ketinggian dengan menara minimal; demo SkySails Mauritius (2021)."
         });
@@ -257,13 +257,13 @@ public class TechTreeManager : MonoBehaviour
             id = "gelombang_laut",
             displayName = "Pembangkit Gelombang Laut",
             maturityTier = MaturityTier.Pilot,
-            requiredLevel = 9,
-            researchPointCost = 25,
+            requiredLevel = 4,
+            researchPointCost = 30,
             requiredZoneId = 4,
             requiresEndgame = false,
             zoneLabel = "Zona 4 (Pesisir)",
             isNonRenewableClean = false,
-            baseCoinCost = 320,
+            baseCoinCost = 6595,
             unlockedByDefault = false,
             dec2026Note = "Proyek uji MARMOK-A-5 di BiMEP (2026), PacWave South (Agu 2026), & proyek gelombang Mauritius 2 MW."
         });
@@ -273,13 +273,13 @@ public class TechTreeManager : MonoBehaviour
             id = "osmotik",
             displayName = "Pembangkit Osmotik (Blue Energy)",
             maturityTier = MaturityTier.Pilot,
-            requiredLevel = 10,
-            researchPointCost = 30,
+            requiredLevel = 4,
+            researchPointCost = 35,
             requiredZoneId = 4,
             requiresEndgame = false,
             zoneLabel = "Zona 4 (Pesisir)",
             isNonRenewableClean = false,
-            baseCoinCost = 300,
+            baseCoinCost = 7915,
             unlockedByDefault = false,
             dec2026Note = "Daya gradien salinitas air tawar-laut; demo Denmark (2023) & Fukuoka Jepang (Agu 2025, ~880 MWh/thn)."
         });
@@ -289,13 +289,13 @@ public class TechTreeManager : MonoBehaviour
             id = "egs_geothermal",
             displayName = "EGS Panas Bumi Lanjut",
             maturityTier = MaturityTier.Pilot,
-            requiredLevel = 11,
-            researchPointCost = 40,
+            requiredLevel = 5,
+            researchPointCost = 45,
             requiredZoneId = 5,
             requiresEndgame = false,
             zoneLabel = "Zona 5 (Kawah Vulkanik)",
             isNonRenewableClean = false,
-            baseCoinCost = 340,
+            baseCoinCost = 28560,
             unlockedByDefault = false,
             dec2026Note = "Rekahan batuan panas kering; Fervo Energy Cape Station Utah (Sept 2026) mulai fase awal 100 MW."
         });
@@ -306,13 +306,13 @@ public class TechTreeManager : MonoBehaviour
             id = "otec",
             displayName = "OTEC (Energi Panas Laut)",
             maturityTier = MaturityTier.Riset,
-            requiredLevel = 12,
-            researchPointCost = 50,
+            requiredLevel = 4,
+            researchPointCost = 40,
             requiredZoneId = 4,
             requiresEndgame = false,
             zoneLabel = "Zona 4 (Pesisir)",
             isNonRenewableClean = false,
-            baseCoinCost = 420,
+            baseCoinCost = 9500,
             unlockedByDefault = false,
             dec2026Note = "Memanfaatkan beda suhu laut tropis (>=20 C); potensi Indonesia ~57 GW & inisiatif 5 MW Bali Utara (2026)."
         });
@@ -322,13 +322,13 @@ public class TechTreeManager : MonoBehaviour
             id = "sbsp_orbital",
             displayName = "SBSP (Surya Berbasis Ruang Angkasa)",
             maturityTier = MaturityTier.Riset,
-            requiredLevel = 15,
-            researchPointCost = 80,
+            requiredLevel = 5,
+            researchPointCost = 50,
             requiredZoneId = 5,
-            requiresEndgame = true,
-            zoneLabel = "Endgame",
+            requiresEndgame = false,
+            zoneLabel = "Zona 5 (Kawah Vulkanik)",
             isNonRenewableClean = false,
-            baseCoinCost = 480,
+            baseCoinCost = 19835,
             unlockedByDefault = false,
             dec2026Note = "Uji transmisi daya nirkabel Caltech MAPLE & China (efisiensi 20,8% pada 100 m); masih tahap riset."
         });
@@ -338,13 +338,13 @@ public class TechTreeManager : MonoBehaviour
             id = "fusi_smr",
             displayName = "Fusi Nuklir / SMR",
             maturityTier = MaturityTier.Riset,
-            requiredLevel = 18,
-            researchPointCost = 100,
+            requiredLevel = 5,
+            researchPointCost = 60,
             requiredZoneId = 5,
-            requiresEndgame = true,
-            zoneLabel = "Endgame",
+            requiresEndgame = false,
+            zoneLabel = "Zona 5 (Kawah Vulkanik)",
             isNonRenewableClean = true,
-            baseCoinCost = 520,
+            baseCoinCost = 23800,
             unlockedByDefault = false,
             dec2026Note = "Helion targetkan demo fusi 2028; SMR Linglong One menuju operasi akhir 2026. Bahan bakar terbatas."
         });
@@ -470,7 +470,10 @@ public class TechTreeManager : MonoBehaviour
             return true;
         }
 
-        bool zoneUnlocked = ZoneManager.Instance != null && ZoneManager.Instance.IsUnlocked(node.requiredZoneId);
+        bool zoneUnlocked = (ZoneManager.Instance != null && ZoneManager.Instance.IsUnlocked(node.requiredZoneId))
+            || (GameProgressManager.Instance != null &&
+                (GameProgressManager.Instance.IsStageUnlocked(node.requiredZoneId - 1)
+                 || GameProgressManager.Instance.ActiveStageIndex >= node.requiredZoneId - 1));
         if (!zoneUnlocked)
         {
             failReason = $"Butuh {node.zoneLabel} terbuka";

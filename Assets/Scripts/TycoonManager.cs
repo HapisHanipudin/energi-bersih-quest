@@ -115,6 +115,7 @@ public class TycoonManager : MonoBehaviour
     {
         EnsureRuntimeSystems();
         RenderSettings.fog = true;
+        StageZoneSpawnController.EnsureSceneSetupNow();
 
         var pm = GameProgressManager.Instance;
         if (pm != null && pm.HasPendingLoad)
@@ -125,7 +126,7 @@ public class TycoonManager : MonoBehaviour
         {
             UpdateAtmosphere();
             ApplyStartingBalance();
-            if (hudManager != null)
+            if (hudManager != null && (pm == null || pm.ActiveStageIndex <= 0))
             {
                 hudManager.SetObjectiveText("Langkah 1: Injak Tombol Bulat Hijau Bercahaya untuk membangun Panel Surya pertama!");
             }
@@ -205,6 +206,7 @@ public class TycoonManager : MonoBehaviour
                 ImpactAndAchievementsManager.Instance.CO2AvoidedKg = Mathf.Max(0f, data.co2AvoidedKg);
         }
 
+        StageZoneSpawnController.ReapplyCompletedIslandsPassiveIncome();
         UpdateAtmosphere();
         RecalculateEffectiveIncome();
         NotifyStateChanged();
@@ -357,7 +359,7 @@ public class TycoonManager : MonoBehaviour
             if (PowerPlantController.HasAnyBrokenPlant())
             {
                 if (hudManager != null)
-                    hudManager.SetObjectiveText("[DARURAT] Langkah Terakhir: Masih ada pembangkit yang RUSAK (bersinar merah)! Dekati & perbaiki [E] untuk menyelesaikan misi 100%!");
+                    hudManager.SetObjectiveText($"Masih ada pembangkit rusak. Tahan {GamepadInput.KeyInteract} untuk perbaiki hingga 100%.");
             }
             else
             {
@@ -365,8 +367,19 @@ public class TycoonManager : MonoBehaviour
             }
         }
 
-        progression.AddXP(100, "Pembangunan");
+        int stageIdx = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
+        int buildXp = 100 + stageIdx * 75;
+        progression.AddXP(buildXp, "Pembangunan");
+        DisasterEventManager.GrantBreathingRoom(45f);
         GameProgressManager.Instance?.RecordBuildCompleted(type, completedBuilds);
+    }
+
+    public void AddCompletedIslandPassiveIncome(EnergyType type, int addedIncome)
+    {
+        if (addedIncome <= 0) return;
+        AddBaseIncome(type, addedIncome);
+        RecalculateEffectiveIncome();
+        NotifyStateChanged();
     }
 
     void AddBaseIncome(EnergyType type, int addedIncome)

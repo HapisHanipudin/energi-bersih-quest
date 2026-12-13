@@ -108,7 +108,7 @@ public class OnboardingUI : MonoBehaviour
         if (PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay || FeatureUIManager.IsPhaseOverlayOpen)
             return;
 
-        if (Input.GetKeyDown(KeyCode.H))
+        if (Input.GetKeyDown(KeyCode.H) || GamepadInput.GetGuideToggleDown())
         {
             SetOpen(true);
         }

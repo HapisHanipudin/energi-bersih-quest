@@ -160,7 +160,7 @@ public class AssemblyComponentItem : MonoBehaviour
         if (HomeScreenManager.IsAtHome || PauseMenu.IsPaused || FeatureUIManager.IsBlockingGameplay ||
             EnergyCodexUI.IsOpen || AssemblyMiniPuzzleUI.IsOpen || TechTreeUI.IsOpen ||
             PrestigeUI.IsOpen || EnergyQuizUI.IsOpen || PakKadesNPC.IsOpen ||
-            ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen)
+            ExtendedDisasterManager.IsMitigationOpen || OnboardingUI.IsOpen || IslandTeleportUI.IsOpen)
         {
             return;
         }
@@ -430,18 +430,18 @@ public class AssemblyComponentItem : MonoBehaviour
         if (!shouldShow) return;
 
         string stepTag = isNeededNow
-            ? $"<color=#FFE066>★ LANGKAH {stepOrder + 1} (GILIRAN INI)</color>"
-            : $"<color=#A9BCC4>Langkah {stepOrder + 1} (Menunggu)</color>";
-        string keyHint = GamepadInput.IsUsingController ? "[X]" : "[E]";
+            ? $"<color=#FFE066>LANGKAH {stepOrder + 1}</color>"
+            : $"<color=#A9BCC4>Langkah {stepOrder + 1}</color>";
+        string keyHint = GamepadInput.KeyInteract;
 
         if (showSwapPrompt)
         {
-            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#7CEBFF>Tekan {keyHint} Tukar Item</color></size>";
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color=#7CEBFF>{keyHint} Tukar</color></size>";
         }
         else if (showPickupPrompt)
         {
             string col = isNeededNow ? "#80FFAA" : "#FFD166";
-            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color={col}>Tekan {keyHint} Ambil</color></size>";
+            floatingLabel.text = $"{stepTag}\n<b>{componentName}</b>\n<size=72%><color={col}>{keyHint} Ambil</color></size>";
         }
         else
         {

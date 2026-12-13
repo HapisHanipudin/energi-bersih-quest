@@ -12,6 +12,10 @@ public class PowerPlantController : MonoBehaviour
     public int incomeContribution = 20;
     public bool canBeDamaged = true;
     public bool isCoalPlant = false;
+    public int islandStageIndex = 0;
+    public bool isCompletedPreviousIslandPlant = false;
+
+    public const int RepairRewardCoins = 250;
 
     [Header("Label Nama 3D")]
     public TMP_Text nameLabel;
@@ -301,14 +305,17 @@ public class PowerPlantController : MonoBehaviour
             TycoonManager.Instance.PlaySfx(repairSfx, 1f);
 
             TycoonManager.Instance.SetPlantBrokenPenalty(energyType, incomeContribution, false);
+            TycoonManager.Instance.AddCoins(RepairRewardCoins);
+            TechTreeManager.Instance?.AddResearchPoints(5);
+            DisasterEventManager.GrantBreathingRoom(45f);
             if (TycoonManager.Instance.hudManager != null)
             {
                 TycoonManager.Instance.hudManager.ShowEducationToast(
-                    $"[PERBAIKAN] <b>{plantDisplayName}</b> berhasil diperbaiki! Aliran listrik bersih desa kembali stabil.");
+                    $"<b>{plantDisplayName}</b> pulih · +{RepairRewardCoins} EcoCoin & +5 RP.");
                 if (!TycoonManager.Instance.IsCompleted)
                 {
                     TycoonManager.Instance.hudManager.SetObjectiveText(
-                        $"Pembangkit {plantDisplayName} telah pulih! Lanjutkan pembangunan menuju 100% Energi Bersih.");
+                        $"{plantDisplayName} kembali aktif. Lanjutkan pembangunan.");
                 }
             }
         }

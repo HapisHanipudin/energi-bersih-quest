@@ -22,9 +22,9 @@ public class ExtendedDisasterManager : MonoBehaviour
     const string KeyPetir = "ebq_mit_penangkal";
     const string KeyTanggul = "ebq_mit_tanggul";
     const string KeyTangki = "ebq_mit_tangki";
-    const float MinInterval = 58f;
-    const float MaxInterval = 92f;
-    const float FirstDelay = 18f;
+    const float MinInterval = 115f;
+    const float MaxInterval = 175f;
+    const float FirstDelay = 65f;
 
     enum HazardKind
     {
@@ -839,7 +839,7 @@ public class ExtendedDisasterManager : MonoBehaviour
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.M))
+            if (Input.GetKeyDown(KeyCode.M) || GamepadInput.GetMitigationToggleDown())
             {
                 SetShopOpen(false, !PauseMenu.IsPaused);
                 return;
@@ -852,7 +852,7 @@ public class ExtendedDisasterManager : MonoBehaviour
             return;
         }
 
-        if (!Input.GetKeyDown(KeyCode.M)) return;
+        if (!Input.GetKeyDown(KeyCode.M) && !GamepadInput.GetMitigationToggleDown()) return;
         if (!CanOpenShop()) return;
         SetShopOpen(true, true);
     }

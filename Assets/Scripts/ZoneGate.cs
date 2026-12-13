@@ -56,11 +56,10 @@ public class ZoneGate : MonoBehaviour
 
     void RefreshAccess()
     {
-        bool accessible = zoneManager != null ? zoneManager.IsAccessible(zoneId) : zoneId == 1 || GameSettings.DemoMode;
-        bool locked = !accessible;
-        // Jangan pernah memblokir jembatan dengan dinding transparan agar pemain bebas menyeberang antar pulau
+        // Jembatan antar pulau dikelola langsung oleh StageZoneSpawnController sesuai status unlock (min. 2 bintang).
+        // Pastikan tidak ada dinding transparan maupun label mengambang di atas laut.
         if (barrierCollider != null) barrierCollider.enabled = false;
         if (barrierRenderer != null) barrierRenderer.enabled = false;
-        if (requirementsLabel != null) requirementsLabel.gameObject.SetActive(locked);
+        if (requirementsLabel != null) requirementsLabel.gameObject.SetActive(false);
     }
 }

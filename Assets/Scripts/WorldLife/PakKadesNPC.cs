@@ -412,7 +412,8 @@ public class PakKadesNPC : MonoBehaviour
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5.2f);
             signPromptBg.color = Color.Lerp(ThemeUI.Colors.GoldBanner, ThemeUI.Colors.BtnNormal, pulse * 0.45f);
             signPromptText.color = ThemeUI.Colors.TextDark;
-            signPromptText.text = near ? "[E] KLAIM HADIAH MISI!" : "MISI SIAP DIKLAIM! [E]";
+            string actKey = GamepadInput.KeyInteract;
+            signPromptText.text = near ? $"{actKey} KLAIM HADIAH" : $"MISI SIAP · {actKey}";
             if (signMarkerBadge != null)
             {
                 signMarkerBadge.color = ThemeUI.Colors.GoldBanner;
@@ -424,7 +425,8 @@ public class PakKadesNPC : MonoBehaviour
         {
             signPromptBg.color = near ? ThemeUI.Colors.BtnNormal : ThemeUI.Colors.CreamInset;
             signPromptText.color = near ? ThemeUI.Colors.TextWhite : ThemeUI.Colors.GreenDark;
-            signPromptText.text = near ? "[E] Lihat Riwayat Misi" : "Semua Misi Tuntas!";
+            string actKey = GamepadInput.KeyInteract;
+            signPromptText.text = near ? $"{actKey} Riwayat Misi" : "Semua Misi Tuntas";
             if (signMarkerBadge != null)
             {
                 signMarkerBadge.color = ThemeUI.Colors.GreenRibbon;
@@ -436,7 +438,8 @@ public class PakKadesNPC : MonoBehaviour
         {
             signPromptBg.color = near ? ThemeUI.Colors.BtnNormal : ThemeUI.Colors.CreamInset;
             signPromptText.color = near ? ThemeUI.Colors.TextWhite : ThemeUI.Colors.TextDark;
-            signPromptText.text = near ? "[E] Buka Misi Desa" : "Dekati & Tekan [E] • Misi";
+            string actKey = GamepadInput.KeyInteract;
+            signPromptText.text = near ? $"{actKey} Misi Desa" : $"Tekan {actKey} · Misi";
             if (signMarkerBadge != null)
             {
                 signMarkerBadge.color = ThemeUI.Colors.BtnInfoNormal;

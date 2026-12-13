@@ -48,6 +48,12 @@ public class Zone5GeothermalSite : MonoBehaviour
 
     void RefreshMode()
     {
+        if (StageZoneSpawnController.SuppressLegacyStandaloneSites)
+        {
+            if (content != null) content.SetActive(false);
+            if (trigger != null) trigger.enabled = false;
+            return;
+        }
         bool fullMode = !GameSettings.DemoMode;
         if (fullMode && content == null) CreatePad();
         if (content != null) content.SetActive(fullMode);

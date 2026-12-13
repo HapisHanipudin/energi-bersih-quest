@@ -71,8 +71,8 @@ public class HUDManager : MonoBehaviour
     private string activeTargetLabel;
     private static readonly string[] CompassDirections =
     {
-        "UTARA (U)", "TIMUR LAUT (TL)", "TIMUR (T)", "TENGGARA (TG)",
-        "SELATAN (S)", "BARAT DAYA (BD)", "BARAT (B)", "BARAT LAUT (BL)"
+        "UTARA", "TIMUR LAUT", "TIMUR", "TENGGARA",
+        "SELATAN", "BARAT DAYA", "BARAT", "BARAT LAUT"
     };
 
     private Image[] victoryStars;
@@ -159,24 +159,7 @@ public class HUDManager : MonoBehaviour
 
         if (controlsHintObj != null || transform.Find("ControlsHint") != null)
         {
-            Transform hintT = transform.Find("ControlsHint");
-            if (hintT is RectTransform hintRt)
-            {
-                hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = Vector2.zero;
-                hintRt.anchoredPosition = new Vector2(28f, 24f);
-                hintRt.sizeDelta = new Vector2(512f, 54f);
-                TMP_Text hintTxt = hintT.GetComponentInChildren<TMP_Text>(true);
-                if (hintTxt != null)
-                {
-                    hintTxt.rectTransform.sizeDelta = new Vector2(490f, 44f);
-                    hintTxt.fontSize = 12.5f;
-                    hintTxt.lineSpacing = 4f;
-                    hintTxt.color = ThemeUI.Colors.TextDark;
-                    hintTxt.text =
-                        "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
-                        "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda";
-                }
-            }
+            RefreshDynamicInputPrompts();
         }
 
         if (energySegments != null)
@@ -230,46 +213,105 @@ public class HUDManager : MonoBehaviour
         }
     }
 
+    private TMP_Text lblQuickTeleport;
+    private TMP_Text lblQuickHelp;
+    private TMP_Text lblQuickCodex;
+    private TMP_Text lblQuickTech;
+    private TMP_Text lblQuickUpgrade;
+    private TMP_Text lblQuickMission;
+    private TMP_Text lblQuickSave;
+
     void BuildQuickActionsBar()
     {
-        var bar = ThemeUI.CreateCard("QuickActionsBar", transform, new Vector2(1f, 0f), new Vector2(-28f, 24f), new Vector2(740f, 54f), false);
+        var bar = ThemeUI.CreateCard("QuickActionsBar", transform, new Vector2(1f, 0f), new Vector2(-24f, 24f), new Vector2(828f, 54f), false);
         bar.pivot = new Vector2(1f, 0f);
 
         float x = 10f;
-        const float gap = 8f;
+        const float gap = 6f;
         const float h = 38f;
 
-        var bHelp = ThemeUI.CreateGlossyButton("BtnQuickHelp", bar, "PANDUAN [H]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(124f, h), ThemeUI.ButtonRole.Primary, () => OnboardingUI.EnsureExists()?.Toggle(), 13f);
-        bHelp.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        var bTele = ThemeUI.CreateGlossyButton("BtnQuickTeleport", bar, "TELEPORT [G]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(124f, h), ThemeUI.ButtonRole.Primary, () => IslandTeleportUI.EnsureExists()?.Toggle(), 12.5f);
+        bTele.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        lblQuickTeleport = bTele.GetComponentInChildren<TMP_Text>();
         x += 124f + gap;
 
-        var bCodex = ThemeUI.CreateGlossyButton("BtnQuickCodex", bar, "CODEX [Tab]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(118f, h), ThemeUI.ButtonRole.Primary, () => EnergyCodexUI.EnsureExists()?.Toggle(), 13f);
-        bCodex.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        var bHelp = ThemeUI.CreateGlossyButton("BtnQuickHelp", bar, "PANDUAN [H]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(118f, h), ThemeUI.ButtonRole.Primary, () => OnboardingUI.EnsureExists()?.Toggle(), 12.5f);
+        bHelp.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        lblQuickHelp = bHelp.GetComponentInChildren<TMP_Text>();
         x += 118f + gap;
 
+        var bCodex = ThemeUI.CreateGlossyButton("BtnQuickCodex", bar, "CODEX [Tab]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
+            new Vector2(114f, h), ThemeUI.ButtonRole.Primary, () => EnergyCodexUI.EnsureExists()?.Toggle(), 12.5f);
+        bCodex.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        lblQuickCodex = bCodex.GetComponentInChildren<TMP_Text>();
+        x += 114f + gap;
+
         var bTech = ThemeUI.CreateGlossyButton("BtnQuickTech", bar, "SKILL [T]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(106f, h), ThemeUI.ButtonRole.Secondary, () => TechTreeUI.EnsureExists()?.Toggle(), 13f);
+            new Vector2(104f, h), ThemeUI.ButtonRole.Secondary, () => TechTreeUI.EnsureExists()?.Toggle(), 12.5f);
         bTech.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
-        x += 106f + gap;
+        lblQuickTech = bTech.GetComponentInChildren<TMP_Text>();
+        x += 104f + gap;
 
         var bUp = ThemeUI.CreateGlossyButton("BtnQuickUpgrade", bar, "UPGRADE [U]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(122f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenUpgrades(), 13f);
+            new Vector2(118f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenUpgrades(), 12.5f);
         bUp.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
-        x += 122f + gap;
+        lblQuickUpgrade = bUp.GetComponentInChildren<TMP_Text>();
+        x += 118f + gap;
 
         var bMisi = ThemeUI.CreateGlossyButton("BtnQuickMission", bar, "MISI [J]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(100f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenMissionLog(), 13f);
+            new Vector2(96f, h), ThemeUI.ButtonRole.Secondary, () => FeatureUIManager.Instance?.OpenMissionLog(), 12.5f);
         bMisi.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
-        x += 100f + gap;
+        lblQuickMission = bMisi.GetComponentInChildren<TMP_Text>();
+        x += 96f + gap;
 
         var bSave = ThemeUI.CreateGlossyButton("BtnQuickSave", bar, "SAVE [F5]", new Vector2(0f, 0.5f), new Vector2(x, 0f),
-            new Vector2(106f, h), ThemeUI.ButtonRole.Secondary, () => GameProgressManager.Instance?.QuickSave(), 13f);
+            new Vector2(102f, h), ThemeUI.ButtonRole.Secondary, () => GameProgressManager.Instance?.QuickSave(), 12.5f);
         bSave.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        lblQuickSave = bSave.GetComponentInChildren<TMP_Text>();
+
+        GamepadInput.InputModeChanged -= OnInputModeChanged;
+        GamepadInput.InputModeChanged += OnInputModeChanged;
+        RefreshDynamicInputPrompts();
 
         if (HomeScreenManager.IsAtHome)
             bar.gameObject.SetActive(false);
+    }
+
+    void OnInputModeChanged(bool usingController)
+    {
+        RefreshDynamicInputPrompts();
+    }
+
+    public void RefreshDynamicInputPrompts()
+    {
+        if (lblQuickTeleport != null) lblQuickTeleport.text = $"TELEPORT {GamepadInput.KeyTeleport}";
+        if (lblQuickHelp != null) lblQuickHelp.text = $"PANDUAN {GamepadInput.KeyGuide}";
+        if (lblQuickCodex != null) lblQuickCodex.text = $"CODEX {GamepadInput.KeyCodex}";
+        if (lblQuickTech != null) lblQuickTech.text = $"SKILL {GamepadInput.KeyTech}";
+        if (lblQuickUpgrade != null) lblQuickUpgrade.text = $"UPGRADE {GamepadInput.KeyUpgrade}";
+        if (lblQuickMission != null) lblQuickMission.text = $"MISI {GamepadInput.KeyMission}";
+        if (lblQuickSave != null) lblQuickSave.text = $"SAVE {GamepadInput.KeySave}";
+
+        Transform hintT = transform.Find("ControlsHint");
+        if (hintT is RectTransform hintRt)
+        {
+            hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = Vector2.zero;
+            hintRt.anchoredPosition = new Vector2(24f, 24f);
+            hintRt.sizeDelta = new Vector2(520f, 54f);
+            TMP_Text hintTxt = hintT.GetComponentInChildren<TMP_Text>(true);
+            if (hintTxt != null)
+            {
+                hintTxt.rectTransform.sizeDelta = new Vector2(496f, 44f);
+                hintTxt.fontSize = 12.5f;
+                hintTxt.lineSpacing = 4f;
+                hintTxt.color = ThemeUI.Colors.TextDark;
+                hintTxt.text =
+                    $"<b>{GamepadInput.KeyMove}</b> Gerak · <b>{GamepadInput.KeySprint}</b> Lari · <b>{GamepadInput.KeyJump}</b> Lompat · <b>{GamepadInput.KeyInteract}</b> Interaksi\n" +
+                    $"<color=#1C4F12><b>{GamepadInput.KeyCodex}</b></color> Codex · <b>{GamepadInput.KeyTech}</b> Skill · <b>{GamepadInput.KeyTeleport}</b> Teleport · <b>{GamepadInput.KeyMitigation}</b> Mitigasi · <b>{GamepadInput.KeyPause}</b> Jeda";
+            }
+        }
     }
 
     void BuildThemedVictoryPanel()
@@ -343,14 +385,14 @@ public class HUDManager : MonoBehaviour
         if (wrongOrder && carried.ownerSite != null)
         {
             carryBannerText.text =
-                $"<color=#A63218><b>Membawa: {carried.componentName} (Salah Urutan!)</b></color>  •  " +
-                $"Giliran: <b>{carried.ownerSite.GetCurrentExpectedName()}</b>  •  <b>{actKey}</b> Tukar  •  <b>{dropKey}</b> Lepas";
+                $"<color=#A63218><b>Bawa {carried.componentName} · Urutan belum tepat</b></color> · " +
+                $"Butuh <b>{carried.ownerSite.GetCurrentExpectedName()}</b> · <b>{actKey}</b> Tukar · <b>{dropKey}</b> Lepas";
         }
         else
         {
             carryBannerText.text =
-                $"<color=#1C5E18><b>Membawa: {carried.componentName}</b></color> (Langkah {carried.stepOrder + 1})  •  " +
-                $"<b>{actKey}</b> Pasang di Socket  •  <b>{dropKey}</b> Lepas";
+                $"<color=#1C5E18><b>{carried.componentName}</b></color> · Langkah {carried.stepOrder + 1} · " +
+                $"<b>{actKey}</b> Pasang · <b>{dropKey}</b> Lepas";
         }
     }
 
@@ -453,7 +495,7 @@ public class HUDManager : MonoBehaviour
         {
             hasActiveTarget = true;
             activeTargetPos = PakKadesNPC.Instance.transform.position;
-            activeTargetLabel = "Pak Kades (Klaim Misi!)";
+            activeTargetLabel = "Pak Kades · Klaim Misi";
             return;
         }
 
@@ -749,8 +791,8 @@ public class HUDManager : MonoBehaviour
         {
             int pct = Mathf.RoundToInt(progress01 * 100f);
             repairPromptText.text = progress01 > 0.01f
-                ? $"Memperbaiki <b><color=#1C4F12>{plantName}</color></b>... ({pct}%)"
-                : $"Tahan <b><color=#1C4F12>[E]</color></b> untuk Memperbaiki <b><color=#B8281E>{plantName}</color></b>";
+                ? $"Memperbaiki <b><color=#1C4F12>{plantName}</color></b> · {pct}%"
+                : $"Tahan <b><color=#1C4F12>{GamepadInput.KeyInteract}</color></b> untuk perbaiki <b><color=#B8281E>{plantName}</color></b>";
         }
 
         if (repairProgressFill != null)
@@ -817,24 +859,7 @@ public class HUDManager : MonoBehaviour
 
         if (controlsHintObj != null || transform.Find("ControlsHint") != null)
         {
-            Transform hintT = transform.Find("ControlsHint");
-            if (hintT is RectTransform hintRt)
-            {
-                hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = Vector2.zero;
-                hintRt.anchoredPosition = new Vector2(28f, 24f);
-                hintRt.sizeDelta = new Vector2(512f, 54f);
-                TMP_Text hintTxt = hintT.GetComponentInChildren<TMP_Text>(true);
-                if (hintTxt != null)
-                {
-                    hintTxt.rectTransform.sizeDelta = new Vector2(490f, 44f);
-                    hintTxt.fontSize = 12.5f;
-                    hintTxt.lineSpacing = 4f;
-                    hintTxt.color = ThemeUI.Colors.TextDark;
-                    hintTxt.text =
-                        "<b>WASD</b> Gerak  •  <b>Shift</b> Lari  •  <b>Space</b> Lompat  •  <b>E</b> Interaksi\n" +
-                        "<color=#1C4F12><b>Tab</b></color> Codex/Rakit  •  <b>T</b> Tech  •  <b>K</b> Kuis  •  <b>M</b> Mitigasi  •  <b>P</b> Rebirth  •  <b>Esc</b> Jeda";
-                }
-            }
+            RefreshDynamicInputPrompts();
         }
 
         if (energySegments != null)
@@ -904,8 +929,8 @@ public class HUDManager : MonoBehaviour
         weatherText.fontSizeMax = 18.5f;
 
         weatherText.text =
-            $"<size=78%><color=#755E38>{location.ToUpperInvariant()}</color>  {status}  <color=#755E38>{timeLabel} ({timeIcon})</color></size>\n" +
-            $"<b>{conditionLabel}</b> ({tempC:F0} C)  |  Radiasi <b>{radWm2:F0}</b> W/m2  |  Angin <b>{windMs:F1}</b> m/s\n" +
+            $"<size=78%><color=#755E38>{location.ToUpperInvariant()}</color>  {status}  <color=#755E38>{timeLabel}</color></size>\n" +
+            $"<b>{conditionLabel}</b> {tempC:F0}°C  |  Radiasi <b>{radWm2:F0}</b> W/m2  |  Angin <b>{windMs:F1}</b> m/s\n" +
             $"<size=82%><color=#755E38>Awan {cloudPercent:F0}%  |  Efisiensi</color> Surya <color={MultColor(solarMult)}>x{solarMult:F2}</color> | Angin <color={MultColor(windMult)}>x{windMult:F2}</color> | Hujan <color={MultColor(rainMult)}>x{rainMult:F2}</color></size>";
     }
 
@@ -936,6 +961,7 @@ public class HUDManager : MonoBehaviour
 
     void OnDestroy()
     {
+        GamepadInput.InputModeChanged -= OnInputModeChanged;
         GameSettings.OnSettingsChanged -= RefreshHintVisibility;
         if (progression == null) return;
         progression.OnProgressionChanged -= RefreshProgression;
@@ -1034,11 +1060,21 @@ public class HUDManager : MonoBehaviour
             string loc = WeatherService.Instance != null ? WeatherService.Instance.locationName : "Desa";
             string stageTitle = pm != null ? pm.CurrentStage.Title : loc;
 
+            bool hasNextStage = pm != null && pm.ActiveStageIndex + 1 < GameProgressManager.StageCount;
+            bool nextUnlocked = hasNextStage && pm.IsStageUnlocked(pm.ActiveStageIndex + 1);
+            string unlockHint = "";
+            if (hasNextStage)
+            {
+                unlockHint = nextUnlocked
+                    ? "\n<color=#1C4F12><b>Jembatan & pulau level berikutnya kini terbuka!</b></color>"
+                    : "\n<color=#B43A1E><b>Perlu minimal 2 bintang untuk membuka jembatan & level berikutnya!</b></color>";
+            }
+
             victorySummaryText.text =
                 $"<b>100% ENERGI BERSIH</b> | {stageTitle}\n" +
                 $"Waktu: <b>{duration}</b> | Bintang: <b>{stars}/3</b> | Lokasi: {loc}\n" +
                 $"Pendapatan hijau: <b><color=#1C4F12>+{finalIncome}</color></b> / 2 dtk | Saldo: <b>{finalCoins}</b> EcoCoin\n" +
-                "<size=85%>PLTU batu bara padam. Desa memakai surya, angin, mikrohidro, dan gardu pintar (SDG 7).</size>";
+                $"<size=85%>Seluruh pembangkit energi bersih di pulau ini telah aktif (SDG 7).</size>{unlockHint}";
         }
     }
 

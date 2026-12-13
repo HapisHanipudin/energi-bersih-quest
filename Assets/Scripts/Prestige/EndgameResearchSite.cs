@@ -77,6 +77,13 @@ public class EndgameResearchSite : MonoBehaviour
 
     void RefreshMode()
     {
+        if (StageZoneSpawnController.SuppressLegacyStandaloneSites)
+        {
+            if (content != null) content.SetActive(false);
+            if (pad != null) pad.SetActive(false);
+            if (trigger != null) trigger.enabled = false;
+            return;
+        }
         bool fullMode = !GameSettings.DemoMode;
         if (fullMode && content == null)
             CreatePad();

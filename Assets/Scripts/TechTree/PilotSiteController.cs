@@ -108,6 +108,11 @@ public class PilotSiteController : MonoBehaviour
 
     void RefreshModeVisibility()
     {
+        if (StageZoneSpawnController.SuppressLegacyStandaloneSites)
+        {
+            if (contentRoot != null) contentRoot.SetActive(false);
+            return;
+        }
         bool fullMode = !GameSettings.DemoMode;
         if (fullMode && contentRoot == null)
         {

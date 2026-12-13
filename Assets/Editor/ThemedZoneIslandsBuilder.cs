@@ -197,7 +197,8 @@ public static class ThemedZoneIslandsBuilder
         terrain.terrainData = data;
         terrain.heightmapPixelError = 2f;
         terrain.basemapDistance = 300f;
-        terrain.drawInstanced = true;
+        terrain.drawInstanced = false;
+        terrain.allowAutoConnect = false;
         if (templateMat != null) terrain.materialTemplate = templateMat;
         go.GetComponent<TerrainCollider>().terrainData = data;
         return terrain;
@@ -254,18 +255,30 @@ public static class ThemedZoneIslandsBuilder
                             break;
 
                         case IslandTheme.RiverValley:
-                            // Sungai di selatan plaza (wz ~ -18) sehingga plaza tengah (wz = 0, r <= 19m) 100% kering & datar!
-                            float riverCut = Mathf.Exp(-((wz + 18f) * (wz + 18f)) / 16f) * 1.15f * (1f - bridgeCorridorFlat);
+                            // Sungai di selatan plaza (wz ~ -18) dibatasi di dalam pulau & dasar y >= -0.60 (di atas laut -0.85)
+                            // agar pesisir & tepi daratan Pulau 3 tetap utuh dan tidak pernah menghilang ke bawah laut!
+                            float riverLengthMask = Smooth(Mathf.InverseLerp(30f, 20f, Mathf.Abs(wx + 2f)));
+                            float riverCut = Mathf.Exp(-((wz + 18f) * (wz + 18f)) / 14f) * 0.60f * riverLengthMask * (1f - bridgeCorridorFlat);
                             float northWall = Smooth(Mathf.InverseLerp(19f, 32f, wz)) * 6.8f;
                             float southWall = Smooth(Mathf.InverseLerp(23f, 35f, -wz)) * 5.8f;
                             float westCliff = Smooth(Mathf.InverseLerp(19f, 31f, -wx)) * 7.8f;
-                            worldY += (northWall + southWall + westCliff) * (1f - bridgeCorridorFlat) - riverCut;
+                            worldY += 0.06f + (northWall + southWall + westCliff) * (1f - bridgeCorridorFlat) - riverCut;
                             break;
 
                         case IslandTheme.CoastalBeach:
-                            float duneE = Mathf.Exp(-((wx - 26f) * (wx - 26f) + (wz + 4f) * (wz + 4f)) / 150f) * 2.4f;
-                            float duneW = Mathf.Exp(-((wx + 26f) * (wx + 26f) + (wz + 4f) * (wz + 4f)) / 150f) * 2.2f;
-                            worldY += (duneE + duneW + Mathf.PerlinNoise(wx * 0.05f + 4f, wz * 0.05f + 9f) * 0.35f) * outerMask;
+                            // Laguna pantai meliuk-liuk di dalam Pulau 4 agar PLTMH, Gelombang Laut, Osmotik, & OTEC
+                            // semuanya tepat menyentuh / berada di perairan pantai dangkal (lantai y = -0.62, air y = -0.32, di atas laut luar -0.85)!
+                            float coveCenterZ = -11.5f + Mathf.Sin(wx * 0.12f) * 3.0f;
+                            float coveHalfW = 6.8f + Mathf.Cos(wx * 0.17f) * 1.1f;
+                            float coveXMask = Smooth(Mathf.InverseLerp(27f, 18f, Mathf.Abs(wx)));
+                            float coveZDist = Mathf.Abs(wz - coveCenterZ);
+                            float coveMask = (1f - Smooth(Mathf.InverseLerp(coveHalfW - 3.2f, coveHalfW + 2.6f, coveZDist)))
+                                           * coveXMask * (1f - bridgeCorridorFlat);
+
+                            float duneE = Mathf.Exp(-((wx - 28f) * (wx - 28f) + (wz - 8f) * (wz - 8f)) / 140f) * 2.1f;
+                            float duneW = Mathf.Exp(-((wx + 28f) * (wx + 28f) + (wz - 8f) * (wz - 8f)) / 140f) * 2.0f;
+                            float landRelief = (duneE + duneW + Mathf.PerlinNoise(wx * 0.05f + 4f, wz * 0.05f + 9f) * 0.30f) * outerMask * (1f - coveMask);
+                            worldY += 0.04f + landRelief - coveMask * 0.66f;
                             break;
 
                         case IslandTheme.VolcanicCaldera:
@@ -465,10 +478,10 @@ public static class ThemedZoneIslandsBuilder
         for (int i = 0; i < trees.Length; i++)
             SpawnStylizedTree(group, t, $"Z3_Oak_{i + 1}", trees[i], i * 53f, 5.4f + (i % 3) * 0.75f);
 
-        // Batu sungai besar di tebing & tepi air
+        // Batu sungai besar di tebing & tepi air (jauh dari posisi kincir PLTMH di (-104.5, -9.4))
         Vector3[] rocks =
         {
-            new Vector3(-117f, 0f, -9f), new Vector3(-117f, 0f, -19f), new Vector3(-106f, 0f, -9.5f),
+            new Vector3(-117f, 0f, -9f), new Vector3(-117f, 0f, -19f), new Vector3(-113f, 0f, -9.5f),
             new Vector3(-98f, 0f, -19f), new Vector3(-80f, 0f, -9.5f), new Vector3(-110f, 0f, -19f)
         };
         for (int i = 0; i < rocks.Length; i++)
@@ -479,8 +492,19 @@ public static class ThemedZoneIslandsBuilder
     {
         Transform group = CreateSubGroup(parent, "Zona4_Props_Pesisir");
 
-        // Jalan kayu/pasir padat dari jembatan utara ke dermaga selatan
-        CreatePathStrip(group, new Vector3(0f, 0.03f, -86f), new Vector3(4.4f, 0.06f, 44f), new Color(0.76f, 0.66f, 0.46f));
+        // Jalan kayu/pasir padat dari jembatan utara berhenti rapi di tepi pantai dalam (tidak memotong laguna)
+        CreatePathStrip(group, new Vector3(0f, 0.05f, -79f), new Vector3(4.4f, 0.06f, 28f), new Color(0.76f, 0.66f, 0.46f));
+
+        // Air pantai / laguna dangkal meliuk di dalam Pulau 4 (terpotong alami oleh kontur pasir pantai!)
+        GameObject coveWater = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        coveWater.name = "Zona4_PantaiDalam_Water";
+        coveWater.transform.SetParent(group, false);
+        coveWater.transform.position = new Vector3(0f, -0.32f, -107.5f);
+        coveWater.transform.localScale = new Vector3(54f, 0.14f, 21f);
+        Object.DestroyImmediate(coveWater.GetComponent<Collider>());
+        coveWater.GetComponent<MeshRenderer>().sharedMaterial = waterMat != null
+            ? waterMat
+            : CreateSimpleMat("Mat_Z4_CoveWater", new Color(0.14f, 0.66f, 0.84f));
 
         // Dermaga kayu pesisir menuju situs riset OTEC (top y = 0.45f)
         Material pierMat = CreateSimpleMat("Mat_Z4_Pier", new Color(0.62f, 0.45f, 0.28f));

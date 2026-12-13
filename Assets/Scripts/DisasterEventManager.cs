@@ -13,18 +13,27 @@ public class DisasterEventManager : MonoBehaviour
     public static DisasterEventManager Instance { get; private set; }
     public bool IsDisasterInProgress => eventInProgress;
 
-    [Header("Pengaturan Event Bencana (Aktif Mulai Progres >= 50%)")]
+    [Header("Pengaturan Event Bencana (Random Multi-Pulau)")]
     [Range(0f, 100f)]
-    public float startAtCleanPercent = 50f;
-    public float firstEventDelaySeconds = 8f;
-    public float minIntervalSeconds = 36f;
-    public float maxIntervalSeconds = 48f;
+    public float startAtCleanPercent = 20f;
+    public float firstEventDelaySeconds = 55f;
+    public float minIntervalSeconds = 75f;
+    public float maxIntervalSeconds = 120f;
 
     private bool thresholdReached = false;
-    private float nextEventTimer = 10f;
-    private bool eventInProgress = false;
+    private float nextEventTimer = 60f;
+    private int activeRoutineCount = 0;
+    private bool eventInProgress => activeRoutineCount > 0;
     private int eventCounter = 0;
     private BuildSiteController pausedSite;
+
+    /// <summary>Memberi jeda napas minimal setelah perbaikan atau selesai rakit agar bencana tidak datang terus-menerus.</summary>
+    public static void GrantBreathingRoom(float minSeconds = 45f)
+    {
+        if (Instance == null) return;
+        if (Instance.nextEventTimer < minSeconds)
+            Instance.nextEventTimer = Random.Range(minSeconds, minSeconds + 25f);
+    }
 
     void Awake()
     {
@@ -55,32 +64,90 @@ public class DisasterEventManager : MonoBehaviour
         if (TycoonManager.Instance == null || TycoonManager.Instance.IsCompleted) return;
         if (PauseMenu.IsPaused) return;
 
-        // Event baru dimulai ketika progres energi bersih mencapai >= 50%
+        int activeStage = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
+        List<PowerPlantController> candidates = GetDamageableActivePlants();
+
+        // Mulai acak segera setelah ada minimal 1 pembangkit aktif (atau >= 20% di Pulau 1)
         if (!thresholdReached)
         {
-            if (TycoonManager.Instance.cleanEnergyPercent >= startAtCleanPercent)
+            bool ready = candidates.Count > 0 && (activeStage > 0 || TycoonManager.Instance.cleanEnergyPercent >= startAtCleanPercent);
+            if (ready)
             {
                 thresholdReached = true;
-                nextEventTimer = firstEventDelaySeconds;
+                nextEventTimer = Random.Range(firstEventDelaySeconds, firstEventDelaySeconds + 30f);
             }
             return;
         }
 
-        if (eventInProgress || PowerPlantController.HasAnyBrokenPlant()) return;
+        int difficulty = GameSettings.Difficulty; // 0 = Santai, 1 = Normal, 2 = Tantangan (Tinggi)
+        int maxConcurrentIslands = (difficulty >= 2) ? 2 : 1;
+        HashSet<int> brokenIslands = GetCurrentlyBrokenIslands();
+
+        // Normal & Santai: maksimal 1 bencana aktif dalam satu waktu; tunggu perbaikan dulu baru hitung ulang timer acak
+        if (eventInProgress || brokenIslands.Count >= maxConcurrentIslands)
+            return;
 
         nextEventTimer -= Time.deltaTime;
         if (nextEventTimer <= 0f)
         {
-            List<PowerPlantController> candidates = GetDamageableActivePlants();
             if (candidates.Count > 0)
             {
-                PowerPlantController target = candidates[Random.Range(0, candidates.Count)];
-                DisasterType type = (eventCounter % 2 == 0) ? DisasterType.Tornado : DisasterType.GempaBumi;
+                // Filter kandidat di pulau yang belum sedang rusak agar tidak menumpuk di satu pulau saja saat dual-island
+                List<PowerPlantController> freshIslandCandidates = new List<PowerPlantController>();
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    if (!brokenIslands.Contains(candidates[i].islandStageIndex))
+                        freshIslandCandidates.Add(candidates[i]);
+                }
+                List<PowerPlantController> pool = freshIslandCandidates.Count > 0 ? freshIslandCandidates : candidates;
+
+                PowerPlantController firstTarget = pool[Random.Range(0, pool.Count)];
+                DisasterType firstType = (Random.value < 0.5f) ? DisasterType.Tornado : DisasterType.GempaBumi;
                 eventCounter++;
-                StartCoroutine(RunDisasterRoutine(type, target));
+                StartCoroutine(RunDisasterRoutine(firstType, firstTarget));
+
+                // Kesulitan Tinggi (Tantangan): dapat memicu bencana di 2 pulau berbeda secara bersamaan!
+                if (difficulty >= 2 && brokenIslands.Count == 0 && Random.value < 0.55f)
+                {
+                    List<PowerPlantController> otherIslandPool = new List<PowerPlantController>();
+                    for (int i = 0; i < candidates.Count; i++)
+                    {
+                        if (candidates[i] != firstTarget && candidates[i].islandStageIndex != firstTarget.islandStageIndex)
+                            otherIslandPool.Add(candidates[i]);
+                    }
+                    if (otherIslandPool.Count > 0)
+                    {
+                        PowerPlantController secondTarget = otherIslandPool[Random.Range(0, otherIslandPool.Count)];
+                        DisasterType secondType = (firstType == DisasterType.Tornado) ? DisasterType.GempaBumi : DisasterType.Tornado;
+                        eventCounter++;
+                        StartCoroutine(RunDisasterRoutine(secondType, secondTarget));
+                    }
+                }
             }
-            nextEventTimer = Random.Range(minIntervalSeconds, maxIntervalSeconds);
+
+            float minT = difficulty == 0 ? 110f : (difficulty >= 2 ? 55f : minIntervalSeconds);
+            float maxT = difficulty == 0 ? 160f : (difficulty >= 2 ? 95f : maxIntervalSeconds);
+            nextEventTimer = Random.Range(minT, maxT);
         }
+    }
+
+    HashSet<int> GetCurrentlyBrokenIslands()
+    {
+        HashSet<int> set = new HashSet<int>();
+        for (int i = 0; i < PowerPlantController.AllPlants.Count; i++)
+        {
+            PowerPlantController p = PowerPlantController.AllPlants[i];
+            if (p != null && p.gameObject.activeInHierarchy && p.isBroken)
+                set.Add(p.islandStageIndex);
+        }
+        return set;
+    }
+
+    static string GetIslandLabel(int stageIndex)
+    {
+        if (stageIndex >= 0 && stageIndex < GameProgressManager.Stages.Length)
+            return GameProgressManager.Stages[stageIndex].Title;
+        return $"Pulau {stageIndex + 1}";
     }
 
     List<PowerPlantController> GetDamageableActivePlants()
@@ -100,19 +167,24 @@ public class DisasterEventManager : MonoBehaviour
     IEnumerator RunDisasterRoutine(DisasterType type, PowerPlantController targetPlant)
     {
         if (targetPlant == null) yield break;
-        eventInProgress = true;
+        activeRoutineCount++;
         GamepadInput.TriggerRumble(type == DisasterType.GempaBumi ? 0.95f : 0.70f, 0.65f, 3.2f);
-        pausedSite = BuildSiteController.ActiveSite;
-        if (pausedSite != null) pausedSite.PauseForDisaster();
+        int activeStage = GameProgressManager.Instance != null ? GameProgressManager.Instance.ActiveStageIndex : 0;
+        if (targetPlant.islandStageIndex == activeStage && BuildSiteController.ActiveSite != null)
+        {
+            pausedSite = BuildSiteController.ActiveSite;
+            pausedSite.PauseForDisaster();
+        }
 
         PlayerController player = TycoonManager.Instance != null ? TycoonManager.Instance.playerController : FindObjectOfType<PlayerController>();
         HUDManager hud = TycoonManager.Instance != null ? TycoonManager.Instance.hudManager : null;
+        string islandName = GetIslandLabel(targetPlant.islandStageIndex);
 
         if (type == DisasterType.Tornado)
         {
             if (hud != null)
             {
-                hud.ShowDisasterAlert($"PERINGATAN TORNADO! Puting beliung menerjang area {targetPlant.plantDisplayName}!");
+                hud.ShowDisasterAlert($"Tornado menerjang {islandName} · {targetPlant.plantDisplayName} terancam.");
             }
 
             GameObject tornado = BuildTornadoVortex();
@@ -148,7 +220,7 @@ public class DisasterEventManager : MonoBehaviour
         {
             if (hud != null)
             {
-                hud.ShowDisasterAlert($"PERINGATAN GEMPA BUMI! Guncangan kuat menggoyang desa dan merusak {targetPlant.plantDisplayName}!");
+                hud.ShowDisasterAlert($"Gempa bumi mengguncang {islandName} · {targetPlant.plantDisplayName} terdampak.");
             }
 
             if (player != null)
@@ -163,7 +235,7 @@ public class DisasterEventManager : MonoBehaviour
             yield return new WaitForSeconds(1.6f);
         }
 
-        eventInProgress = false;
+        activeRoutineCount = Mathf.Max(0, activeRoutineCount - 1);
     }
 
     void ApplyDamageToPlant(PowerPlantController targetPlant, string causeName, HUDManager hud)
@@ -180,8 +252,10 @@ public class DisasterEventManager : MonoBehaviour
 
         if (hud != null)
         {
-            hud.SetObjectiveText($"[DARURAT] {targetPlant.plantDisplayName} rusak akibat {causeName} (bersinar merah)! Dekati & tahan [E] untuk memperbaiki!");
-            hud.ShowDisasterAlert($"[DARURAT] {targetPlant.plantDisplayName} RUSAK akibat {causeName}! Ikuti sinar/outline MERAH & tekan [E] untuk memperbaiki!");
+            string islandName = GetIslandLabel(targetPlant.islandStageIndex);
+            string actKey = GamepadInput.KeyInteract;
+            hud.SetObjectiveText($"{islandName}: {targetPlant.plantDisplayName} rusak karena {causeName}. Tahan {actKey} untuk perbaiki, bonus +{PowerPlantController.RepairRewardCoins} EcoCoin.");
+            hud.ShowDisasterAlert($"{islandName}: {targetPlant.plantDisplayName} rusak. Tahan {actKey} untuk perbaiki.");
         }
     }
 

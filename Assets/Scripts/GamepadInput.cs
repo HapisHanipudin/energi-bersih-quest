@@ -30,6 +30,14 @@ public static class GamepadInput
     private static uint currentButtonsMask = 0;
     private static uint prevButtonsMask = 0;
     private static uint downButtonsMask = 0;
+    private static uint currentDPadMask = 0;
+    private static uint prevDPadMask = 0;
+    private static uint downDPadMask = 0;
+
+    private const uint DPadBitUp = 1u << 0;
+    private const uint DPadBitDown = 1u << 1;
+    private const uint DPadBitLeft = 1u << 2;
+    private const uint DPadBitRight = 1u << 3;
 
     // Rumble state
     private static float rumbleEndTime = 0f;
@@ -93,6 +101,10 @@ public static class GamepadInput
         prevButtonsMask = currentButtonsMask;
         currentButtonsMask = BuildUnifiedButtonsMask();
         downButtonsMask = currentButtonsMask & ~prevButtonsMask;
+
+        prevDPadMask = currentDPadMask;
+        currentDPadMask = BuildDPadMask();
+        downDPadMask = currentDPadMask & ~prevDPadMask;
 
         // Update & auto-stop rumble
         if (rumbleActive && Time.unscaledTime >= rumbleEndTime)
@@ -421,6 +433,41 @@ public static class GamepadInput
 
     // Share / Touchpad: Log Misi (J)
     public static bool GetMissionLogDown() => (downButtonsMask & (DualShockHidReader.BitShare | DualShockHidReader.BitTouchpad)) != 0;
+
+    // D-Pad & R3 shortcuts (aktif saat di gameplay tanpa modal terbuka)
+    public static bool GetTeleportToggleDown() => (downDPadMask & DPadBitUp) != 0;
+    public static bool GetTechTreeToggleDown() => (downDPadMask & DPadBitRight) != 0;
+    public static bool GetGuideToggleDown() => (downDPadMask & DPadBitDown) != 0;
+    public static bool GetQuickSaveDown() => (downDPadMask & DPadBitLeft) != 0;
+    public static bool GetMitigationToggleDown() => (downButtonsMask & DualShockHidReader.BitR3) != 0;
+
+    static uint BuildDPadMask()
+    {
+        Vector2 d = GetDPad();
+        uint m = 0;
+        if (d.y > 0.5f) m |= DPadBitUp;
+        if (d.y < -0.5f) m |= DPadBitDown;
+        if (d.x < -0.5f) m |= DPadBitLeft;
+        if (d.x > 0.5f) m |= DPadBitRight;
+        return m;
+    }
+
+    // ==================== SIMBOL TOMBOL DINAMIS (KEYBOARD <-> CONTROLLER) ====================
+
+    public static string KeyInteract => IsUsingController ? "[X]" : "[E]";
+    public static string KeyDrop => IsUsingController ? "[O]" : "[Q]";
+    public static string KeyJump => IsUsingController ? "[L1]" : "[Space]";
+    public static string KeySprint => IsUsingController ? "[L2]" : "[Shift]";
+    public static string KeyMove => IsUsingController ? "[L-Stick]" : "[WASD]";
+    public static string KeyCodex => IsUsingController ? "[Tri]" : "[Tab]";
+    public static string KeyUpgrade => IsUsingController ? "[Sq]" : "[U]";
+    public static string KeyMission => IsUsingController ? "[Share]" : "[J]";
+    public static string KeyPause => IsUsingController ? "[Options]" : "[Esc]";
+    public static string KeyTeleport => IsUsingController ? "[D-Up]" : "[G]";
+    public static string KeyTech => IsUsingController ? "[D-Rt]" : "[T]";
+    public static string KeyGuide => IsUsingController ? "[D-Dn]" : "[H]";
+    public static string KeySave => IsUsingController ? "[D-Lt]" : "[F5]";
+    public static string KeyMitigation => IsUsingController ? "[R3]" : "[M]";
 
     // ==================== XINPUT NATIVE (STATE + RUMBLE) ====================
 

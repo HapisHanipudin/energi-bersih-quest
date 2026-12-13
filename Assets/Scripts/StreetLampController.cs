@@ -12,9 +12,12 @@ public class StreetLampController : MonoBehaviour
     public float nightIntensity = 2.6f;
     public float lightRange = 15f;
     public bool isPowered = true;
+    public bool isIslandProgressiveLamp = false;
+    [Range(0f, 1f)] public float brightnessRatio = 1f;
 
     private MaterialPropertyBlock propBlock;
     private bool currentLitState = false;
+    private float currentAppliedRatio = -1f;
     private bool initialized = false;
 
     void Awake()
@@ -49,18 +52,26 @@ public class StreetLampController : MonoBehaviour
         RefreshLampState(IsCurrentlyNight());
     }
 
+    public void SetBrightnessRatio(float ratio, bool isNight)
+    {
+        brightnessRatio = Mathf.Clamp01(ratio);
+        RefreshLampState(isNight);
+    }
+
     public void RefreshLampState(bool isNight)
     {
-        bool shouldLight = isPowered && isNight;
-        if (initialized && shouldLight == currentLitState) return;
+        float ratio = isIslandProgressiveLamp ? Mathf.Clamp01(brightnessRatio) : (isPowered ? 1f : 0f);
+        bool shouldLight = isPowered && isNight && ratio > 0.01f;
+        if (initialized && shouldLight == currentLitState && Mathf.Abs(ratio - currentAppliedRatio) < 0.002f) return;
         initialized = true;
         currentLitState = shouldLight;
+        currentAppliedRatio = ratio;
 
         if (pointLight != null)
         {
             pointLight.color = warmLightColor;
-            pointLight.intensity = nightIntensity;
-            pointLight.range = lightRange;
+            pointLight.intensity = nightIntensity * ratio;
+            pointLight.range = Mathf.Lerp(5f, lightRange, ratio);
             pointLight.enabled = shouldLight;
         }
 
@@ -68,8 +79,10 @@ public class StreetLampController : MonoBehaviour
         {
             if (propBlock == null) propBlock = new MaterialPropertyBlock(); // Awake does not run when called from editor tools
             bulbRenderer.GetPropertyBlock(propBlock);
-            Color baseCol = shouldLight ? warmLightColor : new Color(0.32f, 0.34f, 0.36f, 0.85f);
-            Color emisCol = shouldLight ? warmLightColor * 2.4f : Color.black;
+            Color darkBulb = new Color(0.24f, 0.26f, 0.28f, 0.85f);
+            float visualFactor = shouldLight ? ratio : (isIslandProgressiveLamp ? ratio * 0.45f : 0f);
+            Color baseCol = Color.Lerp(darkBulb, warmLightColor, visualFactor);
+            Color emisCol = visualFactor > 0.01f ? warmLightColor * (shouldLight ? 2.4f * ratio : 0.8f * ratio) : Color.black;
             propBlock.SetColor("_Color", baseCol);
             propBlock.SetColor("_EmissionColor", emisCol);
             bulbRenderer.SetPropertyBlock(propBlock);

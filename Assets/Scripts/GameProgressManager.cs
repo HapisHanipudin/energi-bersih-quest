@@ -137,11 +137,11 @@ public class GameProgressManager : MonoBehaviour
 
     public static readonly StageDef[] Stages =
     {
-        new StageDef { index = 0, titleId = "Zona 1: Desa Pusat", titleEn = "Zone 1: Central Village", subtitleId = "PLTS Silikon & transisi awal desa bersih", subtitleEn = "Silicon Solar & starter clean village", baseStartCoins = 100, costMultiplier = 1.00f, incomeMultiplier = 1.00f, threeStarSeconds = 210f, twoStarSeconds = 330f },
-        new StageDef { index = 1, titleId = "Zona 2: Bukit Angin", titleEn = "Zone 2: Wind Hill", subtitleId = "Perbukitan berangin untuk PLTB & layang-layang AWE", subtitleEn = "Windy highlands for Wind Turbines & AWE", baseStartCoins = 95, costMultiplier = 1.08f, incomeMultiplier = 1.08f, threeStarSeconds = 200f, twoStarSeconds = 310f },
-        new StageDef { index = 2, titleId = "Zona 3: Sungai Hulu", titleEn = "Zone 3: Upstream River", subtitleId = "Lembah sungai deras untuk PLTMH mikrohidro", subtitleEn = "Lush river valley for Micro-Hydro plants", baseStartCoins = 90, costMultiplier = 1.15f, incomeMultiplier = 1.12f, threeStarSeconds = 195f, twoStarSeconds = 300f },
-        new StageDef { index = 3, titleId = "Zona 4: Pesisir", titleEn = "Zone 4: Coastal Beach", subtitleId = "Pantai & muara untuk Gelombang Laut, Osmotik, dan OTEC", subtitleEn = "Coast & estuary for Wave, Osmotic & OTEC", baseStartCoins = 85, costMultiplier = 1.22f, incomeMultiplier = 1.18f, threeStarSeconds = 185f, twoStarSeconds = 285f },
-        new StageDef { index = 4, titleId = "Zona 5: Kawah Vulkanik", titleEn = "Zone 5: Volcanic Caldera", subtitleId = "Kawah panas bumi untuk PLTP, EGS, SBSP, dan Fusi", subtitleEn = "Volcanic caldera for Geothermal, EGS & Endgame", baseStartCoins = 80, costMultiplier = 1.30f, incomeMultiplier = 1.25f, threeStarSeconds = 175f, twoStarSeconds = 270f }
+        new StageDef { index = 0, titleId = "Zona 1: Desa Pusat", titleEn = "Zone 1: Central Village", subtitleId = "PLTS Silikon, PLTB, PLTMH & transisi awal desa bersih", subtitleEn = "Silicon Solar, Wind, Micro-Hydro & starter clean village", baseStartCoins = 100, costMultiplier = 1.00f, incomeMultiplier = 1.00f, threeStarSeconds = 210f, twoStarSeconds = 330f },
+        new StageDef { index = 1, titleId = "Zona 2: Bukit Angin", titleEn = "Zone 2: Wind Hill", subtitleId = "PLTS Silikon, PLTB lalu Panel Tandem Perovskite & PLTP Konvensional", subtitleEn = "Solar, Wind then Perovskite Tandem & Geothermal", baseStartCoins = 95, costMultiplier = 1.00f, incomeMultiplier = 1.08f, threeStarSeconds = 200f, twoStarSeconds = 310f },
+        new StageDef { index = 2, titleId = "Zona 3: Sungai Hulu", titleEn = "Zone 3: Upstream River", subtitleId = "PLTS, PLTB, PLTMH lalu Panel Tandem Perovskite & AWE", subtitleEn = "Solar, Wind, Hydro then Perovskite Tandem & AWE", baseStartCoins = 90, costMultiplier = 1.00f, incomeMultiplier = 1.12f, threeStarSeconds = 195f, twoStarSeconds = 300f },
+        new StageDef { index = 3, titleId = "Zona 4: Pesisir", titleEn = "Zone 4: Coastal Beach", subtitleId = "PLTB, PLTMH lalu Gelombang Laut, Osmotik & OTEC", subtitleEn = "Wind, Hydro then Wave, Osmotic & OTEC", baseStartCoins = 85, costMultiplier = 1.00f, incomeMultiplier = 1.18f, threeStarSeconds = 185f, twoStarSeconds = 285f },
+        new StageDef { index = 4, titleId = "Zona 5: Kawah Vulkanik", titleEn = "Zone 5: Volcanic Caldera", subtitleId = "PLTB, PLTMH lalu SBSP, Fusi Nuklir/SMR & EGS", subtitleEn = "Wind, Hydro then SBSP, Nuclear Fusion/SMR & EGS", baseStartCoins = 80, costMultiplier = 1.00f, incomeMultiplier = 1.25f, threeStarSeconds = 175f, twoStarSeconds = 270f }
     };
 
     public static readonly AchievementDef[] Achievements =
@@ -363,8 +363,6 @@ public class GameProgressManager : MonoBehaviour
         {
             anySave = true;
             maxUnlocked = Mathf.Max(specificSlot.stageIndex, specificSlot.highestUnlockedStage);
-            if (specificSlot.cleanEnergyPercent >= 99.5f)
-                maxUnlocked = Mathf.Max(maxUnlocked, specificSlot.stageIndex + 1);
         }
         else
         {
@@ -374,8 +372,6 @@ public class GameProgressManager : MonoBehaviour
                 if (d == null || !d.exists) continue;
                 anySave = true;
                 int slotMax = Mathf.Max(d.stageIndex, d.highestUnlockedStage);
-                if (d.cleanEnergyPercent >= 99.5f)
-                    slotMax = Mathf.Max(slotMax, d.stageIndex + 1);
                 if (slotMax > maxUnlocked) maxUnlocked = slotMax;
             }
         }
@@ -791,7 +787,11 @@ public class GameProgressManager : MonoBehaviour
             Profile.fastestClearSeconds = elapsedSeconds;
 
         var def = CurrentStage;
-        int stars = elapsedSeconds <= def.threeStarSeconds ? 3 : (elapsedSeconds <= def.twoStarSeconds ? 2 : 1);
+        // Mode Penuh membutuhkan waktu perakitan 5 pembangkit yang lebih panjang dibanding Mode Demo
+        float timeScale = GameSettings.DemoMode ? 1f : 3.0f;
+        float threeStarLimit = def.threeStarSeconds * timeScale;
+        float twoStarLimit = def.twoStarSeconds * timeScale;
+        int stars = elapsedSeconds <= threeStarLimit ? 3 : (elapsedSeconds <= twoStarLimit ? 2 : 1);
 
         var sp = Profile.stages[ActiveStageIndex];
         sp.completed = true;
@@ -799,7 +799,8 @@ public class GameProgressManager : MonoBehaviour
         if (sp.bestTimeSeconds <= 0f || elapsedSeconds < sp.bestTimeSeconds)
             sp.bestTimeSeconds = elapsedSeconds;
 
-        if (ActiveStageIndex + 1 < Profile.stages.Count)
+        // Syarat membuka level & jembatan berikutnya: level ini selesai dengan minimal 2 bintang!
+        if (ActiveStageIndex + 1 < Profile.stages.Count && sp.bestStars >= 2)
             Profile.stages[ActiveStageIndex + 1].unlocked = true;
 
         SetAchievementProgress("clean_village", 1);
@@ -807,6 +808,8 @@ public class GameProgressManager : MonoBehaviour
             SetAchievementProgress("speed_runner", 1);
 
         SaveProfile();
+        if (!HomeScreenManager.IsAtHome)
+            SaveToSlot(0, $"Auto-Save · {CurrentStage.Title}");
         OnProgressUpdated?.Invoke();
         return stars;
     }

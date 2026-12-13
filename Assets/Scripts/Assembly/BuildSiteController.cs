@@ -514,7 +514,7 @@ public class BuildSiteController : MonoBehaviour
         PlayAssemblyClip(false);
         if (TycoonManager.Instance != null && TycoonManager.Instance.hudManager != null)
         {
-            TycoonManager.Instance.hudManager.ShowEducationToast($"<color=#FF8080>[X] {reason}</color>");
+            TycoonManager.Instance.hudManager.ShowEducationToast($"<color=#FF8080>{reason}</color>");
         }
     }
 
@@ -545,34 +545,37 @@ public class BuildSiteController : MonoBehaviour
             return;
         }
 
+        string actKey = GamepadInput.KeyInteract;
+        string codexKey = GamepadInput.KeyCodex;
+
         if (IsPausedByDisaster)
         {
             siteBannerLabel.text =
-                $"<b><color=#FF6B6B>[!] PERAKITAN DIJEDA (BENCANA)</color></b>\n" +
-                $"<size=72%>Perbaiki pembangkit rusak untuk lanjut (Langkah {CurrentStepIndex}/{recipe.steps.Count})</size>";
+                "<b><color=#FF6B6B>PERAKITAN DIJEDA</color></b>\n" +
+                $"<size=72%>Perbaiki pembangkit rusak dahulu · {CurrentStepIndex}/{recipe.steps.Count}</size>";
             return;
         }
 
         if (IsReadyForCommissionTest)
         {
             string prompt = playerNearCommission
-                ? "<color=#80FFAA>Tekan [E] UJI NYALA SEKARANG!</color>"
-                : "<color=#FFE066>Dekati & Tekan [E] untuk Uji Nyala!</color>";
-            siteBannerLabel.text = $"<b>{recipe.displayName} | Siap Komisioning</b>\n<size=75%>{prompt}</size>";
+                ? $"<color=#80FFAA>Tekan {actKey} untuk Uji Nyala</color>"
+                : $"<color=#FFE066>Dekati lalu tekan {actKey} untuk Uji Nyala</color>";
+            siteBannerLabel.text = $"<b>{recipe.displayName} · Siap Uji Nyala</b>\n<size=75%>{prompt}</size>";
             return;
         }
 
         if (HasPendingPuzzle)
         {
             siteBannerLabel.text =
-                $"<b>{pendingPuzzleSocket.expectedComponentName}</b>\n<size=72%>Dekati komponen dan tekan [E] untuk kalibrasi.</size>";
+                $"<b>{pendingPuzzleSocket.expectedComponentName}</b>\n<size=72%>Dekati lalu tekan {actKey} untuk kalibrasi</size>";
             return;
         }
 
         string nextName = GetCurrentExpectedName();
         siteBannerLabel.text =
-            $"<b>Rakit: {recipe.displayName}</b> <size=72%><color=#A9BCC4>({CurrentStepIndex}/{recipe.steps.Count})</color></size>\n" +
-            $"<size=72%><color=#7CE8FF>Langkah {CurrentStepIndex + 1}: {nextName}</color>  |  <color=#A9BCC4>[Tab/B] Panduan</color></size>";
+            $"<b>Rakit {recipe.displayName}</b> <size=72%><color=#A9BCC4>{CurrentStepIndex}/{recipe.steps.Count}</color></size>\n" +
+            $"<size=72%><color=#7CE8FF>Langkah {CurrentStepIndex + 1}: {nextName}</color> · <color=#A9BCC4>{codexKey} Panduan</color></size>";
     }
 
     static Transform FindPlayerTransform()
