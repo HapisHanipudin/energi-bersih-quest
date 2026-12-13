@@ -104,6 +104,7 @@ public static class GameSettings
     public static bool AutoSave { get => GetBool("autosave", true); set => SetBool("autosave", value); }
     public static bool ShowHints { get => GetBool("show_hints", true); set => SetBool("show_hints", value); }
     public static bool CameraShake { get => GetBool("cam_shake", true); set => SetBool("cam_shake", value); }
+    public static bool FirstPersonView { get => GetBool("first_person_view", false); set => SetBool("first_person_view", value); }
 
     // --- Language & Subtitle ---
     // 0 = Indonesia, 1 = English
@@ -173,6 +174,7 @@ public static class GameSettings
         AutoSave = true;
         ShowHints = true;
         CameraShake = true;
+        FirstPersonView = false;
         DemoMode = true;
 
         Language = 0;

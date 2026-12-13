@@ -188,6 +188,7 @@ public static class FeatureModals
         var tgAutoSave = AddToggleRow(tab3, "Auto-Save Otomatis", ref y, v => { GameSettings.AutoSave = v; ui.PlayClick(); });
         var tgHints = AddToggleRow(tab3, "Tampilkan Petunjuk Kontrol", ref y, v => { GameSettings.ShowHints = v; ui.PlayClick(); });
         var tgCamShake = AddToggleRow(tab3, "Efek Langkah Kamera", ref y, v => { GameSettings.CameraShake = v; ui.PlayClick(); });
+        var tgFirstPerson = AddToggleRow(tab3, "Kamera First-Person (POV)", ref y, v => { GameSettings.FirstPersonView = v; ui.PlayClick(); });
         var tgDemo = AddToggleRow(tab3, "Mode Demo (2-3 Menit)", ref y, v => { GameSettings.DemoMode = v; ui.PlayClick(); });
         refreshActions.Add(() =>
         {
@@ -195,6 +196,7 @@ public static class FeatureModals
             tgAutoSave.SetIsOnWithoutNotify(GameSettings.AutoSave);
             tgHints.SetIsOnWithoutNotify(GameSettings.ShowHints);
             tgCamShake.SetIsOnWithoutNotify(GameSettings.CameraShake);
+            tgFirstPerson.SetIsOnWithoutNotify(GameSettings.FirstPersonView);
             tgDemo.SetIsOnWithoutNotify(GameSettings.DemoMode);
         });
 

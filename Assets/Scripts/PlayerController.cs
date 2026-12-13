@@ -19,6 +19,9 @@ public class PlayerController : MonoBehaviour
     public Vector3 lookTargetOffset = new Vector3(0f, 1.45f, 0f);
     public float mouseSensitivity = 2.2f;
 
+    [Header("Kamera First-Person (POV)")]
+    public Vector3 firstPersonEyeOffset = new Vector3(0f, 1.62f, 0.06f);
+
     [Header("Interaksi & Perbaikan Pembangkit")]
     public float repairRange = 6.5f;
     public float repairDuration = 1.8f;
@@ -60,6 +63,10 @@ public class PlayerController : MonoBehaviour
     private float shakeTimer = 0f;
     private float shakeMagnitude = 0f;
 
+    // First-Person body visibility cache
+    private Renderer[] characterRenderers;
+    private bool bodyHiddenForFirstPerson = false;
+
     void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -79,6 +86,45 @@ public class PlayerController : MonoBehaviour
 
         // Detach camera dari rotasi kaku kapsul atau kelola via LateUpdate orbit
         EnsureCharacterVisualModel();
+        RefreshCharacterRenderers();
+    }
+
+    void OnEnable()
+    {
+        GameSettings.OnSettingsChanged += OnSettingsChanged;
+    }
+
+    void OnSettingsChanged()
+    {
+        bool fp = GameSettings.FirstPersonView;
+        camPitch = fp ? Mathf.Clamp(camPitch, -75f, 75f) : Mathf.Clamp(camPitch, -8f, 58f);
+        ApplyCharacterVisibility(fp && !HomeScreenManager.IsAtHome);
+    }
+
+    void RefreshCharacterRenderers()
+    {
+        characterRenderers = characterVisualRoot != null
+            ? characterVisualRoot.GetComponentsInChildren<Renderer>(true)
+            : null;
+    }
+
+    void ApplyCharacterVisibility(bool hideForFirstPerson)
+    {
+        if (characterVisualRoot == null) return;
+        if (characterRenderers == null || characterRenderers.Length == 0)
+            RefreshCharacterRenderers();
+        if (characterRenderers == null) return;
+        if (bodyHiddenForFirstPerson == hideForFirstPerson) return;
+
+        bodyHiddenForFirstPerson = hideForFirstPerson;
+        var mode = hideForFirstPerson
+            ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+            : UnityEngine.Rendering.ShadowCastingMode.On;
+        for (int i = 0; i < characterRenderers.Length; i++)
+        {
+            if (characterRenderers[i] != null)
+                characterRenderers[i].shadowCastingMode = mode;
+        }
     }
 
     void Start()
@@ -243,8 +289,17 @@ public class PlayerController : MonoBehaviour
 
     void LateUpdate()
     {
-        if (HomeScreenManager.IsAtHome) return;
-        UpdateThirdPersonCamera();
+        if (HomeScreenManager.IsAtHome)
+        {
+            ApplyCharacterVisibility(false);
+            return;
+        }
+        bool fp = GameSettings.FirstPersonView;
+        ApplyCharacterVisibility(fp);
+        if (fp)
+            UpdateFirstPersonCamera();
+        else
+            UpdateThirdPersonCamera();
     }
 
     void HandleOrbitMouseInput()
@@ -254,22 +309,30 @@ public class PlayerController : MonoBehaviour
         float mouseY = Input.GetAxis("Mouse Y") * sens * 1.15f * (GameSettings.InvertY ? -1f : 1f);
 
         camYaw += mouseX;
-        camPitch = Mathf.Clamp(camPitch - mouseY, -8f, 58f);
+        bool fp = GameSettings.FirstPersonView;
+        camPitch = Mathf.Clamp(camPitch - mouseY, fp ? -75f : -8f, fp ? 75f : 58f);
 
-        float scroll = Input.GetAxis("Mouse ScrollWheel");
-        if (Mathf.Abs(scroll) > 0.001f)
+        if (!fp)
         {
-            cameraDistance = Mathf.Clamp(cameraDistance - scroll * 2.5f, minCameraDistance, maxCameraDistance);
+            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            if (Mathf.Abs(scroll) > 0.001f)
+            {
+                cameraDistance = Mathf.Clamp(cameraDistance - scroll * 2.5f, minCameraDistance, maxCameraDistance);
+            }
         }
     }
 
     void HandleOrbitGamepadInput()
     {
-        // R1 = Zoom Dekat, R2 = Zoom Jauh
-        if (GamepadInput.GetR1Held())
-            cameraDistance = Mathf.Clamp(cameraDistance - 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
-        if (GamepadInput.GetR2Held())
-            cameraDistance = Mathf.Clamp(cameraDistance + 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
+        bool fp = GameSettings.FirstPersonView;
+        // R1 = Zoom Dekat, R2 = Zoom Jauh (hanya pada mode Third-Person)
+        if (!fp)
+        {
+            if (GamepadInput.GetR1Held())
+                cameraDistance = Mathf.Clamp(cameraDistance - 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
+            if (GamepadInput.GetR2Held())
+                cameraDistance = Mathf.Clamp(cameraDistance + 4.5f * Time.deltaTime, minCameraDistance, maxCameraDistance);
+        }
 
         Vector2 look = GamepadInput.GetLookStick();
         if (look.sqrMagnitude <= 0.0001f) return;
@@ -278,7 +341,7 @@ public class PlayerController : MonoBehaviour
         float speed = 110f * Mathf.Clamp(sens * 0.55f, 0.5f, 2.5f);
         camYaw += look.x * speed * Time.deltaTime;
         float invert = GameSettings.InvertY ? -1f : 1f;
-        camPitch = Mathf.Clamp(camPitch - look.y * speed * 0.8f * invert * Time.deltaTime, -8f, 58f);
+        camPitch = Mathf.Clamp(camPitch - look.y * speed * 0.8f * invert * Time.deltaTime, fp ? -75f : -8f, fp ? 75f : 58f);
     }
 
     void HandleMovementAndCharacterAnimation()
@@ -334,10 +397,18 @@ public class PlayerController : MonoBehaviour
         controller.Move(velocity * Time.deltaTime);
 
         bool isMoving = inputDir.sqrMagnitude > 0.01f;
-        if (isMoving && characterVisualRoot != null)
+        if (characterVisualRoot != null)
         {
-            Quaternion targetRot = Quaternion.LookRotation(inputDir.normalized, Vector3.up);
-            characterVisualRoot.rotation = Quaternion.Slerp(characterVisualRoot.rotation, targetRot, Time.deltaTime * rotationSmoothSpeed);
+            if (GameSettings.FirstPersonView)
+            {
+                Quaternion targetRot = Quaternion.Euler(0f, camYaw, 0f);
+                characterVisualRoot.rotation = Quaternion.Slerp(characterVisualRoot.rotation, targetRot, Time.deltaTime * rotationSmoothSpeed);
+            }
+            else if (isMoving)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(inputDir.normalized, Vector3.up);
+                characterVisualRoot.rotation = Quaternion.Slerp(characterVisualRoot.rotation, targetRot, Time.deltaTime * rotationSmoothSpeed);
+            }
         }
 
         AnimateCharacterLimbs(grounded, isMoving, currentSpeed);
@@ -454,6 +525,24 @@ public class PlayerController : MonoBehaviour
         uiRepairButtonHeld = held;
     }
 
+    void UpdateFirstPersonCamera()
+    {
+        if (cameraTransform == null) return;
+
+        Quaternion lookRot = Quaternion.Euler(camPitch, camYaw, 0f);
+        Quaternion yawRot = Quaternion.Euler(0f, camYaw, 0f);
+        Vector3 eyePos = transform.position + yawRot * firstPersonEyeOffset;
+
+        if (GameSettings.CameraShake)
+            eyePos += lookRot * cameraBob;
+
+        if (shakeTimer > 0f && GameSettings.CameraShake)
+            eyePos += Random.insideUnitSphere * shakeMagnitude;
+
+        cameraTransform.position = eyePos;
+        cameraTransform.rotation = lookRot;
+    }
+
     void UpdateThirdPersonCamera()
     {
         if (cameraTransform == null) return;
@@ -557,7 +646,7 @@ public class PlayerController : MonoBehaviour
         transform.SetPositionAndRotation(spawnPosition, spawnRotation);
         verticalVelocity = 0f;
         camYaw = spawnRotation.eulerAngles.y;
-        camPitch = 16f;
+        camPitch = GameSettings.FirstPersonView ? 0f : 16f;
         controller.enabled = true;
     }
 
@@ -575,6 +664,7 @@ public class PlayerController : MonoBehaviour
 
     void OnDisable()
     {
+        GameSettings.OnSettingsChanged -= OnSettingsChanged;
         SetCursorLocked(false);
     }
 }
