@@ -14,7 +14,6 @@
   <a href="#setup"><img src="https://img.shields.io/badge/Unity-2022.3.62f1-2f6b2a?style=flat-square&labelColor=13251a" alt="Unity 2022.3.62f1"></a>
   <a href="./Assets/Scripts"><img src="https://img.shields.io/badge/language-C%23-2f6b2a?style=flat-square&labelColor=13251a" alt="Bahasa C#"></a>
   <a href="https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest"><img src="https://img.shields.io/github/v/release/HapisHanipudin/energi-bersih-quest?label=release&style=flat-square&labelColor=13251a&color=2f6b2a" alt="Rilis terbaru"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f6b2a?style=flat-square&labelColor=13251a" alt="Lisensi MIT"></a>
 </p>
 
 Energi Bersih Quest: Village Tycoon adalah game simulasi 3D untuk Windows. Kamu memimpin desa pulau yang listriknya masih bergantung pada PLTU batu bara, lalu membangun panel surya, turbin angin, dan mikrohidro sampai cerobongnya bisa dipadamkan. Cuaca asli di lokasimu ikut memengaruhi hasil tiap pembangkit.
@@ -195,7 +194,7 @@ Proyek UAS mata kuliah Realitas Virtual dan Realitas Augmentasi (SE.1), UPN "Vet
 
 ## Lisensi
 
-Kode dan aset buatan tim memakai [lisensi MIT](./LICENSE). Komponen berikut tetap mengikuti lisensi pemiliknya:
+Komponen pihak ketiga berikut tetap mengikuti lisensi pemiliknya:
 
 - **Plus Jakarta Sans:** [SIL Open Font License 1.1](./Assets/Art/Fonts/PlusJakartaSans-OFL.txt).
 - **TextMesh Pro** beserta font dan emoji bawaannya: lisensi masing-masing, lihat `Assets/TextMesh Pro/`.
