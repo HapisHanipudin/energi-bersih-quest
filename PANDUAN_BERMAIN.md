@@ -1,119 +1,213 @@
 # Panduan Bermain — Energi Bersih Quest: Village Tycoon
 
+Panduan ini berlaku untuk **v2.8.0**. Di dalam game, tekan `H` kapan saja untuk membuka panduan cepat.
+
 ## Unduh dan jalankan (Windows 10/11, 64-bit)
 
 1. Buka halaman [Releases](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest).
-2. Unduh `EnergiBersihQuest-Windows.zip`.
-3. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan langsung dari dalam zip.
+2. Unduh `EnergiBersihQuest-Windows-v2.8.0.zip`.
+3. Ekstrak seluruh isi ZIP ke satu folder. Jangan jalankan langsung dari dalam ZIP.
 4. Klik dua kali `EnergiBersihQuest.exe`.
-5. Jika Windows SmartScreen muncul, pilih **More info → Run anyway**. Game tidak ditandatangani digital, jadi peringatan ini normal.
+5. Kalau Windows SmartScreen muncul, pilih **More info → Run anyway**. Peringatan ini muncul karena file game belum ditandatangani secara digital.
 
-## Halaman Beranda (Homescreen)
+## Beranda
 
-Beranda menampilkan pulau dan cuaca Depok. Pilih **Tentang & Cara Main** untuk membaca tujuan SDG 7 dan kontrol. Buka **Pengaturan** untuk memilih mode, lalu klik **Mulai Bermain**. Pilihan **Keluar** di menu jeda mengembalikanmu ke beranda. Untuk menutup aplikasi, pilih **Keluar** di beranda.
+| Menu | Fungsi |
+| :--- | :--- |
+| Lanjutkan | Meneruskan permainan terakhir |
+| Mulai Baru | Memulai permainan baru |
+| Muat Game | Membuka slot simpan lain |
+| Pilih Tahap | Bermain di pulau yang sudah terbuka |
+| Cara Main | Ringkasan tujuan dan kontrol |
+| Pengaturan | Mode, tampilan, suara, kontrol, bahasa, dan aksesibilitas |
+| Reset Progres | Menghapus semua progres dan memulai dari awal |
 
-## Kontrol terbaru
+Ikon di bagian bawah membuka Pencapaian, Profil, dan Kredit, atau menutup game.
+
+## Mode Demo dan Mode Penuh
+
+Game dimulai dalam Mode Demo. Ganti mode di **Pengaturan → Gameplay**. Pilihanmu tersimpan sampai kamu mengubahnya lagi.
+
+| | Mode Demo | Mode Penuh |
+| :--- | :--- | :--- |
+| Cocok untuk | Presentasi, 2–3 menit | Permainan lengkap |
+| Membangun | Injak pad, bangunan langsung jadi | Rakit komponen, selesaikan minigame, lalu Uji Nyala |
+| Pembangkit lanjut | Tidak perlu skill tree | Perlu membuka node di skill tree |
+| Hujan | Tidak memengaruhi pendapatan mikrohidro | Memengaruhi pendapatan mikrohidro |
+| Bencana | Tornado dan gempa | Ditambah banjir, kekeringan, petir, dan badai angin |
+
+## Kontrol
+
+### Keyboard dan mouse
 
 | Tombol | Fungsi |
 | :--- | :--- |
-| `W A S D` | Jalan |
+| `W` `A` `S` `D` atau tombol panah | Jalan |
 | `Shift` kiri | Lari |
 | `Space` | Lompat |
-| Mouse | Putar kamera orang ketiga |
-| Roda mouse (scroll) | Dekatkan atau jauhkan kamera |
-| `E` | Ambil/pasang komponen & Uji Nyala di lokasi rakit; tahan dekat pembangkit rusak untuk memperbaiki; bicara dengan **Pak Kades** untuk Misi Desa |
-| `Q` | Lepaskan komponen yang sedang dibawa |
-| `U` | Upgrade pembangkit terdekat (Lv 1 → Lv 2 → Lv 3) |
-| `Tab` atau `B` | Buka atau tutup **Panduan Rakit & Codex Energi** |
-| `T` | Buka atau tutup **Pohon Teknologi Energi Bersih** (`Tech Tree`) |
-| `P` | Buka atau tutup **Panel Rebirth & Prestige Pulau** |
-| `K` | Buka atau tutup **Kuis Energi SDG 7** (10 soal) |
-| `M` | Buka atau tutup **Toko Mitigasi Bencana** |
-| `F5` | Simpan progres cepat ke JSON |
-| `Esc` | Tutup panel aktif atau buka menu jeda |
+| Mouse | Putar kamera |
+| Roda mouse | Dekatkan atau jauhkan kamera |
+| `E` | Ambil dan pasang komponen, jalankan Uji Nyala, bicara dengan Pak Kades. Tahan untuk memperbaiki pembangkit |
+| `Q` | Lepas komponen yang dibawa |
+| `U` | Upgrade pembangkit terdekat |
+| `G` | Teleport ke pulau yang sudah terbuka |
+| `T` | Skill tree |
+| `Tab` atau `B` | Codex dan Panduan Rakit |
+| `K` | Kuis Energi |
+| `M` | Toko Mitigasi Bencana |
+| `P` | Rebirth dan Prestige |
+| `J` | Log misi |
+| `H` | Panduan cepat |
+| `F5` · `F9` | Simpan cepat · muat cepat |
+| `Esc` | Tutup panel atau buka menu jeda |
 
-## Mode Demo (2–3 menit)
+Tombol jalan, lari, lompat, upgrade, dan log misi bisa diganti di **Pengaturan → Kontrol**.
 
-Di **Pengaturan**, aktifkan **Mode Demo (2–3 Menit)** untuk presentasi. Mode ini aktif secara bawaan. Semua gerbang zona dapat dilewati dan pengali hujan untuk pendapatan mikrohidro tetap 1×. Biaya kelima pad tetap berlaku. Matikan opsi ini untuk bermain dengan syarat zona dan pengaruh hujan. Pilihan tersimpan saat permainan dibuka kembali.
+### Controller
+
+Petunjuk di layar otomatis berganti saat kamu memakai controller.
+
+| Fungsi | PS4 / PS5 | Xbox |
+| :--- | :--- | :--- |
+| Jalan · kamera | Analog kiri · kanan | Analog kiri · kanan |
+| Ambil, pasang, konfirmasi | X | A |
+| Lepas komponen, tutup panel | Lingkaran | B |
+| Upgrade | Kotak | X |
+| Codex | Segitiga | Y |
+| Lompat | L1 | LB |
+| Lari | L2 atau L3 | LT atau tekan analog kiri |
+| Kamera mendekat · menjauh | R1 · R2 | RB · RT |
+| Toko Mitigasi | R3 | Tekan analog kanan |
+| Log misi | Share atau touchpad | View |
+| Jeda | Options | Menu |
+| Teleport · skill tree · panduan · simpan cepat | D-pad atas · kanan · bawah · kiri | D-pad atas · kanan · bawah · kiri |
 
 ## Dari desa berpolusi ke 100% energi bersih
 
-1. Kamu mulai dengan **100 EcoCoin**.
+1. Kamu mulai di Desa Pusat dengan **100 EcoCoin**. Di Mode Penuh, jumlahnya menyesuaikan tingkat kesulitan.
 2. Ambil **Energy Orb** kuning yang melayang di sekitar desa. Setiap orb memberi 25 EcoCoin.
-3. Pembangkit yang sudah dibangun menghasilkan EcoCoin tiap 2 detik ke **Collector Energi** di plaza. Injak collector untuk mengklaimnya.
-4. Injak **pad pembangunan**. Pad hijau berarti saldo cukup. Pad merah berarti saldo belum cukup.
-5. Ikuti teks **MISI** di bagian atas layar untuk menyelesaikan lima tahap berikut.
+3. Pembangkit yang sudah dibangun mengisi **Collector Energi** di plaza setiap 2 detik. Injak pad biru itu untuk mengambil EcoCoin.
+4. Injak **pad pembangunan**. Pad hijau berarti saldo cukup, pad merah berarti belum.
+5. Ikuti teks **MISI** dan panah kompas di kiri layar sampai kelima tahap ini selesai.
 
-| Urutan | Pembangunan | Biaya | Efek |
-| :---: | :--- | ---: | :--- |
-| 1 | Panel Surya | 100 | Pendapatan pertama, dipengaruhi radiasi matahari realtime |
-| 2 | Menara Turbin Angin | 140 | Rotor berputar mengikuti kecepatan angin realtime, lampu desa zona 1 menyala |
-| 3 | Kincir Mikrohidro | 220 | Kincir air berputar, lampu desa zona 2 menyala |
-| 4 | Gardu Pintar & Baterai | 320 | Lampu desa zona 3 menyala |
-| 5 | Matikan PLTU Fosil | 420 | Asap berhenti, langit cerah, energi bersih 100% |
+| Urutan | Pembangunan | Biaya | Energi bersih | Yang berubah di desa |
+| :---: | :--- | ---: | ---: | :--- |
+| 1 | Panel Surya | 100 | 15% | Pendapatan pertama, mengikuti radiasi matahari |
+| 2 | Turbin Angin | 140 | 35% | Rotor berputar mengikuti kecepatan angin, lampu zona 1 menyala |
+| 3 | Mikrohidro | 220 | 55% | Kincir air berputar, lampu zona 2 menyala |
+| 4 | Gardu Pintar dan Baterai | 320 | 75% | Lampu zona 3 menyala |
+| 5 | Matikan PLTU | 420 | 100% | Asap berhenti dan langit cerah |
 
-Setelah pad terakhir dan semua perbaikan selesai, layar kemenangan muncul dengan konfeti. Pilih **Jelajahi Desa** untuk tetap di pulau atau **Main Lagi** untuk mengulang.
+Setelah langkah terakhir selesai dan tidak ada pembangkit yang rusak, layar kemenangan muncul. Pilih **Jelajahi** untuk tetap di pulau, **Ulangi** untuk bermain lagi dari awal, atau ikon putar untuk lanjut ke pulau berikutnya yang sudah terbuka.
 
-## Sistem level, XP, dan 5 zona
+## Bintang dan pulau berikutnya
 
-Pemain mulai di level 1. Setiap orb memberi 10 XP, pembangunan lewat pad memberi 100 XP, dan perbaikan memberi 60 XP. Uji Nyala PLTS juga memberi XP sesuai resep dan hasil rakitan. Pantau bilah XP di HUD. Level 2 memerlukan 150 XP. Kelebihan XP masuk ke level berikutnya.
+Jumlah bintang ditentukan oleh waktu penyelesaian. Kamu perlu minimal **2 bintang** untuk membuka jembatan ke pulau berikutnya.
 
-Saat Mode Demo mati, penuhi ketiga syarat pada baris yang sama. Saldo hanya diperiksa. Zona yang sudah terbuka tetap terbuka selama sesi berjalan.
+| Pulau | 3 bintang | 2 bintang |
+| :--- | ---: | ---: |
+| 1. Desa Pusat | 3:30 | 5:30 |
+| 2. Bukit Angin | 3:20 | 5:10 |
+| 3. Sungai Hulu | 3:15 | 5:00 |
+| 4. Pesisir | 3:05 | 4:45 |
+| 5. Kawah Vulkanik | 2:55 | 4:30 |
 
-| Zona | Level minimum | Saldo EcoCoin minimum | Energi bersih minimum |
-| --- | ---: | ---: | ---: |
-| 1 · Desa Pusat | 1 | 0 | 0% |
-| 2 · Bukit Angin | 2 | 140 | 15% |
-| 3 · Sungai Hulu | 3 | 220 | 35% |
-| 4 · Pesisir | 5 | 600 | 60% |
-| 5 · Kawah Vulkanik | 7 | 1.200 | 80% |
+Waktu di atas berlaku untuk Mode Demo. Di Mode Penuh, batasnya tiga kali lebih panjang.
 
-## Panduan Rakit & Codex Energi
+## Lima pulau dan biayanya
 
-Tekan `Tab` atau `B` saat bermain. Buka **Panduan Rakit** untuk melihat urutan komponen PLTS, atau **Codex Energi** untuk membaca tentang teknologi pembangkit.
+Setiap pulau punya pembangkit sendiri. Pulau yang sudah selesai tetap menghasilkan EcoCoin saat kamu pindah.
 
-Di lokasi rakit PLTS Silikon, ambil komponen dengan `E`, bawa ke soket hologram, lalu tekan `E` lagi. Pasang pondasi, rangka, panel, inverter, kabel, baterai, lalu saklar uji. Ikuti petunjuk untuk mengatur kemiringan panel dan mencocokkan warna kabel inverter. Setelah semua komponen terpasang, dekati lokasi rakit dan tekan `E` untuk Uji Nyala.
+| Pulau | Pembangkit dan harga dasar (EcoCoin) |
+| :--- | :--- |
+| 1. Desa Pusat | Lihat tabel tahap di atas |
+| 2. Bukit Angin | PLTS 1.200 · PLTB 2.400 · Tandem Perovskite 4.800 · PLTP 8.500 |
+| 3. Sungai Hulu | PLTS 18.000 · PLTB 32.000 · PLTMH 55.000 · Tandem Perovskite 90.000 · AWE 145.000 |
+| 4. Pesisir | PLTB 260.000 · PLTMH 420.000 · Gelombang Laut 650.000 · Osmotik 950.000 · OTEC 1.350.000 |
+| 5. Kawah Vulkanik | PLTB 2.000.000 · PLTMH 2.800.000 · SBSP 3.800.000 · Fusi/SMR 5.200.000 · EGS 7.000.000 |
 
-Pada rilis **`v2.1.0`**, seluruh sistem **Fase A–F** (gerbang 5 zona, 4 resep komersial, 5 tapak Pilot, 3 tapak Endgame, Tech Tree `[T]`, Prestige `[P]`, Kuis Energi `[K]`, Power Grid, Upgrade Pembangkit `[U]`, Pak Kades `[E]`, dan Mitigasi Bencana `[M]`) sudah terpasang langsung di scene utama.
+Di Mode Penuh, tingkat kesulitan, Danai Riset, dan perk prestige bisa mengubah harga ini.
 
-## Tech Tree, Prestige, Kuis & Kehidupan Desa (Fase D–F)
+**Arti singkatan:** PLTS tenaga surya, PLTB tenaga angin, PLTMH mikrohidro, PLTP panas bumi, AWE turbin angin layang-layang, OTEC panas laut, SBSP tenaga surya dari orbit, SMR reaktor modular kecil, EGS panas bumi lanjut.
 
-- **Pohon Teknologi (`T`):** Lihat 12 node (`Komersial`, `Pilot`, `Riset — Belum komersial`), buka node memakai Level + Research Points, dan gunakan **Danai Riset** (3 tingkat) untuk menurunkan biaya bangun & risiko kerusakan.
-- **Rebirth / Prestige (`P`):** Setelah mencapai 100% energi bersih, lakukan Rebirth ke pulau baru untuk memperoleh **Kredit Karbon** & **Poin Riset** dan beli 6 perk permanen.
-- **Kuis Energi (`K`):** Jawab 10 soal pilihan ganda berbasis fakta Des 2026 untuk meraih +20 XP & +10 Poin Riset tiap jawaban benar.
-- **Pak Kades (`E`) & Mitigasi (`M`):** Temui Pak Kades di plaza desa untuk 5 misi berhadiah EcoCoin/XP/RP, dan beli item mitigasi (`Penangkal Petir`, `Tanggul Banjir`, `Tangki Cadangan Air`) untuk menahan bencana iklim tambahan di Mode Penuh.
-- **Upgrade Pembangkit (`U`) & Power Grid:** Dekati pembangkit aktif lalu tekan `U` untuk naik ke Lv 2–3 (+25% daya & pendapatan), pantau indikator **Grid** di kanan atas dan pelacak **CO2 / Rumah / Lencana** di kanan bawah, serta tekan `F5` untuk simpan cepat JSON.
+## Level, XP, dan Poin Riset
 
-## Event bencana dan perbaikan
+XP menaikkan level. Level 2 memerlukan 150 XP, lalu kebutuhannya terus naik. Poin Riset (RP) dipakai untuk membuka node di skill tree.
 
-Setelah progres energi bersih mencapai minimal 50%, **Tornado** dan **Gempa Bumi** dapat merusak pembangkit aktif secara bergantian. Baca nama pembangkit pada peringatan HUD. Cari bangunan dengan cincin merah, dekati, lalu tahan `E` sekitar 1,8 detik hingga perbaikan selesai. Pendapatan pembangkit pulih dan perakitan dapat dilanjutkan. Selesaikan perbaikan terakhir agar layar kemenangan muncul.
+| Kegiatan | XP | RP |
+| :--- | ---: | ---: |
+| Ambil Energy Orb | 10 | – |
+| Bangun pembangkit | 100 di Pulau 1, naik 75 tiap pulau | 15 |
+| Upgrade pembangkit | 40 | – |
+| Perbaiki pembangkit | 60 | 5 |
+| Jawaban kuis benar | 20 | 10 |
+| Jawaban kuis salah | 5 | – |
+| Misi Pak Kades | 50–200 | 5–20 |
 
-## Cuaca realtime Depok
+## Merakit pembangkit di Mode Penuh
 
-Panel cuaca menampilkan tiga pengali produksi dari data Open-Meteo. Masing-masing berada pada rentang 0,8–1,2×.
+1. Dekati lokasi rakit. Komponen yang gilirannya dipasang ditandai di layar.
+2. Ambil komponen dengan `E`, bawa ke hologram, lalu tekan `E` lagi untuk memasangnya.
+3. Selesaikan minigame saat diminta, misalnya mengatur kemiringan panel atau mencocokkan warna kabel.
+4. Setelah semua komponen terpasang, tekan `E` untuk **Uji Nyala**. Hasilnya dinilai 1–3 bintang dan memberi XP.
+
+Kalau komponen yang kamu bawa salah urutan, dekati komponen yang benar lalu tekan `E`. Keduanya langsung bertukar. Urutan lengkap tiap teknologi ada di tab **Panduan Rakit** (`Tab`).
+
+## Skill tree, upgrade, dan prestige
+
+- **Skill tree (`T`):** 12 teknologi dalam tiga tingkat, yaitu Komersial, Pilot, dan Riset. Membuka node memerlukan level dan RP. **Danai Riset** punya tiga tingkat. Tiap tingkat memotong biaya bangun 8% dan risiko kerusakan 10%.
+- **Upgrade (`U`):** Pembangkit bisa naik sampai Lv 3. Tiap level menambah daya dan pendapatan 25%.
+- **Rebirth (`P`):** Setelah pulau mencapai 100%, kamu bisa mengulang dari Pulau 1 dan mendapat Kredit Karbon serta RP. Kredit Karbon dipakai untuk membeli enam perk permanen.
+
+> [!WARNING]
+> Rebirth menghapus semua slot simpan. Kredit Karbon, perk, level, dan Codex tetap ada.
+
+## Pak Kades, kuis, dan mitigasi
+
+- **Pak Kades (`E`):** Temui di plaza desa untuk lima misi berhadiah EcoCoin, XP, dan RP.
+- **Kuis Energi (`K`):** 10 soal pilihan ganda berdasarkan data Desember 2026.
+- **Toko Mitigasi (`M`):** Penangkal Petir (120 EcoCoin), Tanggul Banjir (150), dan Tangki Cadangan Air (130) melindungi desa dari bencana tambahan di Mode Penuh. Tiap barang cukup dibeli sekali per pulau.
+
+## Bencana dan perbaikan
+
+Di Pulau 1, **tornado** dan **gempa** mulai muncul setelah energi bersih mencapai 50%. Di pulau lain, keduanya bisa datang begitu satu pembangkit aktif. Setelah kamu membangun atau memperbaiki sesuatu, ada jeda aman sekitar 45 detik.
+
+Baca nama pembangkit pada peringatan di layar, dekati bangunannya, lalu tahan `E` sekitar 2 detik. Pendapatannya pulih dan kamu mendapat 250 EcoCoin, 60 XP, dan 5 RP. Pembangkit terakhir yang rusak harus diperbaiki sebelum layar kemenangan muncul.
+
+## Cuaca realtime
+
+Game memperkirakan lokasimu dari layanan lokasi perangkat atau alamat IP, lalu mengambil data cuacanya dari Open-Meteo. Data diperbarui setiap 3 menit. Panel cuaca menampilkan tiga pengali pendapatan, masing-masing antara 0,8 dan 1,2 kali.
 
 | Pengali | Pengaruh di desa |
-| --- | --- |
-| Surya | Radiasi matahari, tutupan awan, dan waktu siang/malam memengaruhi pendapatan panel surya. |
-| Angin | Kecepatan angin memengaruhi pendapatan turbin dan kecepatan rotornya. |
-| Hujan | Curah hujan memengaruhi pendapatan mikrohidro saat Mode Demo mati. |
+| :--- | :--- |
+| Surya | Radiasi matahari, tutupan awan, serta siang dan malam memengaruhi pendapatan panel surya |
+| Angin | Kecepatan angin memengaruhi pendapatan turbin dan putaran rotornya |
+| Hujan | Curah hujan memengaruhi pendapatan mikrohidro di Mode Penuh |
 
-Jika koneksi terputus, HUD menampilkan **CACHE/OFFLINE**. Permainan memakai data cuaca tersimpan atau nilai bawaan jika belum ada data.
+Tanpa internet, panel menampilkan **CACHE/OFFLINE**. Game memakai data cuaca terakhir atau nilai bawaan.
 
-## Pengaturan (Esc → Pengaturan)
+## Simpan dan muat
 
-- Volume utama, musik, suasana alam, dan efek suara.
-- Sensitivitas mouse dan bidang pandang (FOV).
-- Balik sumbu Y dan layar penuh.
-- Kualitas grafis (Rendah, Sedang, Tinggi).
+Ada empat slot, yaitu satu slot auto-save dan tiga slot manual. `F5` menyimpan ke slot manual yang aktif, sedangkan `F9` memuatnya kembali. Kamu juga bisa menyimpan dan memuat lewat menu jeda.
 
-Pengaturan tersimpan otomatis dan tetap berlaku saat game dibuka lagi.
+## Pengaturan
+
+| Tab | Isi |
+| :--- | :--- |
+| Audio | Volume utama, musik, suasana alam, efek suara, dan mute |
+| Video | Resolusi, mode layar, kualitas grafis, VSync, batas FPS, dan tampilan FPS |
+| Kontrol | Pengaturan tombol, sensitivitas mouse, FOV, dan balik sumbu Y |
+| Gameplay | Tingkat kesulitan, auto-save, petunjuk kontrol, efek langkah kamera, kamera first-person, dan Mode Demo |
+| Bahasa | Indonesia atau Inggris, toast edukasi dan subtitle |
+| Akses | Mode buta warna, teks besar, kontras tinggi, dan hapus semua data |
 
 ## Masalah umum
 
 | Gejala | Solusi |
 | :--- | :--- |
 | Kursor tidak terkunci | Klik sekali di jendela game |
-| Panel cuaca menampilkan OFFLINE | Periksa koneksi internet. Game tetap bisa dimainkan |
-| Game terasa berat | Turunkan **Kualitas grafis** di menu Pengaturan |
-| Terjatuh dari pulau | Pemain otomatis dikembalikan ke titik awal |
+| Pemain tersangkut | Buka menu jeda, lalu pilih **Unstuck (Ke Awal)** |
+| Jatuh dari pulau | Pemain otomatis dikembalikan ke titik awal |
+| Panel cuaca menampilkan CACHE/OFFLINE | Periksa koneksi internet. Game tetap bisa dimainkan |
+| Game terasa berat | Turunkan **Kualitas Grafis** di Pengaturan → Video |
+| Komponen rakitan atau minigame tidak muncul | Matikan Mode Demo di Pengaturan → Gameplay |
