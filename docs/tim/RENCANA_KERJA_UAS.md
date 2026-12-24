@@ -7,11 +7,11 @@ Tenggat laporan **9 Desember 2026 sebelum 23.59 WIB**. Demo langsung di Unity di
 | Pekerjaan | Status | Hasil dan tindak lanjut |
 | --- | --- | --- |
 | A, B, C, E · Integrasi desa | Selesai | [PR #1](https://github.com/HapisHanipudin/energi-bersih-quest/pull/1) menambahkan peristiwa bencana, perbaikan, dan aset pohon, lampu, serta tombol. [PR #2](https://github.com/HapisHanipudin/energi-bersih-quest/pull/2) menambahkan beranda dan alur kembali dari jeda. |
-| Wave 1 · Scene dan QA | Selesai | Scene v2 dengan beranda tersimpan di `861bf87`. Enam tangkapan layar permainan dan Editor tersedia di [folder bukti v2](Docs/laporan/screenshots/v2/). |
+| Wave 1 · Scene dan QA | Selesai | Scene v2 dengan beranda tersimpan di `861bf87`. Enam tangkapan layar permainan dan Editor tersedia di [folder bukti v2](../laporan/screenshots/v2/). |
 | Wave 1 · Fase A | Kode terintegrasi | Mode Demo, level/XP, kerangka lima zona, dan pengali hujan mikrohidro masuk lewat `13e7d33`. |
 | Wave 1 · Fase B dan Codex | Kode terintegrasi | Perakitan PLTS dan Codex Energi masuk lewat `16adf8b`. Commit `d34f749` menghubungkan XP perakitan dan memperbaiki glif UI. |
 | Wave 1 · Model ekspansi | Selesai | Lima FBX, satu berkas kerja Blender, dan lima render tersedia sejak `c7c78d6`. Metadata Unity masuk di `9d196c8`. |
-| D · Bahan laporan | Draf tersedia | Menurut [catatan Wave 1](Docs/PROGRESS_CHECKPOINT.md), 26 gambar sudah masuk ke draf Google Docs. Lengkapi identitas, peran, lisensi, dan bukti pada [bahan laporan](Docs/laporan/BAHAN_LAPORAN.md). |
+| D · Bahan laporan | Draf tersedia | Menurut [catatan Wave 1](PROGRESS_CHECKPOINT.md), 26 gambar sudah masuk ke draf Google Docs. Lengkapi identitas, peran, lisensi, dan bukti pada [bahan laporan](../laporan/BAHAN_LAPORAN.md). |
 | F · QA kandidat demo | Perlu uji akhir | Catatan Wave 1 mencatat kompilasi tanpa galat atau peringatan. Siapkan gerbang dan lokasi rakit untuk menguji interaksi Fase A/B. Catat hasil Play Mode dan build yang akan dipakai. |
 | G · PDF dan pengumpulan | Menunggu tinjauan tim | Ekspor PDF, periksa hasil ekspor, unggah, dan simpan bukti pengumpulan. |
 | H, I · Latihan dan demo | Terjadwal | Latihan bersama pada 9 Desember. Demo langsung pada 10 Desember. |
@@ -19,7 +19,7 @@ Tenggat laporan **9 Desember 2026 sebelum 23.59 WIB**. Demo langsung di Unity di
 ### Checklist akhir sebelum 23.59 WIB
 
 - [ ] **Hanif dan Raya** melengkapi NIM, nama lengkap yang belum tercantum, peran anggota, serta pembuat, URL sumber, dan lisensi tiga aset pihak ketiga.
-- [ ] **Hapis dan Hanif** menyiapkan kandidat demo sesuai [petunjuk Editor](README.md#penyiapan-gerbang-dan-lokasi-rakit), lalu mencatat commit dan hasil uji Bab 5, termasuk mode offline dan respawn.
+- [ ] **Hapis dan Hanif** menyiapkan kandidat demo sesuai [petunjuk Editor](../../README.md#setup), lalu mencatat commit dan hasil uji Bab 5, termasuk mode offline dan respawn.
 - [ ] **Tim** mencoba beranda, lima pad, perbaikan setelah bencana, kemenangan, dan kembali ke beranda. Uji juga level/XP, gerbang pada kedua mode, perakitan, serta Codex.
 - [ ] **Tim** mencatat durasi satu putaran Mode Demo dengan stopwatch dan mencocokkan build Windows dengan commit yang diuji.
 - [ ] **Raya** mengekspor PDF setelah identitas, lisensi, hasil uji, serta keterangan gambar lengkap. **Tim** membuka kembali PDF dan memeriksa keterbacaan tabel dan gambar.
@@ -71,7 +71,7 @@ Buat terrain pulau, bukit turbin, sungai, dan jalur pemain. Serahkan aset terrai
 
 ### C · Model dan tata desa · Raya
 
-Siapkan model panel surya, turbin, mikrohidro, gardu dan baterai, PLTU, serta visual pad. Tata rumah dan lampu desa. Ikuti [kontrak handoff](SYSTEM_DESIGN.md#4-kontrak-handoff-sistem--design) saat menyerahkan aset.
+Siapkan model panel surya, turbin, mikrohidro, gardu dan baterai, PLTU, serta visual pad. Tata rumah dan lampu desa. Ikuti [kontrak handoff](../SYSTEM_DESIGN.md#4-kontrak-handoff-sistem--design) saat menyerahkan aset.
 
 - [x] Model punya pivot dan skala yang sesuai. Pivot rotor dan kincir bisa diputar, cerobong punya titik pemasangan asap, dan lampu desa bisa dihubungkan per zona.
 - [ ] Ada screenshot pembuatan tiap elemen asli yang memperlihatkan Hierarchy atau Inspector. Aset dari luar punya catatan nama, pembuat, URL, dan lisensi.
@@ -105,7 +105,7 @@ Uji scene terintegrasi dari checkout yang akan dipakai demo. Catat commit, duras
 - [x] Pad terbuka berurutan. HUD menunjukkan progres 15%, 35%, 55%, 75%, lalu 100%. Bangunan muncul, rotor dan kincir berputar, lampu menyala pada tahap 2–4, dan asap berhenti pada tahap 5.
 - [ ] Cuaca Depok tampil saat online. Saat offline, panel cuaca menunjukkan `OFFLINE` dan permainan tetap bisa selesai.
 - [ ] Satu putaran penuh dalam Mode Demo selesai dalam target 2–3 menit tanpa error Console. Layar Victory tampil beberapa detik setelah PLTU padam. **Jelajahi Desa** mengembalikan kontrol, dan **Main Lagi** mengembalikan kondisi awal ke 100 EcoCoin dan 0%.
-- [ ] Screenshot menunjukkan tampilan awal, orb dan Collector, kondisi saldo cukup dan kurang, tiap tahap pembangunan, Victory, dan hasil Main Lagi. Sebagian sudah ada di `Docs/laporan/screenshots/`.
+- [ ] Screenshot menunjukkan tampilan awal, orb dan Collector, kondisi saldo cukup dan kurang, tiap tahap pembangunan, Victory, dan hasil Main Lagi. Sebagian sudah ada di `docs/laporan/screenshots/`.
 
 <a name="tugas-g"></a>
 

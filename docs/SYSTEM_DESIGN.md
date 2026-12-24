@@ -2,6 +2,8 @@
 
 Dokumen ini mendefinisikan **alur sistem lengkap** (awal masuk, posisi spawn, objektif, loop ekonomi, progresi 5 tahap, dan integrasi cuaca) serta **batas kerja antara Tim Sistem dan Tim Design** agar aset 3D/terrain bisa diganti dengan aman tanpa merusak script.
 
+> Dokumen ini ditulis untuk prototipe awal dengan satu pulau. Di v2.8.0 lokasi cuaca mengikuti pemain dan datanya diperbarui tiap 3 menit. Aturan main terbaru ada di [Panduan Bermain](../PANDUAN_BERMAIN.md).
+
 ---
 
 ## 1. Alur Pemain Saat Masuk (Player Entry & Onboarding)
