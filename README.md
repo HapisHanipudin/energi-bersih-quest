@@ -1,101 +1,203 @@
-# Energi Bersih Quest: Village Tycoon (SDG 7)
+<p align="center">
+  <img src="./docs/images/banner.webp" alt="Energi Bersih Quest. Dari asap batu bara ke 100% energi bersih. Turbin angin low-poly berdiri di bukit hijau, dikelilingi rumah desa dan laut." width="100%">
+</p>
 
-Proyek UAS Mata Kuliah **Realitas Virtual dan Realitas Augmentasi (SE.1)** — UPN "Veteran" Jakarta (2026).
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#gameplay">Gameplay</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#docs">Docs</a>
+</p>
 
-Dalam simulasi 3D dengan kamera orang ketiga ini, pemain mengubah desa pulau yang bergantung pada PLTU batu bara menjadi desa dengan **100% energi bersih (SDG 7)**.
+<p align="center">
+  <a href="#setup"><img src="https://img.shields.io/badge/Unity-2022.3.62f1-2f6b2a?style=flat-square&labelColor=13251a" alt="Unity 2022.3.62f1"></a>
+  <a href="./Assets/Scripts"><img src="https://img.shields.io/badge/language-C%23-2f6b2a?style=flat-square&labelColor=13251a" alt="Bahasa C#"></a>
+  <a href="https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest"><img src="https://img.shields.io/github/v/release/HapisHanipudin/energi-bersih-quest?label=release&style=flat-square&labelColor=13251a&color=2f6b2a" alt="Rilis terbaru"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f6b2a?style=flat-square&labelColor=13251a" alt="Lisensi MIT"></a>
+</p>
 
-- **Unity Version:** `2022.3.62f1` (3D Built-in Render Pipeline, PC Windows)
-- **Tim:** Hafizh (`HapisHanipudin`), Hanif (`hanifnaundraa-lang`), Raya (`araya-strina`)
-- **Dokumen Terkait:**
-  - [BLUEPRINT_UAS_SE1.md](BLUEPRINT_UAS_SE1.md) — Konsep, jadwal 7 hari, checklist laporan & screenshot UAS
-  - [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) — Alur sistem lengkap, posisi spawn, progresi, & panduan handoff tim Design
-  - [Rencana kerja UAS](RENCANA_KERJA_UAS.md) — Gantt, dependensi, PIC, dan kriteria selesai tiap tugas
+Energi Bersih Quest: Village Tycoon adalah game simulasi 3D untuk Windows. Kamu memimpin desa pulau yang listriknya masih bergantung pada PLTU batu bara, lalu membangun panel surya, turbin angin, dan mikrohidro sampai cerobongnya bisa dipadamkan. Cuaca asli di lokasimu ikut memengaruhi hasil tiap pembangkit.
 
----
+## Overview
 
-## Main Sekarang (Windows)
+<img src="./docs/images/sebelum-sesudah.webp" alt="PLTU yang sama dari sudut kamera yang sama. Kiri, cerobong berasap di bawah langit kusam. Kanan, cerobong padam di bawah langit biru." width="100%">
 
-Unduh `EnergiBersihQuest-Windows.zip`, ekstrak seluruh isinya, lalu jalankan `EnergiBersihQuest.exe`. Periksa versi pada halaman unduhan untuk mengetahui fitur yang tersedia di build tersebut. [Rilis terbaru untuk Windows](https://github.com/HapisHanipudin/energi-bersih-quest/releases/latest) · [Panduan bermain](PANDUAN_BERMAIN.md)
+Game ini memperkenalkan [SDG 7](https://sdgs.un.org/goals/goal7), target PBB tentang energi bersih dan terjangkau untuk semua orang. Dampaknya langsung terlihat di desa. Setiap bangunan baru membuat langit lebih cerah dan lampu desa menyala bertahap, sampai PLTU akhirnya padam.
 
-Bahan laporan (draf per bab, tabel aset & lisensi, tabel uji, dan screenshot hasil): [Docs/laporan/BAHAN_LAPORAN.md](Docs/laporan/BAHAN_LAPORAN.md).
+- **Lima pulau, 12 teknologi energi.** Mulai dari panel surya di Desa Pusat sampai panas bumi lanjut di Kawah Vulkanik.
+- **Rakit sendiri pembangkitnya.** Angkat komponen, pasang di hologram, lalu kalibrasi lewat enam jenis minigame.
+- **Cuaca sungguhan.** Radiasi matahari, angin, dan hujan dari Open-Meteo mengubah pendapatan pembangkit 0,8 sampai 1,2 kali.
+- **Bencana yang harus ditangani.** Tornado dan gempa merusak pembangkit. Pendapatannya berhenti sampai kamu memperbaikinya.
+- **Belajar sambil main.** Codex dan kuis menjelaskan cara kerja tiap teknologi, dari yang sudah komersial sampai yang masih riset.
+- **Skill tree dan prestige.** Buka teknologi baru dengan Poin Riset, lalu ulangi dari awal dengan bonus permanen.
+- **Bisa disesuaikan.** Keyboard atau controller, bahasa Indonesia atau Inggris, kamera orang ketiga atau pertama, mode buta warna, teks besar, dan kontras tinggi.
 
----
+## Gameplay
 
-## Fitur di repositori (Fase A–F Lengkap)
+<img src="./docs/images/hud.webp" alt="Pemain bertemu Pak Kades di plaza desa pada malam hari. HUD menampilkan saldo EcoCoin, 100% energi bersih, cuaca Depok, level, dan status jaringan listrik." width="100%">
 
-- **Beranda & Mode Demo (`HomeScreenManager.cs`, `GameSettings.cs`):** Beranda dengan kamera orbit pulau, cuaca realtime, dan toggle **Mode Demo (2–3 Menit)** (aktif secara bawaan untuk presentasi UAS; seluruh gerbang zona, tapak rakit, 5 Pilot, 3 Endgame, dan bencana lanjutan otomatis aman/tersembunyi).
-- **Gameplay Inti, Cuaca & Bencana:** Lima tahap transisi menuju 100% energi bersih, integrasi Open-Meteo (pengali surya, angin, dan hujan 0,8–1,2× dengan fallback `CACHE/OFFLINE`), event **Tornado & Gempa** + perbaikan tahan `E`, **HUD Kompas**, dan selebrasi konfeti.
-- **Fase A — Level/XP & 5 Zona:** Kurva XP `150 × lv^1,35` dari orb, pembangunan, perakitan, upgrade, kuis, dan perbaikan; 5 zona berjenjang (`ZoneManager` + `ZoneGate`).
-- **Fase B & C — Perakitan Interaktif 4 Komersial & Codex Energi (`Tab`/`B`):** Perakitan interaktif komponen (`E`/`Q`) + mini-puzzle + Uji Nyala 1–3 bintang untuk PLTS (7 langkah), PLTB (10), PLTMH (10), dan PLTP Konvensional Zona 5 (9), dilengkapi 14 model 3D FBX Blender (termasuk 4 prop rakitan) serta **Codex Energi** 12 teknologi fakta terverifikasi Des 2026.
-- **Fase D — Interactive Tech Tree (`T`) & 5 Tapak Pilot:** 12 node (`Komersial 4`, `Pilot 5`, `Riset — Belum komersial 3`), dompet Research Points, kurva belajar **Danai Riset** 3 tingkat (`-8%` biaya & `-10%` risiko/tingkat), serta 5 tapak Pilot (Panel Tandem Perovskite, AWE SkyKite, Gelombang Laut, Osmotik, EGS).
-- **Fase E — Rebirth/Prestige (`P`) & 3 Tapak Riset Endgame:** Rebirth saat 100% energi bersih untuk memperoleh Kredit Karbon & Poin Riset, 6 perk permanen, skala Pulau Baru, serta 3 tapak riset endgame (`OTEC`, `SBSP`, `Fusi Nuklir/SMR`).
-- **Fase F — Retensi, Simulasi Jaringan & Kehidupan Desa:** Pelacak CO2 terhindar, 24 rumah teraliri, & 8 lencana; **Kuis Energi (`K`)** 10 soal fakta Des 2026; simpan/muat JSON (`F5`); **Power Grid** Supply vs Demand + Blackout (Mode Penuh); **Upgrade Pembangkit Lv 1–3 (`U`)**; **Village Growth** visual; **NPC Pak Kades (`E`)** dengan 5 misi desa; serta 4 bencana iklim tambahan (Banjir, Kekeringan, Petir, Badai) + **Toko Mitigasi (`M`)**.
+1. **Kumpulkan modal.** Ambil Energy Orb kuning di sekitar desa. Satu orb bernilai 25 EcoCoin.
+2. **Bangun pembangkit.** Injak pad hijau. Kalau padnya merah, saldomu belum cukup.
+3. **Klaim pendapatan.** Pembangkit mengisi Collector Energi di plaza. Injak pad birunya untuk mengambil EcoCoin.
+4. **Perbaiki kerusakan.** Dekati pembangkit yang rusak, lalu tahan `E`.
+5. **Padamkan PLTU.** Langkah terakhir ini membawa desa ke 100% energi bersih.
+6. **Buka pulau berikutnya.** Selesaikan pulau dengan minimal 2 bintang untuk memunculkan jembatannya.
 
-## Quick Start (Untuk Tim Design & Dev)
+Game dimulai dalam **Mode Demo**. Di mode ini bangunan langsung jadi saat pad diinjak, dan satu putaran selesai dalam 2–3 menit. Untuk merakit komponen, bermain minigame, dan membuka pembangkit lewat skill tree, matikan Mode Demo di **Pengaturan → Gameplay**.
 
-1. Clone repo (atau jalankan `git pull --ff-only` dari folder project jika sudah clone). Seluruh aset 3D, tekstur terrain, font, dan audio sudah tersimpan langsung di Git tanpa perlu install Git LFS.
-2. Buka folder project di **Unity Hub** dengan **Unity `2022.3.62f1`**. Tunggu Unity selesai mengimpor aset. *(Jika sebelumnya pernah membuka project saat aset belum terunduh lengkap, klik kanan folder `Assets` → **Reimport All**.)*
-3. **Klik dua kali** **`Assets/Scenes/VillageTycoon.unity`** dari panel Project (jangan di-drag ke Hierarchy agar scene `Untitled` tidak ikut terbuka ganda), lalu tekan **Play**. Scene utama, terrain, model 3D, audio, dan TMP Essentials sudah ada di repo.
-4. Setelah mengubah scene, jalankan `Tools > Energi Bersih Quest > Validate Current Scene Wiring` untuk mengecek referensi script.
+### Lima pulau
 
-Menu `Build Playable System Scene` membuat ulang prototipe dengan model placeholder. Jangan jalankan builder untuk membuka atau menguji scene utama yang sudah ada.
+| Pulau | Yang dibangun |
+| :--- | :--- |
+| 1. Desa Pusat | Panel surya, turbin angin, mikrohidro, gardu pintar, lalu PLTU dipadamkan |
+| 2. Bukit Angin | Panel surya, turbin angin, panel tandem perovskite, panas bumi |
+| 3. Sungai Hulu | Panel surya, turbin angin, mikrohidro, tandem perovskite, turbin layang-layang (AWE) |
+| 4. Pesisir | Turbin angin, mikrohidro, gelombang laut, osmotik, panas laut (OTEC) |
+| 5. Kawah Vulkanik | Turbin angin, mikrohidro, surya orbit (SBSP), fusi/SMR, panas bumi lanjut (EGS) |
 
-### Penyiapan scene lengkap
+Pulau yang sudah selesai tetap menghasilkan EcoCoin. Harga tiap pembangkit ada di [Panduan Bermain](./PANDUAN_BERMAIN.md#lima-pulau-dan-biayanya).
 
-Scene `Assets/Scenes/VillageTycoon.unity` pada `main` sudah memuat penyiapan lengkap **Fase A–F** (gerbang 5 zona, 12 resep rakitan dengan prop Blender terpasang, 5 tapak Pilot, 3 tapak Endgame, Power Grid, NPC Pak Kades, dan Mitigasi Bencana). Jika ingin menjalankan ulang utilitas penyiapan secara manual di Edit Mode, gunakan submenu pada `Tools > Energi Bersih Quest` lalu simpan scene.
-
----
-
-## Kontrol
+### Kontrol
 
 | Tombol | Fungsi |
 | :--- | :--- |
-| `W / A / S / D` | Jalan |
-| `Left Shift` | Lari (*Sprint*) |
-| `Space` | Lompat |
-| Mouse / roda mouse | Putar kamera orang ketiga / atur jarak kamera |
-| `E` | Ambil/pasang komponen & Uji Nyala di lokasi rakit; tahan dekat pembangkit rusak untuk memperbaiki; bicara dengan **Pak Kades** untuk Misi Desa |
-| `Q` | Lepaskan komponen yang dibawa |
-| `U` | Upgrade pembangkit terdekat (Lv 1 → Lv 2 → Lv 3, +25% daya & pendapatan per level) |
-| `Tab` atau `B` | Buka atau tutup **Panduan Rakit & Codex Energi** |
-| `T` | Buka atau tutup **Pohon Teknologi Energi Bersih** (`Tech Tree` & `Danai Riset`) |
-| `P` | Buka atau tutup **Panel Rebirth & Prestige Pulau** (Kredit Karbon & 6 Perk) |
-| `K` | Buka atau tutup **Kuis Energi SDG 7** (10 soal fakta Des 2026) |
-| `M` | Buka atau tutup **Toko Mitigasi Bencana** (Penangkal Petir, Tanggul Banjir, Tangki Air) |
-| `F5` | Simpan progres cepat ke JSON (`energi_bersih_save.json`) |
-| `Esc` | Tutup overlay aktif atau buka menu jeda |
+| `W` `A` `S` `D` | Jalan |
+| `Shift` kiri · `Space` | Lari · lompat |
+| Mouse · roda mouse | Putar kamera · atur jarak kamera |
+| `E` | Ambil, pasang, atau bicara. Tahan untuk memperbaiki |
+| `Q` | Lepas komponen |
+| `U` | Upgrade pembangkit terdekat |
+| `G` | Teleport antar pulau |
+| `T` · `Tab` · `K` | Skill tree · Codex · kuis |
+| `J` · `M` · `P` | Log misi · toko mitigasi bencana · prestige |
+| `F5` · `F9` | Simpan cepat · muat cepat |
+| `H` · `Esc` | Panduan cepat · jeda dan pengaturan |
 
----
+Controller PlayStation dan Xbox juga didukung. Daftar tombolnya ada di [Panduan Bermain](./PANDUAN_BERMAIN.md#controller).
 
-## Struktur Folder Utama
+### Galeri
+
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/images/dunia-pulau.webp" alt="Desa Pusat dilihat dari atas dengan semua bangunan berdiri" width="100%"><br><sub>Desa Pusat setelah semua bangunan berdiri</sub></td>
+    <td width="50%"><img src="./docs/images/dunia-panel-surya.webp" alt="Deretan panel surya di depan rumah desa saat langit masih kusam" width="100%"><br><sub>Panel surya pertama, langit masih kusam</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/dunia-mikrohidro.webp" alt="Rumah mikrohidro dengan kincir air di tepi kanal" width="100%"><br><sub>Mikrohidro dengan kincir yang berputar</sub></td>
+    <td width="50%"><img src="./docs/images/dunia-gardu-pintar.webp" alt="Gardu pintar dan baterai di antara pepohonan, lampu desa menyala" width="100%"><br><sub>Gardu pintar dan lampu desa yang menyala</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/ui-misi.webp" alt="Panel Misi Pak Kades dengan lima misi desa" width="100%"><br><sub>Lima misi dari Pak Kades</sub></td>
+    <td width="50%"><img src="./docs/images/ui-codex.webp" alt="Panel Codex dan Panduan Rakit menampilkan urutan perakitan PLTS" width="100%"><br><sub>Codex dan panduan rakit</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/ui-kuis.webp" alt="Soal kuis tentang pembangkit osmotik dengan empat pilihan jawaban" width="100%"><br><sub>Kuis energi, 10 soal</sub></td>
+    <td width="50%"><img src="./docs/images/ui-prestige.webp" alt="Panel Rebirth dan Prestige dengan enam perk permanen" width="100%"><br><sub>Prestige dengan enam perk permanen</sub></td>
+  </tr>
+</table>
+
+<img src="./docs/images/model-blender.webp" alt="Render Blender enam model: panel surya, turbin angin, mikrohidro, gardu pintar, rumah desa, dan PLTU" width="100%">
+
+Enam dari 19 model low-poly yang kami buat sendiri di Blender. Terrain pulau dibentuk lewat editor script, sedangkan musik dan efek suaranya disintesis dengan Python.
+
+<sub>Tangkapan layar berasal dari v1.0 dan v2.2. Sebagian tampilan sudah berubah di v2.8.0.</sub>
+
+## Download
+
+**[Unduh Energi Bersih Quest v2.8.0 untuk Windows](https://github.com/HapisHanipudin/energi-bersih-quest/releases/download/v2.8.0/EnergiBersihQuest-Windows-v2.8.0.zip)** (ZIP, 49 MB, Windows 10/11 64-bit)
+
+1. Ekstrak seluruh isi ZIP ke satu folder.
+2. Jalankan `EnergiBersihQuest.exe`.
+3. Kalau Windows SmartScreen muncul, pilih **More info → Run anyway**. Peringatan ini muncul karena file game belum ditandatangani secara digital.
+
+Saat online, game memperkirakan lokasimu dari layanan lokasi perangkat atau alamat IP, lalu mengambil cuacanya dari Open-Meteo. Tanpa internet, game tetap jalan dengan data cuaca tersimpan atau nilai bawaan.
+
+Versi lain dan catatan rilis ada di [halaman Releases](https://github.com/HapisHanipudin/energi-bersih-quest/releases). Aturan main lengkapnya ada di [Panduan Bermain](./PANDUAN_BERMAIN.md).
+
+## Setup
+
+Untuk membuka project ini, siapkan Git dan [Unity 2022.3.62f1](https://unity.com/releases/editor/whats-new/2022.3.62). Semua model, tekstur, font, dan audio sudah ada di repo, jadi Git LFS tidak diperlukan.
+
+1. Clone repo.
+
+   ```bash
+   git clone https://github.com/HapisHanipudin/energi-bersih-quest.git
+   ```
+
+2. Di Unity Hub, pilih **Add → Add project from disk**, lalu buka foldernya dengan Unity `2022.3.62f1`. Tunggu sampai impor selesai.
+3. Di panel Project, klik dua kali `Assets/Scenes/VillageTycoon.unity`, lalu tekan **Play**.
+
+> [!WARNING]
+> Jangan jalankan `Tools > Energi Bersih Quest > Build Playable System Scene` di project ini. Menu itu membuat ulang scene utama dari nol dengan model placeholder.
+
+<details>
+<summary><b>Struktur folder</b></summary>
 
 ```text
 Assets/
-├── Data/Recipes/                      # 12 aset ScriptableObject GeneratorRecipe (Komersial, Pilot, Riset)
-├── Editor/                            # 12 Editor Tools (SceneBuilder, Terrain, ModelIntegrator, HudStyler, AudioWiring, ZoneSetup, AssemblyCodexSetup, TechTreeSetup, PrestigeSetup, FaseFGridSetup, FaseFWorldSetup, SceneAutoUpgrader)
-├── Audio/                             # SFX + musik hasil sintesis Tools/make_sfx.py
-├── Models/                            # 5 model FBX awal + 9 model di Expansion/ (total 14 model FBX Blender)
-│   └── Expansion/                     # 5 model pembangkit ekspansi + 4 prop rakitan dari EnergiBersih_Expansion.blend
-├── Materials/
-│   └── System/                        # Material dasar & aset terintegrasi
-├── Scenes/
-│   ├── SampleScene.unity              # Scene default Unity
-│   └── VillageTycoon.unity            # Scene utama siap main (Fase A–F terpasang)
-└── Scripts/                           # 43 script runtime C#
-    ├── Assembly/                      # Resep 4 komersial, komponen, soket, mini-puzzle, Uji Nyala, Zona 5 PLTP
-    ├── Codex/                         # Data 12 teknologi Des 2026 & panel Panduan Rakit/Codex (Tab/B)
-    ├── TechTree/                      # TechTreeManager, TechTreeUI (T), 5 PilotSiteController
-    ├── Prestige/                      # PrestigeManager, PrestigeUI (P), 3 EndgameResearchSite
-    ├── Retention/                     # ImpactAndAchievementsManager, EnergyQuizUI (K), GameSaveManager (F5)
-    ├── GridAndUpgrades/               # PowerGridManager, PowerPlantUpgradeManager (U), VillageGrowthController
-    ├── WorldLife/                     # PakKadesNPC (E), ExtendedDisasterManager & Toko Mitigasi (M)
-    └── *.cs                           # Core Tycoon, PlayerController, WeatherService, HUD, HomeScreen, Pause, Zone, Progression, Disaster, Confetti
+├── Art/  Audio/  Materials/     # terrain, font, tekstur, suara, material
+├── Models/                      # 19 model FBX buatan tim
+├── Data/Recipes/                # 12 resep rakitan (ScriptableObject)
+├── Editor/                      # 13 script untuk membangun dan mengecek scene
+├── Scenes/VillageTycoon.unity   # scene utama
+└── Scripts/                     # 56 script runtime
+    ├── Assembly/                # perakitan 3D, minigame, uji nyala
+    ├── Codex/                   # ensiklopedia dan panduan rakit
+    ├── GridAndUpgrades/         # jaringan listrik, upgrade, pertumbuhan desa
+    ├── Prestige/                # rebirth dan perk permanen
+    ├── Retention/               # kuis, lencana, pelacak CO2, simpanan
+    ├── TechTree/                # skill tree dan pendanaan riset
+    └── WorldLife/               # Pak Kades, bencana lanjutan, lampu pulau, teleport
+BlenderSources/                  # berkas kerja Blender
+Tools/make_sfx.py                # sintesis musik dan efek suara
+docs/                            # rancangan sistem, laporan, dokumen tim
 ```
 
----
+</details>
 
-## Aturan Git Kolaborasi
+<details>
+<summary><b>Mengubah scene dan membuat build</b></summary>
 
-- Gunakan **Conventional Commits** (`feat:`, `fix:`, `docs:`, `art:`, `chore:`).
-- **Jangan edit scene yang sama bersamaan** tanpa koordinasi di grup WA (`VillageTycoon.unity` adalah file YAML Unity yang rawan konflik merge).
-- Untuk tim Design: masukkan aset custom ke folder terpisah seperti `Assets/Models/`, `Assets/Prefabs/`, dan `Assets/Audio/`, lalu ganti isi container `Visuals` di dalam setiap struktur (lihat [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md#4-kontrak-handoff-sistem--design)).
+- Setelah mengubah scene, jalankan `Tools > Energi Bersih Quest > Validate Current Scene Wiring`. Menu ini mengecek pemain, pad, collector, layanan cuaca, dan Build Settings.
+- Untuk membuat build, buka **File → Build Settings**, pilih **Windows** dengan arsitektur **Intel 64-bit**, lalu klik **Build**. Scene utama sudah terdaftar di sana.
+- Musik dan efek suara bisa dibuat ulang dengan `python Tools/make_sfx.py`. Script ini membutuhkan NumPy.
+
+</details>
+
+<details>
+<summary><b>Aturan kolaborasi</b></summary>
+
+- Tulis pesan commit dengan format [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `art:`, atau `chore:`.
+- Kabari tim sebelum mengubah `VillageTycoon.unity`. File scene Unity rawan konflik kalau diubah dua orang sekaligus.
+- Simpan aset baru di folder terpisah seperti `Assets/Models/` atau `Assets/Audio/`, lalu ganti isi `Visuals` di tiap bangunan. Bagian yang tidak boleh diubah tercatat di [System Design](./docs/SYSTEM_DESIGN.md#4-kontrak-handoff-sistem--design).
+
+</details>
+
+## Docs
+
+| Dokumen | Isi |
+| :--- | :--- |
+| [Panduan Bermain](./PANDUAN_BERMAIN.md) | Kontrol, mode, harga pembangkit, sistem level, bencana, dan pengaturan |
+| [System Design](./docs/SYSTEM_DESIGN.md) | Alur sistem, balancing Desa Pusat, dan kontrak kerja tim sistem dengan tim desain |
+| [Bahan Laporan](./docs/laporan/BAHAN_LAPORAN.md) | Penjelasan script, tabel uji, sumber aset, dan bukti tangkapan layar |
+| [Indeks dokumentasi](./docs/README.md) | Semua dokumen, termasuk rencana kerja tim dan render Blender |
+
+## Tim
+
+Proyek UAS mata kuliah Realitas Virtual dan Realitas Augmentasi (SE.1), UPN "Veteran" Jakarta, 2026.
+
+| Anggota | Peran utama |
+| :--- | :--- |
+| [Hafizh](https://github.com/HapisHanipudin) | Sistem inti, ekonomi, cuaca, model Blender, audio, dan build Windows |
+| [Hanif](https://github.com/hanifnaundraa-lang) | Lokasi dan siang-malam, karakter orang ketiga, bencana dan perbaikan, aset lingkungan |
+| [Raya](https://github.com/araya-strina) | Beranda, tema UI kartun, pengujian UX, dan laporan |
+
+## Lisensi
+
+Kode dan aset buatan tim memakai [lisensi MIT](./LICENSE). Komponen berikut tetap mengikuti lisensi pemiliknya:
+
+- **Plus Jakarta Sans:** [SIL Open Font License 1.1](./Assets/Art/Fonts/PlusJakartaSans-OFL.txt).
+- **TextMesh Pro** beserta font dan emoji bawaannya: lisensi masing-masing, lihat `Assets/TextMesh Pro/`.
+- **Data cuaca:** [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **`Assets/stylized-tree`, `Assets/street-lamp`, `Assets/button-round-flat`:** aset pihak ketiga yang sumber dan lisensinya belum tercatat. Jangan pakai ulang sebelum lisensinya dipastikan.

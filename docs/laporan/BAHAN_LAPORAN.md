@@ -1,6 +1,6 @@
 # Bahan Laporan UAS — Energi Bersih Quest: Village Tycoon (SDG 7)
 
-Dokumen ini berisi bahan siap salin untuk laporan PDF. Strukturnya mengikuti [Bab 5 Blueprint](../../BLUEPRINT_UAS_SE1.md#5-struktur-laporan-uas--checklist-screenshot-wajib). Lengkapi tanda **[ISI]** dengan identitas, peran, sumber aset, dan bukti uji yang masih dibutuhkan.
+Dokumen ini berisi bahan siap salin untuk laporan PDF. Strukturnya mengikuti [Bab 5 Blueprint](../tim/BLUEPRINT_UAS_SE1.md#5-struktur-laporan-uas--checklist-screenshot-wajib). Lengkapi tanda **[ISI]** dengan identitas, peran, sumber aset, dan bukti uji yang masih dibutuhkan.
 
 ---
 
@@ -130,7 +130,7 @@ Dua tampilan Scene sudah tersedia di Bab 5. Untuk bukti proses dan pengaturan ri
 - [ ] Window Hierarchy keseluruhan scene (bentangkan `Tycoon_Structures`, `Tycoon_Gameplay`, `HUD_Canvas`).
 - [ ] Inspector `Island_Terrain` (tab Paint Texture memperlihatkan 4 Terrain Layer).
 - [ ] Inspector tiap bangunan (Transform + child `Visuals` + material).
-- [ ] Blender: tampilan modelling tiap model (sudah tersedia render di `Docs/screenshots/blender/`).
+- [ ] Blender: tampilan modelling tiap model (sudah tersedia render di `docs/screenshots/blender/`).
 - [ ] Inspector `PLTU_Fosil_Custom/CoalSmoke_1` (Particle System).
 - [ ] Inspector `Player` (CharacterController, PlayerController, tag `Player`).
 - [ ] Inspector `GameManager` (TycoonManager, WeatherService).
@@ -208,21 +208,21 @@ Setiap dua detik, Collector menerima hasil pembulatan **(surya aktif × pengali 
 
 | Kondisi | File |
 | :--- | :--- |
-| Awal: desa berpolusi, energi 0% | `Docs/laporan/screenshots/01_awal_polusi.png` |
-| Pad merah (saldo kurang) | `Docs/laporan/screenshots/02_pad_merah.png` |
-| Panel Surya terbangun | `Docs/laporan/screenshots/03_panel_surya.png` |
-| Turbin angin berputar di bukit | `Docs/laporan/screenshots/04_turbin_angin.png` |
-| Mikrohidro di sungai | `Docs/laporan/screenshots/05_mikrohidro.png` |
-| Gardu pintar dan lampu desa | `Docs/laporan/screenshots/06_gardu_lampu.png` |
-| PLTU sebelum dimatikan (asap aktif) | `Docs/laporan/screenshots/07_pltu_asap.png` |
-| PLTU sesudah dimatikan (asap berhenti, langit cerah) | `Docs/laporan/screenshots/07b_pltu_padam.png` |
-| Layar Victory | `Docs/laporan/screenshots/08_victory.png` |
-| Mode Jelajahi Desa | `Docs/laporan/screenshots/09_jelajahi_desa.png` |
-| Menu jeda | `Docs/laporan/screenshots/10_menu_jeda.png` |
-| Menu pengaturan | `Docs/laporan/screenshots/11_pengaturan.png` |
-| Pulau dari atas, semua terbangun | `Docs/screenshots/unity/island_overview_all_built.png` |
+| Awal: desa berpolusi, energi 0% | `docs/laporan/screenshots/01_awal_polusi.png` |
+| Pad merah (saldo kurang) | `docs/laporan/screenshots/02_pad_merah.png` |
+| Panel Surya terbangun | `docs/laporan/screenshots/03_panel_surya.png` |
+| Turbin angin berputar di bukit | `docs/laporan/screenshots/04_turbin_angin.png` |
+| Mikrohidro di sungai | `docs/laporan/screenshots/05_mikrohidro.png` |
+| Gardu pintar dan lampu desa | `docs/laporan/screenshots/06_gardu_lampu.png` |
+| PLTU sebelum dimatikan (asap aktif) | `docs/laporan/screenshots/07_pltu_asap.png` |
+| PLTU sesudah dimatikan (asap berhenti, langit cerah) | `docs/laporan/screenshots/07b_pltu_padam.png` |
+| Layar Victory | `docs/laporan/screenshots/08_victory.png` |
+| Mode Jelajahi Desa | `docs/laporan/screenshots/09_jelajahi_desa.png` |
+| Menu jeda | `docs/laporan/screenshots/10_menu_jeda.png` |
+| Menu pengaturan | `docs/laporan/screenshots/11_pengaturan.png` |
+| Pulau dari atas, semua terbangun | `docs/screenshots/unity/island_overview_all_built.png` |
 
-**Bukti Wave 1** di `Docs/laporan/screenshots/v2/`
+**Bukti Wave 1** di `docs/laporan/screenshots/v2/`
 
 | Tampilan | Berkas |
 | --- | --- |
@@ -235,7 +235,7 @@ Setiap dua detik, Collector menerima hasil pembulatan **(surya aktif × pengali 
 
 ### 5.2 Tabel uji fungsional
 
-Status **Lulus** pada skenario 1–15 berasal dari pengujian versi awal. Untuk build penyerahan, catat commit, mode, dan hasil uji ulang. Skenario gerbang dan perakitan memakai scene yang sudah disiapkan sesuai [petunjuk Editor](../../README.md#penyiapan-gerbang-dan-lokasi-rakit).
+Status **Lulus** pada skenario 1–15 berasal dari pengujian versi awal. Untuk build penyerahan, catat commit, mode, dan hasil uji ulang. Skenario gerbang dan perakitan memakai scene yang sudah disiapkan sesuai [petunjuk Editor](../../README.md#setup).
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Status |
 | :---: | :--- | :--- | :--- | :---: |
